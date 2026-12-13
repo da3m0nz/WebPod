@@ -113,7 +113,7 @@ const reuse = (e: Entry) => {
 <template>
   <div v-if="tr" class="side">
     <header class="bar">
-      <img src="/icons/32.png" width="24" height="24" alt="" />
+      <img src="/icons/icon.svg" width="24" height="24" alt="" />
       <strong>وب‌پاد</strong>
       <Segmented :model-value="view" label="بخش" :options="VIEWS" class="views" @update:model-value="pickView" />
     </header>

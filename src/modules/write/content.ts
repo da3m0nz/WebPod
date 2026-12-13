@@ -1,3 +1,4 @@
+import { podMark } from '@/shared/pod-mark';
 import { insertText } from '@/shared/field';
 import { call } from '@/shared/rpc';
 import type { RewriteTone } from '@/shared/messages';
@@ -243,8 +244,7 @@ button[disabled] { opacity: .5; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } .badge { transition: none; } }
 `;
 
-const POD_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="3" fill="currentColor"/><rect x="8" y="10" width="9.5" height="1.8" rx=".9" fill="#fff"/><rect x="11" y="13.6" width="6.5" height="1.8" rx=".9" fill="#fff"/></svg>';
+const POD_SVG = podMark('var(--bg)');
 
 let host: HTMLElement | null = null;
 let root: HTMLElement;

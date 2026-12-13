@@ -56,7 +56,7 @@ async function finish() {
 <template>
   <div class="page">
     <header class="top">
-      <img src="/icons/48.png" width="32" height="32" alt="" />
+      <img src="/icons/icon.svg" width="32" height="32" alt="" />
       <strong>وب‌پاد</strong>
       <ThemeToggle class="theme" />
     </header>

@@ -1,3 +1,4 @@
+import { podMark } from '@/shared/pod-mark';
 import { UI_STACK, useUiFont } from '@/shared/ui-font';
 
 /**
@@ -59,8 +60,7 @@ button.ghost:hover { background: var(--hover); color: var(--text); }
 `;
 
 /** The WebPod mark: a window with right-aligned lines. */
-const POD_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="3" fill="currentColor"/><rect x="8" y="10" width="9.5" height="1.8" rx=".9" fill="var(--accent)"/><rect x="11" y="13.6" width="6.5" height="1.8" rx=".9" fill="var(--accent)"/></svg>';
+const POD_SVG = podMark('var(--accent)');
 
 let host: HTMLElement | null = null;
 let root: HTMLElement | null = null;

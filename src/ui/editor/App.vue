@@ -279,7 +279,7 @@ onUnmounted(() => removeEventListener('keydown', onKey));
   <div class="editor">
     <header>
       <div class="brand">
-        <img src="/icons/32.png" width="28" height="28" alt="" />
+        <img src="/icons/icon.svg" width="28" height="28" alt="" />
         <div>
           <strong>ویرایشگر تصویر</strong>
           <small v-if="title" dir="auto">{{ title }}</small>

@@ -381,7 +381,7 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
   <div class="layout">
     <header class="appbar">
       <div class="appbar-in">
-        <img src="/icons/48.png" width="32" height="32" alt="" />
+        <img src="/icons/icon.svg" width="32" height="32" alt="" />
         <strong>وب‌پاد</strong>
         <span class="crumb">تنظیمات</span>
         <span class="badge neutral">{{ versionFa }}</span>

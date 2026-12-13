@@ -306,7 +306,7 @@ async function openOptions() {
 <template>
   <div v-if="rtl && fonts && tr && jalali && picks" class="app">
     <header class="bar">
-      <img src="/icons/32.png" width="26" height="26" alt="" />
+      <img src="/icons/icon.svg" width="26" height="26" alt="" />
       <strong>وب‌پاد</strong>
       <span class="ver">{{ version }}</span>
       <ThemeToggle />
