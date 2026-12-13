@@ -73,7 +73,19 @@ Any other site can be added from the popup or the settings. **Clean copy** keeps
 
 **Screenshots.** A region, the visible part or the whole page, then an editor with arrows, boxes, lines, a pen, Persian text, blur, crop and undo. Save as PNG or JPG, or copy.
 
-**Shortcuts:** right-to-left Alt + Shift + R · region screenshot Alt + Shift + S · translate page Alt + Shift + T
+**Persian writing fixer.** While you type, Arabic ي and ك become Persian ی and ک, and «می» can get its half-space on its own. Press Alt + Shift + F (or right-click a text field) to tidy a field: half-spaces before «ها» and «تر», Persian comma and question mark, spacing around punctuation. Typed on the wrong keyboard layout? «sghl» turns into «سلام», and back.
+
+**Jalali dates.** Gregorian dates on any site (Dec 13, 2026, 13 December 2026, 2026-12-13, GitHub's Dec 13) are shown in the Persian calendar, 22 Azar 1405; hover to see the original. Off per site from the popup.
+
+**AI chat export.** Save a conversation from ChatGPT, Claude, Gemini, DeepSeek, Grok, Perplexity or Le Chat as Markdown, Word or PDF, with the right direction for every paragraph and code kept left to right.
+
+**AI usage meter.** How much of each limit is used, how much is left and when it resets, with a notice near the limit (80% by default) and when it refills:
+- **Claude** (and Claude Code): the 5-hour and weekly windows. **ChatGPT and Codex:** Codex's 5-hour and weekly limits. **Grok** (grok.com): queries left per mode. **Cursor:** monthly credit or fast requests.
+- **DeepSeek** and **OpenRouter:** API balance, with your own key.
+- The numbers come from your own signed-in session on each site, read in the browser while the site is open in a tab; they are not sent anywhere. These sites' usage endpoints are not public APIs and can change.
+- Not possible yet: Gemini and Antigravity (no published numbers; Antigravity and Gemini CLI are desktop apps), Grok inside X, GitHub Copilot.
+
+**Shortcuts:** right-to-left Alt + Shift + R · region screenshot Alt + Shift + S · translate page Alt + Shift + T · fix Persian text Alt + Shift + F
 
 ## Build from source
 
@@ -99,7 +111,7 @@ Page scripts are plain TypeScript with no framework, a few kilobytes each, and e
 
 ## Privacy
 
-WebPod has no servers, no analytics and no accounts. Text goes to a translation service only when you ask for a translation. See [PRIVACY.md](PRIVACY.md).
+WebPod has no servers, no analytics and no accounts. Text goes to a translation service only when you ask for a translation. The usage meter reads your own numbers from the AI sites you are signed in to and keeps them in the browser. See [PRIVACY.md](PRIVACY.md).
 
 ## Contributors
 
@@ -151,7 +163,11 @@ WebPod is free software under the [GNU Affero General Public License v3.0 or lat
 - ‏**قلم فارسی در همه‌ی سایت‌ها:** ۱۷ قلم آماده، از جمله وزیرمتن، استعداد، ساحل و دستخط، یا **قلم خودتان** (woff2، woff، ttf، otf). کد، فرمول و آیکون‌ها دست نمی‌خورند.
 - ‏**ترجمه:** دکمه‌ی ترجمه کنار متن انتخاب‌شده یا کلید Shift، معنی واژه‌ها، ترجمه‌ی کل صفحه و ترجمه‌ی سریع در پنجره‌ی افزونه. گوگل و مایکروسافت رایگان‌اند؛ Gemini و سرویس‌های سازگار با OpenAI با کلید خودتان.
 - ‏**اسکرین‌شات:** ناحیه‌ی دلخواه، بخش دیده‌شده یا کل صفحه، با ویرایشگر فلش، کادر، خط، قلم، متن فارسی، محو کردن و برش.
-- ‏**میان‌برها:** راست‌چین Alt + Shift + R، اسکرین‌شات ناحیه Alt + Shift + S، ترجمه‌ی صفحه Alt + Shift + T.
+- ‏**نوشته‌ی فارسی درست:** هنگام نوشتن، «ي» و «ك» عربی به «ی» و «ک» فارسی تبدیل می‌شوند و «می» می‌تواند خودکار نیم‌فاصله بگیرد. با Alt + Shift + F یا راست‌کلیک روی کادر متن، نیم‌فاصله‌ی «ها» و «تر»، ویرگول و علامت سؤال فارسی و فاصله‌ی نشانه‌ها درست می‌شود. اگر با صفحه‌کلید انگلیسی نوشته باشید، «sghl» به «سلام» تبدیل می‌شود و برعکس.
+- ‏**تاریخ شمسی:** تاریخ‌های میلادی همه‌ی سایت‌ها (مثل Dec 13, 2026 یا 2026-12-13 در گیت‌هاب و جیمیل) شمسی نشان داده می‌شوند: ۲۲ آذر ۱۴۰۵. با نگه داشتن موس روی تاریخ، اصل آن دیده می‌شود.
+- ‏**خروجی گفتگوی هوش مصنوعی:** گفتگو در ChatGPT، Claude، Gemini، DeepSeek، Grok، Perplexity و Le Chat به Markdown، Word یا PDF، با جهت درست هر پاراگراف.
+- ‏**میزان مصرف هوش مصنوعی:** چقدر از هر سهمیه مصرف شده، چقدر مانده و کی دوباره پر می‌شود، با خبر نزدیک سقف (پیش‌فرض ۸۰٪) و هنگام پر شدن دوباره. Claude و Claude Code، ChatGPT و Codex، Grok، Cursor، و موجودی API در DeepSeek و OpenRouter. عددها از حساب خودتان در همان سایت خوانده می‌شوند و جایی فرستاده نمی‌شوند. Gemini، Antigravity، Grok در X و GitHub Copilot عدد مصرف را در دسترس نمی‌گذارند.
+- ‏**میان‌برها:** راست‌چین Alt + Shift + R، اسکرین‌شات ناحیه Alt + Shift + S، ترجمه‌ی صفحه Alt + Shift + T، مرتب کردن نوشته‌ی فارسی Alt + Shift + F.
 
 ### ‏ساخت از کد
 
@@ -159,7 +175,7 @@ WebPod is free software under the [GNU Affero General Public License v3.0 or lat
 
 ### ‏حریم خصوصی
 
-‏وب‌پاد سرور، آمارگیر و حساب کاربری ندارد. متن فقط وقتی خودتان ترجمه بخواهید به سرویس ترجمه فرستاده می‌شود.
+‏وب‌پاد سرور، آمارگیر و حساب کاربری ندارد. متن فقط وقتی خودتان ترجمه بخواهید به سرویس ترجمه فرستاده می‌شود. سنجش مصرف، عددهای حساب خودتان را از سایت‌های هوش مصنوعی می‌خواند و در همین مرورگر نگه می‌دارد.
 
 ### ‏مجوز
 

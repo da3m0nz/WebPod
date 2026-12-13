@@ -2,22 +2,24 @@
 import { computed, onMounted, ref } from 'vue';
 import { patternFromUrl, siteKeyFor } from '@/modules/rtl/sites';
 import { ext } from '@/shared/browser';
-import type { CaptureMode, TabCommand } from '@/shared/messages';
+import type { CaptureMode, ChatFormat, TabCommand } from '@/shared/messages';
 import { call } from '@/shared/rpc';
-import { fontStore, rtlStore, translateStore } from '@/shared/settings';
+import { fontStore, jalaliStore, rtlStore, translateStore } from '@/shared/settings';
 import { FONT_NAMES, FONTS } from '@/shared/fonts';
 import Icon from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
+import UsagePane from '../components/UsagePane.vue';
 import { useCustomFonts } from '../useCustomFonts';
 import { useStore } from '../useStore';
 
 const rtl = useStore(rtlStore);
 const fonts = useStore(fontStore);
 const tr = useStore(translateStore);
+const jalali = useStore(jalaliStore);
 const customFonts = useCustomFonts();
 const version = ext.runtime.getManifest().version.split('.').map((n) => Number(n).toLocaleString('fa')).join('٫');
 
-type Tab = 'home' | 'translate' | 'capture';
+type Tab = 'home' | 'translate' | 'capture' | 'usage';
 const view = ref<Tab>('home');
 
 /** Selection translation on this site (the per-site exclusion list). */
@@ -79,6 +81,34 @@ const fontHere = computed({
   },
 });
 
+const jalaliHere = computed({
+  get: () => !!jalali.value?.enabled && !jalali.value.excluded.includes(host.value),
+  set: (on: boolean) => {
+    const s = jalali.value;
+    if (!s) return;
+    if (on && !s.enabled) s.enabled = true;
+    s.excluded = on ? s.excluded.filter((h) => h !== host.value) : [...s.excluded, host.value];
+  },
+});
+
+/** AI chat sites the export knows how to read. */
+const CHAT_HOSTS = /(^|\.)(chatgpt\.com|claude\.ai|gemini\.google\.com|deepseek\.com|grok\.com|perplexity\.ai|chat\.mistral\.ai)$/;
+const isChat = computed(() => CHAT_HOSTS.test(host.value));
+const exporting = ref<ChatFormat | null>(null);
+
+async function exportChat(format: ChatFormat) {
+  if (!tab.value?.id) return;
+  exporting.value = format;
+  try {
+    await call('chat:export', { tabId: tab.value.id, format });
+    window.close();
+  } catch (err) {
+    notice.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    exporting.value = null;
+  }
+}
+
 async function toTab(cmd: TabCommand) {
   if (!tab.value?.id) return;
   try {
@@ -135,7 +165,7 @@ async function openOptions() {
 </script>
 
 <template>
-  <div v-if="rtl && fonts && tr" class="app">
+  <div v-if="rtl && fonts && tr && jalali" class="app">
     <header class="bar">
       <img src="/icons/32.png" width="26" height="26" alt="" />
       <strong>وب‌پاد</strong>
@@ -184,13 +214,17 @@ async function openOptions() {
             <Icon name="type" :size="20" />
             <span>قلم فارسی</span>
           </button>
-          <button type="button" class="tile" :aria-pressed="translateHere" @click="translateHere = !translateHere">
+          <button type="button" class="tile" :aria-pressed="translateHere" title="ترجمه‌ی متن انتخاب‌شده در این سایت" @click="translateHere = !translateHere">
             <Icon name="cursor" :size="20" />
-            <span>ترجمه‌ی انتخاب</span>
+            <span>ترجمه</span>
           </button>
           <button type="button" class="tile" :aria-pressed="rtl.cleanCopy" @click="rtl.cleanCopy = !rtl.cleanCopy">
             <Icon name="clipboard" :size="20" />
             <span>کپی سالم</span>
+          </button>
+          <button type="button" class="tile" :aria-pressed="jalaliHere" @click="jalaliHere = !jalaliHere">
+            <Icon name="calendar" :size="20" />
+            <span>تاریخ شمسی</span>
           </button>
         </section>
 
@@ -208,8 +242,20 @@ async function openOptions() {
             <span class="grow">ترجمه‌ی کل صفحه</span>
             <kbd>Alt + Shift + T</kbd>
           </button>
+          <div v-if="isChat" class="item">
+            <Icon name="export" :size="18" />
+            <span class="grow">خروجی گفتگو</span>
+            <span class="formats">
+              <button v-for="f in (['md', 'doc', 'pdf'] as const)" :key="f" type="button" class="fmt" :disabled="!!exporting"
+                :title="{ md: 'Markdown', doc: 'Word', pdf: 'PDF' }[f]" @click="exportChat(f)">
+                <Icon :name="f" :size="16" />{{ { md: 'MD', doc: 'Word', pdf: 'PDF' }[f] }}
+              </button>
+            </span>
+          </div>
         </section>
       </template>
+
+      <UsagePane v-if="view === 'usage'" />
 
       <!-- Translate -->
       <section v-if="view === 'translate'" class="pane">
@@ -262,6 +308,9 @@ async function openOptions() {
       </button>
       <button type="button" :aria-current="view === 'capture' ? 'page' : undefined" @click="view = 'capture'">
         <Icon name="camera" :size="20" :fill="view === 'capture'" /><span>اسکرین‌شات</span>
+      </button>
+      <button type="button" :aria-current="view === 'usage' ? 'page' : undefined" @click="view = 'usage'">
+        <Icon name="gauge" :size="20" :fill="view === 'usage'" /><span>مصرف</span>
       </button>
       <button type="button" @click="openOptions">
         <Icon name="settings" :size="20" /><span>تنظیمات</span>
@@ -401,8 +450,8 @@ main {
 /* Quick toggles */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
   padding: 0 12px 12px;
 }
 .tile {
@@ -478,6 +527,35 @@ button.item:hover {
   height: 32px;
   width: 132px;
   font-size: 13px;
+}
+
+div.item {
+  cursor: default;
+}
+.formats {
+  display: flex;
+  gap: 4px;
+}
+.fmt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.fmt:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent-strong);
+}
+.fmt:disabled {
+  opacity: 0.5;
 }
 
 /* Panes */
@@ -588,7 +666,7 @@ h2 {
 .tabs {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   height: 62px;
   border-top: 1px solid var(--border);
   background: var(--surface-2);

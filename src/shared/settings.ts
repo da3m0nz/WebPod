@@ -148,3 +148,63 @@ export const uiStore = defineStore<UiSettings>('ui', (r) => ({
   theme: str(r.theme, THEMES, 'system'),
   accent: str(r.accent, ACCENTS, 'orange'),
 }));
+
+// ── Persian text fixer ──────────────────────────────────────────────────────
+
+export interface FixerSettings {
+  enabled: boolean;
+  /** Turn Arabic ي and ك into Persian ی and ک while typing. */
+  arabicLetters: boolean;
+  /** Write «می» and «نمی» with a half-space while typing. */
+  autoZwnj: boolean;
+}
+
+export const fixerStore = defineStore<FixerSettings>('fixer', (r) => ({
+  enabled: bool(r.enabled, true),
+  arabicLetters: bool(r.arabicLetters, true),
+  autoZwnj: bool(r.autoZwnj, false),
+}));
+
+// ── Jalali dates ────────────────────────────────────────────────────────────
+
+export interface JalaliSettings {
+  enabled: boolean;
+  /** Hostnames where dates stay as they are. */
+  excluded: string[];
+}
+
+export const jalaliStore = defineStore<JalaliSettings>('jalali', (r) => ({
+  enabled: bool(r.enabled, true),
+  excluded: strings(r.excluded),
+}));
+
+// ── AI usage meter ──────────────────────────────────────────────────────────
+
+export interface UsageSettings {
+  enabled: boolean;
+  /** Per service id (modules/usage/parse.ts); missing means on. */
+  services: Record<string, boolean>;
+  notify: boolean;
+  /** Warn when a window reaches this percent. */
+  threshold: number;
+  /** Tell when a full window resets. */
+  notifyReset: boolean;
+  deepseekKey: string;
+  openrouterKey: string;
+}
+
+export const usageStore = defineStore<UsageSettings>('usage', (r) => {
+  const services: Record<string, boolean> = {};
+  if (r.services && typeof r.services === 'object') {
+    for (const [k, v] of Object.entries(r.services)) if (typeof v === 'boolean') services[k] = v;
+  }
+  return {
+    enabled: bool(r.enabled, true),
+    services,
+    notify: bool(r.notify, true),
+    threshold: num(r.threshold, 50, 99, 80),
+    notifyReset: bool(r.notifyReset, true),
+    deepseekKey: text(r.deepseekKey, '', 200).trim(),
+    openrouterKey: text(r.openrouterKey, '', 300).trim(),
+  };
+});

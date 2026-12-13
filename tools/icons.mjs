@@ -17,9 +17,11 @@ const ICONS = {
   ban: 'prohibit', addSite: 'plus-circle', flag: 'flag', cloud: 'cloud', cpu: 'cpu', key: 'key', link: 'link',
   unlock: 'lock-open', image: 'image', sliders: 'sliders-horizontal', theme: 'circle-half', sparkle: 'sparkle',
   code: 'code', article: 'article', users: 'users-three', chats: 'chats-circle', briefcase: 'briefcase',
+  gauge: 'gauge', calendar: 'calendar-dots', fix: 'pen-nib', export: 'export', md: 'file-md', doc: 'file-doc',
+  pdf: 'file-pdf', refresh: 'arrow-clockwise', bell: 'bell-ringing', warning: 'warning-circle', layout: 'keyboard', arrowLeft: 'arrow-left',
 };
 /** Icons that also need the filled weight (the current tab in the popup). */
-const FILLED = ['home', 'translate', 'camera'];
+const FILLED = ['home', 'translate', 'camera', 'gauge'];
 
 const dir = new URL('../node_modules/@phosphor-icons/core/assets/', import.meta.url);
 const inner = (weight, file) =>

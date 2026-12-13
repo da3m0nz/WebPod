@@ -22,8 +22,12 @@ const CONTENT = {
   fonts: 'modules/fonts/content.ts',
   translate: 'modules/translate/content.ts',
   capture: 'modules/capture/inject.ts', // injected on demand
+  fixer: 'modules/fixer/content.ts',
+  jalali: 'modules/jalali/content.ts',
+  usage: 'modules/usage/content.ts', // AI sites only
+  chat: 'modules/chat/inject.ts', // injected on demand
 };
-const PAGES = ['popup', 'options', 'editor'];
+const PAGES = ['popup', 'options', 'editor', 'print'];
 
 const shared = {
   configFile: false,

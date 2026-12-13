@@ -3,7 +3,10 @@ import { computed, ref } from 'vue';
 import { GROUPS, SITES, type SiteGroup } from '@/modules/rtl/sites';
 import { ext } from '@/shared/browser';
 import { removeCustomFont, type CustomFontId } from '@/shared/custom-fonts';
-import { ACCENTS, captureStore, fontStore, rtlStore, translateStore, uiStore, type Accent, type ProviderId } from '@/shared/settings';
+import {
+  ACCENTS, captureStore, fixerStore, fontStore, jalaliStore, rtlStore, translateStore, uiStore, usageStore, type Accent, type ProviderId,
+} from '@/shared/settings';
+import { SERVICE_IDS, SERVICES, UNSUPPORTED } from '@/modules/usage/parse';
 import Field from '../components/Field.vue';
 import FontPicker from '../components/FontPicker.vue';
 import HostList from '../components/HostList.vue';
@@ -23,18 +26,24 @@ const fonts = useStore(fontStore);
 const tr = useStore(translateStore);
 const cap = useStore(captureStore);
 const ui = useStore(uiStore);
+const fixer = useStore(fixerStore);
+const jalali = useStore(jalaliStore);
+const usage = useStore(usageStore);
 
-type SectionId = 'rtl' | 'fonts' | 'translate' | 'capture' | 'appearance' | 'about';
-const SECTIONS: readonly { id: SectionId; label: string; icon: IconName; lead: string }[] = [
+type SectionId = 'rtl' | 'fonts' | 'translate' | 'capture' | 'persian' | 'usage' | 'appearance' | 'about';
+const SECTIONS: readonly { id: SectionId; label: string; tab?: string; icon: IconName; lead: string }[] = [
   {
     id: 'rtl',
     label: 'راست‌چین سایت‌ها',
+    tab: 'راست‌چین',
     icon: 'rtl',
     lead: 'متن فارسی در سایت‌های پرکاربرد، از چت‌های هوش مصنوعی تا گیت‌هاب و وردپرس، راست‌چین و خوانا می‌شود.',
   },
-  { id: 'fonts', label: 'قلم سایت‌ها', icon: 'type', lead: 'قلم همه‌ی سایت‌ها به قلم فارسی دلخواه شما تغییر می‌کند. کد، فرمول و آیکون‌ها دست نمی‌خورند.' },
+  { id: 'fonts', label: 'قلم سایت‌ها', tab: 'قلم', icon: 'type', lead: 'قلم همه‌ی سایت‌ها به قلم فارسی دلخواه شما تغییر می‌کند. کد، فرمول و آیکون‌ها دست نمی‌خورند.' },
   { id: 'translate', label: 'ترجمه', icon: 'translate', lead: 'متنی را انتخاب کنید و روی دکمه‌ی وب‌پاد بزنید یا Shift را فشار دهید.' },
   { id: 'capture', label: 'اسکرین‌شات', icon: 'camera', lead: 'از پنجره‌ی افزونه، منوی راست‌کلیک یا میان‌بر، تصویر بگیرید و همان‌جا ویرایش کنید.' },
+  { id: 'persian', label: 'ابزار فارسی', icon: 'fix', lead: 'نوشته‌ی فارسی درست در کادرهای متن، و تاریخ‌های میلادی سایت‌ها به شمسی.' },
+  { id: 'usage', label: 'مصرف هوش مصنوعی', tab: 'مصرف', icon: 'gauge', lead: 'چقدر از سهمیه‌ی هر سرویس مانده و کی دوباره پر می‌شود؛ نزدیک سقف خبرتان می‌کنیم.' },
   { id: 'appearance', label: 'ظاهر', icon: 'palette', lead: 'رنگ و حالت روشن یا تیره‌ی صفحه‌های وب‌پاد را انتخاب کنید.' },
   { id: 'about', label: 'درباره', icon: 'info', lead: 'جعبه‌ابزار فارسی مرورگر، رایگان و متن‌باز.' },
 ];
@@ -140,7 +149,21 @@ const SHORTCUTS = [
   { keys: ['Alt', 'Shift', 'R'], label: 'روشن و خاموش کردن راست‌چین', icon: 'rtl' },
   { keys: ['Alt', 'Shift', 'S'], label: 'اسکرین‌شات از یک ناحیه', icon: 'region' },
   { keys: ['Alt', 'Shift', 'T'], label: 'ترجمه‌ی صفحه', icon: 'translate' },
+  { keys: ['Alt', 'Shift', 'F'], label: 'مرتب کردن نوشته‌ی فارسی', icon: 'fix' },
 ] satisfies { keys: string[]; label: string; icon: IconName }[];
+/** Key services are read by the background, which needs the API host's permission once. */
+const KEY_HOSTS = { deepseek: 'https://api.deepseek.com/*', openrouter: 'https://openrouter.ai/*' } as const;
+const keyAccess = ref<Record<string, string>>({});
+async function grantKey(id: keyof typeof KEY_HOSTS) {
+  const ok = await ext.permissions.request({ origins: [KEY_HOSTS[id]] });
+  keyAccess.value = { ...keyAccess.value, [id]: ok ? 'دسترسی داده شد.' : 'دسترسی داده نشد.' };
+}
+const WEB_SERVICES = SERVICE_IDS.filter((id) => SERVICES[id].kind === 'web');
+const serviceOn = (id: string) => usage.value?.services[id] !== false;
+const setService = (id: string, on: boolean) => {
+  if (usage.value) usage.value.services = { ...usage.value.services, [id]: on };
+};
+
 const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/shortcuts' });
 </script>
 
@@ -165,7 +188,7 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
           @click="go(s.id)"
         >
           <Icon :name="s.icon" :size="18" />
-          <span>{{ s.label }}</span>
+          <span>{{ s.tab ?? s.label }}</span>
         </button>
       </nav>
     </header>
@@ -297,6 +320,46 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
         </Panel>
       </div>
 
+      <!-- Persian tools -->
+      <div v-if="current === 'persian' && fixer && jalali" class="stack">
+        <Panel v-model="fixer.enabled" icon="fix" title="نوشته‌ی فارسی" hint="میان‌بر Alt + Shift + F یا راست‌کلیک روی کادر متن: نیم‌فاصله، «ی» و «ک» فارسی، ویرگول و علامت سؤال فارسی؛ و اگر با صفحه‌کلید انگلیسی نوشته باشید (sghl)، تبدیل به «سلام».">
+          <Switch v-model="fixer.arabicLetters" icon="text" label="«ي» و «ك» عربی، هنگام نوشتن فارسی شوند" />
+          <Switch v-model="fixer.autoZwnj" icon="input" label="نیم‌فاصله‌ی خودکار بعد از «می» و «نمی»" hint="با زدن فاصله بعد از «می» در ابتدای کلمه، نیم‌فاصله گذاشته می‌شود." />
+        </Panel>
+        <Panel v-model="jalali.enabled" icon="calendar" title="تاریخ شمسی" hint="تاریخ‌هایی مثل Dec 13, 2026 یا 2026-12-13 در همه‌ی سایت‌ها شمسی نشان داده می‌شوند. نشانگر موس روی تاریخ، اصل آن را نشان می‌دهد.">
+          <div class="sample"><span dir="ltr">Dec 13, 2026</span><Icon name="arrowLeft" :size="16" /><span>۲۲ آذر ۱۴۰۵</span></div>
+        </Panel>
+        <Panel title="سایت‌های مستثنی از تاریخ شمسی" icon="ban">
+          <HostList v-model="jalali.excluded" empty="فهرست خالی است." />
+        </Panel>
+      </div>
+
+      <!-- AI usage -->
+      <div v-if="current === 'usage' && usage" class="stack">
+        <Panel v-model="usage.enabled" icon="gauge" title="سنجش مصرف" hint="عددها از حساب خودتان، وقتی سایت سرویس در یکی از زبانه‌ها باز است، خوانده می‌شوند و از مرورگر بیرون نمی‌روند. نتیجه در پنجره‌ی افزونه، بخش «مصرف».">
+          <Switch v-for="id in WEB_SERVICES" :key="id" :model-value="serviceOn(id)" icon="sparkle" :label="SERVICES[id].label" :hint="SERVICES[id].note" @update:model-value="setService(id, $event)" />
+        </Panel>
+        <Panel v-model="usage.notify" icon="bell" title="خبر دادن" hint="یک بار در هر دوره، وقتی مصرف از این حد گذشت.">
+          <Field label="حد هشدار" icon="sliders">
+            <Range v-model="usage.threshold" label="حد هشدار" :min="50" :max="95" :step="5" :format="(v) => `${fa(v)}٪`" />
+          </Field>
+          <Switch v-model="usage.notifyReset" icon="refresh" label="خبر دادن وقتی سهمیه دوباره پر شد" />
+        </Panel>
+        <Panel title="سرویس‌های با کلید API" icon="key" hint="کلید فقط روی همین مرورگر می‌ماند و فقط برای خواندن موجودی به همان سرویس فرستاده می‌شود.">
+          <Field label="DeepSeek" icon="key" :hint="keyAccess.deepseek || 'کلید را از platform.deepseek.com بگیرید.'">
+            <input v-model.lazy="usage.deepseekKey" type="password" dir="ltr" autocomplete="off" aria-label="کلید DeepSeek" />
+            <button class="btn sm" type="button" :disabled="!usage.deepseekKey" @click="grantKey('deepseek')"><Icon name="unlock" :size="16" />اجازه</button>
+          </Field>
+          <Field label="OpenRouter" icon="key" :hint="keyAccess.openrouter || 'کلید را از openrouter.ai/keys بگیرید.'">
+            <input v-model.lazy="usage.openrouterKey" type="password" dir="ltr" autocomplete="off" aria-label="کلید OpenRouter" />
+            <button class="btn sm" type="button" :disabled="!usage.openrouterKey" @click="grantKey('openrouter')"><Icon name="unlock" :size="16" />اجازه</button>
+          </Field>
+        </Panel>
+        <Panel title="سرویس‌هایی که نمی‌شود سنجید" icon="info">
+          <Field v-for="u in UNSUPPORTED" :key="u.label" :label="u.label" :hint="u.why" icon="warning" />
+        </Panel>
+      </div>
+
       <!-- Appearance -->
       <div v-if="current === 'appearance' && ui" class="stack">
         <Panel title="حالت نمایش" icon="theme">
@@ -398,7 +461,7 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
   align-items: center;
   gap: 8px;
   height: 46px;
-  padding: 0 14px;
+  padding: 0 12px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
@@ -484,6 +547,16 @@ h1 {
   flex: 1;
   color: var(--text);
   font-weight: 500;
+}
+.sample {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  font-size: 14px;
+}
+.sample svg {
+  color: var(--accent);
 }
 .shortcut {
   display: flex;

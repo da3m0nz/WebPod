@@ -3,6 +3,8 @@ import type { CaptureMode, TabCommand } from '@/shared/messages';
 import { serve } from '@/shared/rpc';
 import { rtlStore } from '@/shared/settings';
 import { capture } from './capture';
+import { exportChat } from './chat';
+import { refreshUsage, saveSnapshot, setupUsage } from './usage';
 import { dictionary, translate } from './translate';
 
 /**
@@ -33,6 +35,8 @@ const MENUS: chrome.contextMenus.CreateProperties[] = [
   { id: 'translate-page', title: 'ترجمه‌ی این صفحه', contexts: [chrome.contextMenus.ContextType.PAGE] },
   { id: 'capture-region', title: 'اسکرین‌شات از یک ناحیه', contexts: [chrome.contextMenus.ContextType.PAGE] },
   { id: 'capture-page', title: 'اسکرین‌شات از تمام صفحه', contexts: [chrome.contextMenus.ContextType.PAGE] },
+  { id: 'fixer-tidy', title: 'مرتب کردن نوشته‌ی فارسی', contexts: [chrome.contextMenus.ContextType.EDITABLE] },
+  { id: 'fixer-layout', title: 'تبدیل حروف (sghl ← سلام)', contexts: [chrome.contextMenus.ContextType.EDITABLE] },
 ];
 
 function createMenus() {
@@ -64,6 +68,8 @@ ext.contextMenus.onClicked.addListener((info, tab) => {
   else if (info.menuItemId === 'translate-page') void sendTab(tab.id, { type: 'translate:page' });
   else if (info.menuItemId === 'capture-region') runCapture('region', tab.id);
   else if (info.menuItemId === 'capture-page') runCapture('page', tab.id);
+  else if (info.menuItemId === 'fixer-tidy') void sendTab(tab.id, { type: 'fixer:run', mode: 'tidy' });
+  else if (info.menuItemId === 'fixer-layout') void sendTab(tab.id, { type: 'fixer:run', mode: 'layout' });
 });
 
 // ── shortcuts ───────────────────────────────────────────────────────────────
@@ -76,6 +82,8 @@ ext.commands.onCommand.addListener(async (command, tab) => {
     runCapture('region', tab?.id);
   } else if (command === 'translate-page' && tab?.id) {
     void sendTab(tab.id, { type: 'translate:page' });
+  } else if (command === 'fix-text' && tab?.id) {
+    void sendTab(tab.id, { type: 'fixer:run', mode: 'tidy' });
   }
 });
 
@@ -88,9 +96,13 @@ serve({
     // Reply at once: the popup closes while the user picks a region.
     runCapture(req.mode, req.tabId);
   },
+  'usage:report': (req) => saveSnapshot(req.snapshot),
+  'usage:refresh': () => refreshUsage(),
+  'chat:export': (req) => exportChat(req.tabId, req.format),
   'rtl:state': (req, sender) => {
     if (sender.tab?.id !== undefined) void ext.action.setBadgeText({ tabId: sender.tab.id, text: req.active ? '•' : '' });
   },
 });
 
-void ext.action.setBadgeBackgroundColor({ color: '#4062e0' });
+void ext.action.setBadgeBackgroundColor({ color: '#B65432' });
+setupUsage();

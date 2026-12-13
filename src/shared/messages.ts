@@ -1,3 +1,4 @@
+import type { UsageSnapshot } from '@/modules/usage/parse';
 import type { ProviderId } from './settings';
 
 export type CaptureMode = 'region' | 'visible' | 'page';
@@ -11,11 +12,20 @@ export interface Requests {
   };
   dictionary: { req: { word: string; source: string; target: string }; res: { entries: { pos: string; terms: string[] }[] } };
   capture: { req: { mode: CaptureMode; tabId?: number }; res: void };
+  /** A usage content script read a service's limits. */
+  'usage:report': { req: { snapshot: UsageSnapshot }; res: void };
+  /** Ask open AI tabs and the API-key services for fresh numbers. */
+  'usage:refresh': { req: Record<string, never>; res: void };
+  'chat:export': { req: { tabId: number; format: ChatFormat }; res: void };
 }
+
+export type ChatFormat = 'md' | 'doc' | 'pdf';
 
 export type RequestType = keyof Requests;
 export type Request<K extends RequestType = RequestType> = { type: K } & Requests[K]['req'];
 export type Reply<K extends RequestType> = { ok: true; data: Requests[K]['res'] } | { ok: false; error: string };
 
 /** Commands the background sends to a tab's content scripts. */
-export type TabCommand = { type: 'translate:selection' } | { type: 'translate:page' } | { type: 'translate:restore' };
+export type TabCommand = { type: 'translate:selection' } | { type: 'translate:page' } | { type: 'translate:restore' }
+  | { type: 'usage:refresh' }
+  | { type: 'fixer:run'; mode: 'tidy' | 'layout' };
