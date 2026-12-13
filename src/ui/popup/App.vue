@@ -104,7 +104,15 @@ async function copyOutput() {
   setTimeout(() => (copied.value = false), 1500);
 }
 
-const openOptions = () => void ext.runtime.openOptionsPage();
+/** Open settings in a tab, falling back to a plain tab where openOptionsPage fails, then close the popup. */
+async function openOptions() {
+  try {
+    await ext.runtime.openOptionsPage();
+  } catch {
+    await ext.tabs.create({ url: ext.runtime.getURL('ui/options/index.html') });
+  }
+  window.close();
+}
 </script>
 
 <template>
