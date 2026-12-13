@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { RtlEngine } from '@/modules/rtl/engine';
-import { normalizeRtl } from '@/shared/settings';
+import { rtlStore } from '@/shared/settings';
+
+const normalizeRtl = rtlStore.normalize;
 
 const settings = normalizeRtl({ fontEnabled: false });
 

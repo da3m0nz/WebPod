@@ -1,0 +1,40 @@
+/** Languages offered in the UI (Google codes), with Persian names. */
+export const LANGUAGES: Readonly<Record<string, string>> = {
+  auto: 'شناسایی خودکار',
+  fa: 'فارسی',
+  en: 'انگلیسی',
+  ar: 'عربی',
+  tr: 'ترکی استانبولی',
+  de: 'آلمانی',
+  fr: 'فرانسوی',
+  es: 'اسپانیایی',
+  it: 'ایتالیایی',
+  ru: 'روسی',
+  'zh-CN': 'چینی',
+  ja: 'ژاپنی',
+  ko: 'کره‌ای',
+  hi: 'هندی',
+  ur: 'اردو',
+  ps: 'پشتو',
+  ckb: 'کردی سورانی',
+  az: 'آذربایجانی',
+  hy: 'ارمنی',
+  ka: 'گرجی',
+  he: 'عبری',
+  pt: 'پرتغالی',
+  nl: 'هلندی',
+  sv: 'سوئدی',
+  pl: 'لهستانی',
+  uk: 'اوکراینی',
+  el: 'یونانی',
+  id: 'اندونزیایی',
+  ms: 'مالایی',
+  th: 'تایلندی',
+  vi: 'ویتنامی',
+  tg: 'تاجیکی',
+  uz: 'ازبکی',
+};
+
+const RTL_LANGS = new Set(['fa', 'ar', 'ur', 'ps', 'ckb', 'he', 'iw', 'yi', 'sd', 'ug', 'dv']);
+export const isRtlLang = (code: string) => RTL_LANGS.has(code.split('-')[0]!.toLowerCase());
+export const languageName = (code: string) => LANGUAGES[code] ?? code;

@@ -25,6 +25,16 @@ FontARA.
 - License: MIT (`licenses/FONTARA-MIT.txt`)
 - Source: https://github.com/mimalef70/fontara
 
+The list of icon-font selectors excluded from font replacement in
+`src/modules/fonts/content.ts` follows FontARA's (same MIT notice).
+
+## Translate It
+
+WebPod's translation code is its own. The keyless Google and Microsoft
+endpoints it calls are the ones documented by the Translate It project
+(Apache-2.0, © 2025 Mohammad Khani and iSegaro,
+https://github.com/Translate-It-App/Translate-It); no code was copied.
+
 ## Bundled fonts
 
 Every font file in `public/fonts/` is distributed unmodified under the SIL

@@ -2,19 +2,35 @@
 
 _Last updated: 2026-12-13_
 
-WebPod runs entirely in your browser.
+WebPod runs in your browser. It has no server, no account, no analytics and no tracking.
 
-- **No data collection.** WebPod has no server, no analytics and no tracking.
-- **Settings** are stored with the browser's extension storage on your device.
-- **Page content** is read only to fix text direction and fonts, and only on the
-  AI chat sites listed in the store page or on sites you turn WebPod on for. It
-  never leaves your device.
-- **Clipboard:** when clean copy is on, WebPod rewrites what you copy on those
-  sites into clean HTML. It does not read your clipboard.
-- **Permissions:** `storage` for settings, `activeTab` to know which site the
-  popup is open on, `scripting` and optional host access to run on sites you add.
+## What stays on your device
 
-Future features that need a network service (for example translation) will be
-opt-in, will name the service they use, and will be described here before release.
+- **Settings** (including any API keys you enter) are stored in the browser's extension storage.
+- **Page content** is read only to fix text direction and fonts. It never leaves your device.
+- **Screenshots** are kept in the extension's local storage (the 10 most recent) until you download or copy them.
+- **Clipboard:** with clean copy on, WebPod rewrites what *you* copy on AI chat sites into clean HTML. It never reads your clipboard.
 
-Questions: open an issue at https://github.com/da3m0nz/WebPod/issues
+## What is sent, and where
+
+Only when you ask for a translation, the text to translate is sent to the translation service you chose in settings:
+
+| Service | Address | Key |
+|---|---|---|
+| Google (default) | translate.googleapis.com | none |
+| Microsoft | edge.microsoft.com | none |
+| Google Gemini | generativelanguage.googleapis.com | yours |
+| OpenAI-compatible | the address you enter | yours |
+
+These services' own privacy policies apply to that text. Nothing else is sent anywhere.
+
+## Permissions
+
+- `storage` — settings.
+- `activeTab`, `scripting` — screenshots of the tab you choose, and the RTL fix on sites you add.
+- `contextMenus` — right-click entries for translation and screenshots.
+- `downloads` — saving screenshots.
+- Access to all sites — the Persian font and text-selection translation work on every page; the RTL fix runs on AI chat sites.
+- Access to the translation services listed above.
+
+Questions: https://github.com/da3m0nz/WebPod/issues

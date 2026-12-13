@@ -1,22 +1,13 @@
-import { ext } from './browser';
+import { FONT_NAMES, type FontName } from './fonts';
+import { bool, defineStore, num, str, strings, text } from './store';
 
-/** Fonts bundled under public/fonts and offered for Persian text. */
-export const FONTS = {
-  Vazirmatn: { file: 'fonts/vazir/variable/Vazirmatn[wght].woff2', weight: '100 900' },
-  Estedad: { file: 'fonts/estedad/variable/Estedad[KSHD,wght].woff2', weight: '100 900' },
-  Sahel: { file: 'fonts/sahel/variable/Sahel-VF.woff2', weight: '100 900' },
-  Shabnam: { file: 'fonts/shabnam/Shabnam.woff2', weight: 'normal' },
-  Samim: { file: 'fonts/samim/Samim.woff2', weight: 'normal' },
-  Gandom: { file: 'fonts/gandom/Gandom.woff2', weight: 'normal' },
-} as const;
-
-export type FontName = keyof typeof FONTS;
+// ── RTL fix for AI chats ────────────────────────────────────────────────────
 
 export interface RtlSettings {
   enabled: boolean;
-  /** Per known site key (see modules/rtl/sites.ts); missing means on. */
+  /** Per known site key (modules/rtl/sites.json); missing means on. */
   sites: Record<string, boolean>;
-  /** Extra match patterns the user turned WebPod on for, e.g. "https://example.com/*". */
+  /** Extra match patterns the user turned the fix on for, e.g. "https://example.com/*". */
   customSites: string[];
   font: FontName;
   fontEnabled: boolean;
@@ -31,84 +22,110 @@ export interface RtlSettings {
   digits: 'off' | 'fa' | 'ar';
   /** Give text fields dir="auto" so typing Persian lays out correctly. */
   inputDir: boolean;
-  /** Rewrite copied selections into clean, direction-aware HTML. */
+  /** Rewrite copied Persian text (selection and the sites' copy buttons) into direction-aware HTML. */
   cleanCopy: boolean;
 }
 
-export const RTL_DEFAULTS: Readonly<RtlSettings> = Object.freeze({
-  enabled: true,
-  sites: {},
-  customSites: [],
-  font: 'Vazirmatn',
-  fontEnabled: true,
-  readabilityEnabled: true,
-  fontSize: 15,
-  lineHeight: 1.9,
-  fontWeight: 400,
-  letterSpacing: 0,
-  justify: false,
-  measure: 0,
-  digits: 'off',
-  inputDir: true,
-  cleanCopy: true,
-});
-
-const clamp = (v: unknown, min: number, max: number, fallback: number) => {
-  const n = Number(v);
-  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
-};
-
-/** Coerce anything read from storage into valid settings. */
-export function normalizeRtl(raw: unknown): RtlSettings {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof RtlSettings, unknown>>;
-  const d = RTL_DEFAULTS;
-  const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
+export const rtlStore = defineStore<RtlSettings>('rtl', (r) => {
   const sites: Record<string, boolean> = {};
   if (r.sites && typeof r.sites === 'object') {
     for (const [k, v] of Object.entries(r.sites)) if (typeof v === 'boolean') sites[k] = v;
   }
-  const measure = clamp(r.measure, 0, 120, 0);
+  const measure = num(r.measure, 0, 120, 0);
   return {
-    enabled: bool(r.enabled, d.enabled),
+    enabled: bool(r.enabled, true),
     sites,
-    customSites: Array.isArray(r.customSites)
-      ? [...new Set(r.customSites.filter((s): s is string => typeof s === 'string'))]
-      : [],
-    font: typeof r.font === 'string' && r.font in FONTS ? (r.font as FontName) : d.font,
-    fontEnabled: bool(r.fontEnabled, d.fontEnabled),
-    readabilityEnabled: bool(r.readabilityEnabled, d.readabilityEnabled),
-    fontSize: clamp(r.fontSize, 12, 24, d.fontSize),
-    lineHeight: clamp(r.lineHeight, 1.2, 2.6, d.lineHeight),
-    fontWeight: clamp(r.fontWeight, 300, 800, d.fontWeight),
-    letterSpacing: clamp(r.letterSpacing, 0, 2, d.letterSpacing),
-    justify: bool(r.justify, d.justify),
+    customSites: strings(r.customSites),
+    font: str(r.font, FONT_NAMES, 'Vazirmatn'),
+    fontEnabled: bool(r.fontEnabled, true),
+    readabilityEnabled: bool(r.readabilityEnabled, true),
+    fontSize: num(r.fontSize, 12, 24, 15),
+    lineHeight: num(r.lineHeight, 1.2, 2.6, 1.9),
+    fontWeight: num(r.fontWeight, 300, 800, 400),
+    letterSpacing: num(r.letterSpacing, 0, 2, 0),
+    justify: bool(r.justify, false),
     measure: measure && measure < 40 ? 40 : measure,
-    digits: r.digits === 'fa' || r.digits === 'ar' ? r.digits : 'off',
-    inputDir: bool(r.inputDir, d.inputDir),
-    cleanCopy: bool(r.cleanCopy, d.cleanCopy),
+    digits: str(r.digits, ['off', 'fa', 'ar'] as const, 'off'),
+    inputDir: bool(r.inputDir, true),
+    cleanCopy: bool(r.cleanCopy, true),
   };
+});
+
+// ── Persian font on every site ──────────────────────────────────────────────
+
+export interface FontSettings {
+  enabled: boolean;
+  font: FontName;
+  /** true: only Persian/Arabic letters change; Latin text keeps the site's look as far as possible. */
+  persianOnly: boolean;
+  /** Also restyle text fields. */
+  inputs: boolean;
+  /** Hostnames where the font is not applied. */
+  excluded: string[];
 }
 
-/** Storage layout: one key per module, so a change wakes only that module's listeners. */
-const KEY = 'rtl';
+export const fontStore = defineStore<FontSettings>('fonts', (r) => ({
+  enabled: bool(r.enabled, true),
+  font: str(r.font, FONT_NAMES, 'Vazirmatn'),
+  persianOnly: bool(r.persianOnly, false),
+  inputs: bool(r.inputs, true),
+  excluded: strings(r.excluded),
+}));
 
-export async function loadRtl(): Promise<RtlSettings> {
-  try {
-    const stored = await ext.storage.local.get(KEY);
-    return normalizeRtl(stored[KEY]);
-  } catch {
-    return normalizeRtl(null);
-  }
+// ── Translation ─────────────────────────────────────────────────────────────
+
+export const PROVIDERS = ['google', 'microsoft', 'gemini', 'openai'] as const;
+export type ProviderId = (typeof PROVIDERS)[number];
+
+export interface TranslateSettings {
+  enabled: boolean;
+  provider: ProviderId;
+  /** Language codes; "auto" detects the source. */
+  source: string;
+  target: string;
+  /** If the text is already in the target language, translate into this one instead. */
+  fallbackTarget: string;
+  /** Show the small WebPod button next to a text selection. */
+  selectionIcon: boolean;
+  /** Translate a selection by pressing Shift right after selecting. */
+  shiftTrigger: boolean;
+  /** Hostnames where selection translation is off. */
+  excluded: string[];
+  geminiKey: string;
+  geminiModel: string;
+  openaiKey: string;
+  openaiUrl: string;
+  openaiModel: string;
 }
 
-export async function saveRtl(patch: Partial<RtlSettings>): Promise<RtlSettings> {
-  const next = normalizeRtl({ ...(await loadRtl()), ...patch });
-  await ext.storage.local.set({ [KEY]: next });
-  return next;
+export const translateStore = defineStore<TranslateSettings>('translate', (r) => ({
+  enabled: bool(r.enabled, true),
+  provider: str(r.provider, PROVIDERS, 'google'),
+  source: text(r.source, 'auto', 12) || 'auto',
+  target: text(r.target, 'fa', 12) || 'fa',
+  fallbackTarget: text(r.fallbackTarget, 'en', 12) || 'en',
+  selectionIcon: bool(r.selectionIcon, true),
+  shiftTrigger: bool(r.shiftTrigger, true),
+  excluded: strings(r.excluded),
+  geminiKey: text(r.geminiKey, '', 200).trim(),
+  geminiModel: text(r.geminiModel, 'gemini-2.5-flash', 80).trim() || 'gemini-2.5-flash',
+  openaiKey: text(r.openaiKey, '', 300).trim(),
+  openaiUrl: text(r.openaiUrl, 'https://api.openai.com/v1', 300).trim() || 'https://api.openai.com/v1',
+  openaiModel: text(r.openaiModel, 'gpt-4o-mini', 80).trim() || 'gpt-4o-mini',
+}));
+
+// ── Screenshot ──────────────────────────────────────────────────────────────
+
+export interface CaptureSettings {
+  format: 'png' | 'jpeg';
+  /** JPEG quality, 0.5–1. */
+  quality: number;
+  /** Open the editor after capturing; otherwise download right away. */
+  openEditor: boolean;
 }
 
-export function onRtlChange(listener: (settings: RtlSettings) => void): void {
-  ext.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes[KEY]) listener(normalizeRtl(changes[KEY].newValue));
-  });
-}
+export const captureStore = defineStore<CaptureSettings>('capture', (r) => ({
+  format: str(r.format, ['png', 'jpeg'] as const, 'png'),
+  quality: num(r.quality, 0.5, 1, 0.92),
+  openEditor: bool(r.openEditor, true),
+}));

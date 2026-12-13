@@ -15,7 +15,14 @@ const watch = process.argv.includes('--watch');
 const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
 
 /** Content scripts: name → entry. One bundle each, loaded only where needed. */
-const CONTENT = { rtl: 'modules/rtl/content.ts' };
+const CONTENT = {
+  rtl: 'modules/rtl/content.ts',
+  'rtl-main': 'modules/rtl/clipboard-main.ts', // page world, wraps the Clipboard API
+  fonts: 'modules/fonts/content.ts',
+  translate: 'modules/translate/content.ts',
+  capture: 'modules/capture/inject.ts', // injected on demand
+};
+const PAGES = ['popup', 'options', 'editor'];
 
 const shared = {
   configFile: false,
@@ -39,7 +46,10 @@ await build({
     sourcemap: watch ? 'inline' : false,
     watch: watch ? {} : null,
     rollupOptions: {
-      input: { popup: join(src, 'ui/popup/index.html'), background: join(src, 'background/index.ts') },
+      input: {
+        ...Object.fromEntries(PAGES.map((p) => [p, join(src, `ui/${p}/index.html`)])),
+        background: join(src, 'background/index.ts'),
+      },
       output: { entryFileNames: '[name].js', chunkFileNames: 'chunks/[name]-[hash].js', assetFileNames: 'assets/[name]-[hash][extname]' },
     },
   },
@@ -56,7 +66,7 @@ for (const [name, entry] of Object.entries(CONTENT)) {
       target: 'chrome120',
       sourcemap: watch ? 'inline' : false,
       watch: watch ? {} : null,
-      lib: { entry: join(src, entry), formats: ['iife'], name: `webpod_${name}`, fileName: () => `${name}.js` },
+      lib: { entry: join(src, entry), formats: ['iife'], name: `webpod_${name.replace(/\W/g, "_")}`, fileName: () => `${name}.js` },
     },
   });
 }
@@ -64,10 +74,11 @@ for (const [name, entry] of Object.entries(CONTENT)) {
 // Manifest: version from package.json, AI-site matches from the RTL module's list.
 const manifest = JSON.parse(await readFile(join(src, 'manifest.json'), 'utf8'));
 const sites = JSON.parse(await readFile(join(src, 'modules/rtl/sites.json'), 'utf8'));
-manifest.version = pkg.version;
-manifest.content_scripts[0].matches = Object.values(sites)
+const aiMatches = Object.values(sites)
   .flat()
   .flatMap((h) => [`https://${h}/*`, `https://*.${h}/*`]);
+manifest.version = pkg.version;
+for (const cs of manifest.content_scripts) if (!cs.matches.length) cs.matches = aiMatches;
 await writeFile(join(dist, 'manifest.json'), JSON.stringify(manifest, null, 2));
 await cp(join(src, '_locales'), join(dist, '_locales'), { recursive: true });
 await mkdir(join(dist, 'licenses'), { recursive: true });

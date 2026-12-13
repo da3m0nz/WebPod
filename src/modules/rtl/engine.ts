@@ -3,7 +3,6 @@ import { closesInRTL, isMixedBlock, isRTLBlock, LATIN_RE, RTL_RE } from '@/share
 import { BLOCKS, BOX, DIR, EDITABLE, MARK } from './attrs';
 import { hasCodeAttrs, looksLikeCode } from './code';
 import { localizeDigits, restoreDigits } from './digits';
-import { releaseFont, useFont } from './fonts';
 import { isolateRuns, unwrapRuns } from './runs';
 import { buildCss, CSS_VARS, cssVars, SharedSheet } from './styles';
 
@@ -76,7 +75,6 @@ export class RtlEngine {
     }
     this.sheet.update(buildCss(settings, this.site));
     for (const [k, v] of Object.entries(cssVars(settings))) html.style.setProperty(k, v);
-    if (settings.fontEnabled) void useFont(settings.font);
     if (!this.active) {
       this.active = true;
       this.sheet.attach(document);
@@ -105,7 +103,6 @@ export class RtlEngine {
       this.clean(root);
       this.sheet.detach(root);
     }
-    releaseFont();
   }
 
   private clean(root: Root): void {

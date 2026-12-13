@@ -1,135 +1,178 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, toRaw, watch } from 'vue';
-import { siteKeyFor, patternFromUrl } from '@/modules/rtl/sites';
+import { computed, onMounted, ref } from 'vue';
+import { patternFromUrl, siteKeyFor } from '@/modules/rtl/sites';
 import { ext } from '@/shared/browser';
-import { FONTS, loadRtl, saveRtl, type FontName, type RtlSettings } from '@/shared/settings';
+import type { CaptureMode, TabCommand } from '@/shared/messages';
+import { call } from '@/shared/rpc';
+import { fontStore, rtlStore, translateStore } from '@/shared/settings';
+import LangSelect from '../components/LangSelect.vue';
 import Switch from '../components/Switch.vue';
+import { useStore } from '../useStore';
 
-const t = (key: string) => ext.i18n.getMessage(key) || key;
-const fonts = Object.keys(FONTS) as FontName[];
-const num = (n: number) => n.toLocaleString(ext.i18n.getUILanguage());
+const rtl = useStore(rtlStore);
+const fonts = useStore(fontStore);
+const tr = useStore(translateStore);
 
-const s = ref<RtlSettings | null>(null);
-const url = ref('');
-const reloadHint = ref(false);
-
-const host = computed(() => (url.value ? new URL(url.value).hostname : ''));
-const site = computed(() => (host.value ? siteKeyFor(host.value) : null));
+const tab = ref<chrome.tabs.Tab | null>(null);
+const url = computed(() => tab.value?.url ?? '');
 const pattern = computed(() => patternFromUrl(url.value));
+const host = computed(() => (pattern.value ? new URL(url.value).hostname : ''));
+const site = computed(() => (host.value ? siteKeyFor(host.value) : null));
+const notice = ref('');
 
-const siteOn = computed({
+onMounted(async () => {
+  [tab.value = null] = await ext.tabs.query({ active: true, currentWindow: true });
+});
+
+/** RTL fix for this site: known AI sites toggle in place; any other site needs its host permission first. */
+const rtlHere = computed({
   get: () => {
-    if (!s.value) return false;
-    if (site.value) return s.value.sites[site.value] !== false;
-    return pattern.value !== null && s.value.customSites.includes(pattern.value);
+    const s = rtl.value;
+    if (!s) return false;
+    if (site.value) return s.sites[site.value] !== false;
+    return !!pattern.value && s.customSites.includes(pattern.value);
   },
   set: (on: boolean) => {
-    if (!s.value) return;
-    if (site.value) {
-      s.value.sites = { ...s.value.sites, [site.value]: on };
-      return;
-    }
+    const s = rtl.value;
     const p = pattern.value;
-    if (!p) return;
-    if (!on) {
-      s.value.customSites = s.value.customSites.filter((x) => x !== p);
-      return;
+    if (!s) return;
+    if (site.value) {
+      s.sites = { ...s.sites, [site.value]: on };
+    } else if (p && !on) {
+      s.customSites = s.customSites.filter((x) => x !== p);
+    } else if (p) {
+      // Must run straight from the click, before any await, to count as a user gesture.
+      void ext.permissions.request({ origins: [p] }).then((granted) => {
+        if (!granted || !rtl.value) return;
+        rtl.value.customSites = [...rtl.value.customSites, p];
+        notice.value = 'برای اعمال، صفحه را یک بار تازه کنید.';
+      });
     }
-    // Must be called straight from the click, before any await, to count as a user gesture.
-    void ext.permissions.request({ origins: [p] }).then((granted) => {
-      if (!granted || !s.value) return;
-      s.value.customSites = [...s.value.customSites, p];
-      reloadHint.value = true;
-    });
   },
 });
 
-/** Each font button previews itself; local files, loaded in parallel. */
-function loadPreviews() {
-  for (const f of fonts) {
-    const face = new FontFace(`${f}-preview`, `url("${ext.runtime.getURL(FONTS[f].file)}")`, { weight: FONTS[f].weight });
-    void face.load().then(() => document.fonts.add(face), () => {});
+const fontHere = computed({
+  get: () => !!fonts.value && !fonts.value.excluded.includes(host.value),
+  set: (on: boolean) => {
+    const s = fonts.value;
+    if (!s) return;
+    s.excluded = on ? s.excluded.filter((h) => h !== host.value) : [...s.excluded, host.value];
+  },
+});
+
+async function toTab(cmd: TabCommand) {
+  if (!tab.value?.id) return;
+  try {
+    await ext.tabs.sendMessage(tab.value.id, cmd);
+    window.close();
+  } catch {
+    notice.value = 'این صفحه هنوز آماده نیست. یک بار تازه‌اش کنید.';
   }
 }
 
-onMounted(async () => {
-  loadPreviews();
-  const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
-  url.value = tab?.url ?? '';
-  s.value = await loadRtl();
-  watch(s, (next) => next && void saveRtl(structuredClone(toRaw(next))), { deep: true });
-});
+async function shoot(mode: CaptureMode) {
+  await call('capture', { mode, tabId: tab.value?.id });
+  window.close();
+}
+
+// ── quick translate ────────────────────────────────────────────────────────
+const input = ref('');
+const output = ref('');
+const busy = ref(false);
+const failed = ref(false);
+
+async function translateNow() {
+  const text = input.value.trim();
+  if (!text || !tr.value) return;
+  busy.value = true;
+  failed.value = false;
+  try {
+    const res = await call('translate', { texts: [text], target: tr.value.target });
+    output.value = res.texts[0] ?? '';
+  } catch (err) {
+    failed.value = true;
+    output.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    busy.value = false;
+  }
+}
+
+const copied = ref(false);
+async function copyOutput() {
+  await navigator.clipboard.writeText(output.value);
+  copied.value = true;
+  setTimeout(() => (copied.value = false), 1500);
+}
+
+const openOptions = () => void ext.runtime.openOptionsPage();
 </script>
 
 <template>
-  <main v-if="s">
+  <main v-if="rtl && fonts && tr">
     <header>
-      <h1>{{ t('extName') }}</h1>
+      <h1>وب‌پاد</h1>
+      <button class="icon-btn" type="button" title="تنظیمات" @click="openOptions">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+          <circle cx="16" cy="7" r="2" />
+          <circle cx="8" cy="17" r="2" />
+        </svg>
+      </button>
     </header>
 
+    <section v-if="pattern">
+      <p class="host" dir="ltr">{{ host }}</p>
+      <Switch v-model="rtlHere" label="راست‌چین چت" :hint="site ? undefined : 'برای سایت‌های غیر از چت‌های هوش مصنوعی'" :disabled="!rtl.enabled" />
+      <Switch v-model="fontHere" label="قلم فارسی روی این سایت" :disabled="!fonts.enabled" />
+      <p v-if="notice" class="muted pad">{{ notice }}</p>
+    </section>
+    <section v-else>
+      <p class="muted pad">وب‌پاد روی صفحه‌های داخلی مرورگر کار نمی‌کند.</p>
+    </section>
+
     <section>
-      <Switch v-model="s.enabled" :label="t('rtlTitle')" />
-      <Switch v-if="pattern" v-model="siteOn" :label="t('thisSite')" :disabled="!s.enabled" />
-      <p v-else class="muted">{{ t('unsupportedPage') }}</p>
-      <p v-if="reloadHint" class="muted">{{ t('reloadHint') }}</p>
-      <p v-if="pattern" class="host" dir="ltr">{{ host }}</p>
-    </section>
-
-    <section :class="{ off: !s.enabled }">
-      <h2>{{ t('typography') }}</h2>
-      <Switch v-model="s.fontEnabled" :label="t('fontToggle')" />
-      <div class="fonts" role="radiogroup" :aria-label="t('fontToggle')">
-        <button
-          v-for="f in fonts"
-          :key="f"
-          type="button"
-          role="radio"
-          :aria-checked="s.font === f"
-          :disabled="!s.fontEnabled"
-          :style="{ fontFamily: `'${f}-preview', Vazirmatn` }"
-          @click="s.font = f"
-        >
-          {{ f }}
-        </button>
+      <h2>ترجمه</h2>
+      <div class="pad stack">
+        <textarea v-model="input" rows="3" dir="auto" placeholder="متن را اینجا بنویسید یا بچسبانید" @keydown.ctrl.enter="translateNow" />
+        <div class="line">
+          <LangSelect v-model="tr.target" label="زبان مقصد" />
+          <button class="btn primary" type="button" :disabled="busy || !input.trim()" @click="translateNow">
+            {{ busy ? 'در حال ترجمه…' : 'ترجمه' }}
+          </button>
+        </div>
+        <div v-if="output" class="result" :class="{ error: failed }">
+          <p dir="auto">{{ output }}</p>
+          <button v-if="!failed" class="btn" type="button" @click="copyOutput">{{ copied ? 'کپی شد' : 'کپی' }}</button>
+        </div>
+        <button v-if="pattern" class="btn" type="button" @click="toTab({ type: 'translate:page' })">ترجمه‌ی کل این صفحه</button>
       </div>
-      <label class="slider">
-        <span>{{ t('fontSize') }}</span>
-        <input v-model.number="s.fontSize" type="range" min="12" max="24" step="1" />
-        <output>{{ num(s.fontSize) }}</output>
-      </label>
-      <label class="slider">
-        <span>{{ t('lineHeight') }}</span>
-        <input v-model.number="s.lineHeight" type="range" min="1.2" max="2.6" step="0.1" />
-        <output>{{ num(s.lineHeight) }}</output>
-      </label>
     </section>
 
-    <section :class="{ off: !s.enabled }">
-      <h2>{{ t('options') }}</h2>
-      <Switch v-model="s.cleanCopy" :label="t('cleanCopy')" />
-      <Switch v-model="s.inputDir" :label="t('inputDir')" />
-      <Switch v-model="s.justify" :label="t('justify')" />
-      <label class="row">
-        <span>{{ t('digits') }}</span>
-        <select v-model="s.digits">
-          <option value="off">{{ t('digitsOff') }}</option>
-          <option value="fa">{{ t('digitsFa') }}</option>
-          <option value="ar">{{ t('digitsAr') }}</option>
-        </select>
-      </label>
+    <section v-if="pattern">
+      <h2>اسکرین‌شات</h2>
+      <div class="pad grid3">
+        <button class="btn" type="button" @click="shoot('region')">ناحیه</button>
+        <button class="btn" type="button" @click="shoot('visible')">قسمت دیده‌شده</button>
+        <button class="btn" type="button" @click="shoot('page')">تمام صفحه</button>
+      </div>
     </section>
 
-    <footer class="muted">{{ t('shortcut') }}</footer>
+    <footer class="muted">
+      <span>میان‌برها: راست‌چین Alt+Shift+R · ناحیه Alt+Shift+S</span>
+    </footer>
   </main>
 </template>
 
 <style scoped>
 main {
-  width: 320px;
-  padding: 12px 8px 10px;
+  width: 340px;
+  padding: 10px 8px;
 }
 header {
-  padding: 0 8px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 6px;
 }
 h1 {
   margin: 0;
@@ -148,86 +191,80 @@ h2 {
   font-weight: 400;
   color: var(--text-2);
 }
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.icon-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
 section {
   padding: 6px 0;
   border-top: 1px solid var(--border);
 }
-section:first-of-type {
-  border-top: 0;
-}
-.off {
-  opacity: 0.5;
-  pointer-events: none;
-}
-.muted {
-  margin: 0;
-  padding: 4px 8px;
-  font-size: 12.5px;
-  color: var(--text-2);
-}
 .host {
   margin: 0;
-  padding: 0 8px 4px;
+  padding: 0 8px 2px;
   font-size: 12px;
   color: var(--text-3);
   text-align: end;
 }
-.fonts {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  padding: 6px 8px 8px;
+.pad {
+  padding: 4px 8px;
+  margin: 0;
 }
-.fonts button {
-  height: 28px;
-  border: 0;
-  border-radius: 7px;
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.line {
+  display: flex;
+  gap: 8px;
+}
+.line select {
+  flex: 1;
+}
+.result {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
   background: var(--chip);
-  color: var(--text);
-  font-size: 13px;
-  cursor: pointer;
 }
-.fonts button[aria-checked='true'] {
-  background: var(--primary);
-  color: var(--on-primary);
+.result p {
+  flex: 1;
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+  max-height: 200px;
+  overflow: auto;
 }
-.fonts button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.slider,
-.row {
-  display: grid;
-  grid-template-columns: 88px 1fr 28px;
-  align-items: center;
-  gap: 10px;
-  min-height: 32px;
-  padding: 0 8px;
-}
-.row {
-  grid-template-columns: 1fr auto;
-}
-.slider input {
-  width: 100%;
-  accent-color: var(--primary);
-}
-output {
-  text-align: end;
+.result.error p {
   color: var(--text-2);
   font-size: 13px;
 }
-select {
-  height: 28px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.grid3 .btn {
+  padding: 0 6px;
 }
 footer {
   border-top: 1px solid var(--border);
-  padding-top: 8px;
+  padding: 8px 8px 0;
 }
 </style>

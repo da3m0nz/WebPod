@@ -3,6 +3,8 @@ export const MARK = 'data-wp'; // 'rtl' | 'ltr' | 'ltr-mixed'
 export const RUN = 'data-wp-run'; // span wrapping a Latin run inside RTL prose
 export const BOX = 'data-wp-box'; // list/table flipped as a whole
 export const DIR = 'data-wp-dir'; // editable we gave dir="auto"
+/** On <html> while clean copy is active; read by the page-world clipboard wrapper. */
+export const COPY_FLAG = 'data-wp-copy';
 
 /** Elements whose text is classified. Wrappers first; nested blocks decide for themselves. */
 export const BLOCKS = [

@@ -1,5 +1,5 @@
 import { firstStrong, isRTLBlock, LATIN_RE, RTL_RE } from '@/shared/text';
-import { BOX, EDITABLE, MARK } from './attrs';
+import { BOX, COPY_FLAG, EDITABLE, MARK } from './attrs';
 
 /**
  * Clean copy: when a selection contains Persian, replace the clipboard's HTML
@@ -83,6 +83,18 @@ export function selectionToHtml(range: Range): string {
   return `<meta charset="utf-8">${holder.outerHTML}`;
 }
 
+/** Any HTML string → the same content with explicit directions (for the clipboard wrapper). */
+export function directionalHtml(html: string): string {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const holder = doc.body;
+  const text = holder.textContent ?? '';
+  cleanFragment(holder);
+  const wrapper = doc.createElement('div');
+  wrapper.append(...holder.childNodes);
+  setDir(wrapper, isRTLBlock(text) || firstStrong(text) === 'rtl' ? 'rtl' : 'ltr');
+  return `<meta charset="utf-8">${wrapper.outerHTML}`;
+}
+
 function onCopy(e: ClipboardEvent): void {
   const sel = document.getSelection();
   if (!sel || sel.isCollapsed || !sel.rangeCount || !e.clipboardData) return;
@@ -104,6 +116,7 @@ let installed = false;
 export function setCleanCopy(on: boolean): void {
   if (on === installed) return;
   installed = on;
+  document.documentElement.toggleAttribute(COPY_FLAG, on);
   if (on) document.addEventListener('copy', onCopy, true);
   else document.removeEventListener('copy', onCopy, true);
 }

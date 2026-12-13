@@ -1,3 +1,5 @@
+import { ext } from '@/shared/browser';
+import { fontFaceCss } from '@/shared/fonts';
 import type { RtlSettings } from '@/shared/settings';
 import { BOX, MARK, RUN } from './attrs';
 
@@ -31,6 +33,8 @@ export function buildCss(s: RtlSettings, site: string | null): string {
   const isDeep = site !== null && DEEP_SITES.has(site);
 
   if (s.fontEnabled) {
+    // Declared, not loaded: the browser fetches the file only once marked text uses it.
+    css.unshift(fontFaceCss(s.font, CHAT_FAMILY, (p) => ext.runtime.getURL(p)));
     const sel = isDeep ? `${TYPED},${deep(TYPED)}` : TYPED;
     css.push(`${sel}{font-family:var(--wp-font)!important}`);
   }
@@ -48,11 +52,13 @@ export function buildCss(s: RtlSettings, site: string | null): string {
   return css.join('\n');
 }
 
+const CHAT_FAMILY = 'WebPod Chat';
+
 export const CSS_VARS = ['--wp-font', '--wp-size', '--wp-lh', '--wp-weight', '--wp-ls', '--wp-measure'] as const;
 
 export function cssVars(s: RtlSettings): Record<(typeof CSS_VARS)[number], string> {
   return {
-    '--wp-font': `"${s.font}", "Vazirmatn", Tahoma, sans-serif`,
+    '--wp-font': `"${CHAT_FAMILY}", Tahoma, sans-serif`,
     '--wp-size': `${s.fontSize}px`,
     '--wp-lh': String(s.lineHeight),
     '--wp-weight': String(s.fontWeight),

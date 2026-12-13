@@ -1,11 +1,14 @@
 <script setup lang="ts">
-defineProps<{ label: string; disabled?: boolean }>();
+defineProps<{ label: string; hint?: string; disabled?: boolean }>();
 const model = defineModel<boolean>({ required: true });
 </script>
 
 <template>
   <label class="row" :class="{ disabled }">
-    <span>{{ label }}</span>
+    <span class="text">
+      <span>{{ label }}</span>
+      <small v-if="hint">{{ hint }}</small>
+    </span>
     <input v-model="model" type="checkbox" role="switch" :disabled="disabled" />
   </label>
 </template>
@@ -15,14 +18,23 @@ const model = defineModel<boolean>({ required: true });
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  min-height: 32px;
-  padding: 0 8px;
+  gap: 12px;
+  min-height: 36px;
+  padding: 4px 8px;
   border-radius: 8px;
   cursor: pointer;
 }
 .row:hover {
   background: var(--hover);
+}
+.text {
+  display: flex;
+  flex-direction: column;
+}
+small {
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--text-2);
 }
 .disabled {
   opacity: 0.5;

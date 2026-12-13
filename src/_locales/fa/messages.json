@@ -1,22 +1,7 @@
 {
   "extName": { "message": "وب‌پاد" },
-  "extDescription": { "message": "جعبه‌ابزار فارسی مرورگر: راست‌چین درست و فونت فارسی برای چت‌های هوش مصنوعی و کپی سالم متن در Word." },
-  "cmdToggleRtl": { "message": "روشن و خاموش کردن راست‌چین" },
-  "rtlTitle": { "message": "راست‌چین" },
-  "thisSite": { "message": "روی این سایت" },
-  "unsupportedPage": { "message": "روی این صفحه کار نمی‌کند" },
-  "typography": { "message": "قلم" },
-  "fontToggle": { "message": "قلم فارسی" },
-  "fontSize": { "message": "اندازه" },
-  "lineHeight": { "message": "فاصله‌ی خطوط" },
-  "options": { "message": "گزینه‌ها" },
-  "digits": { "message": "اعداد" },
-  "digitsOff": { "message": "بدون تغییر" },
-  "digitsFa": { "message": "فارسی ۱۲۳" },
-  "digitsAr": { "message": "عربی ١٢٣" },
-  "inputDir": { "message": "جهت خودکار در کادر نوشتن" },
-  "cleanCopy": { "message": "کپی سالم برای Word" },
-  "justify": { "message": "تراز دوطرفه" },
-  "shortcut": { "message": "میان‌بر: Alt+Shift+R" },
-  "reloadHint": { "message": "برای اعمال، صفحه را یک بار تازه کنید." }
+  "extDescription": { "message": "جعبه‌ابزار فارسی مرورگر: راست‌چین و کپی سالم چت‌های هوش مصنوعی، قلم فارسی برای همه‌ی سایت‌ها، ترجمه و اسکرین‌شات." },
+  "cmdToggleRtl": { "message": "روشن و خاموش کردن راست‌چین چت‌ها" },
+  "cmdCaptureRegion": { "message": "اسکرین‌شات از یک ناحیه" },
+  "cmdTranslatePage": { "message": "ترجمه‌ی صفحه" }
 }

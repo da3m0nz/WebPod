@@ -1,6 +1,6 @@
 import { notify } from '@/shared/browser';
-import type { Message } from '@/shared/messages';
-import { loadRtl, onRtlChange, type RtlSettings } from '@/shared/settings';
+import type { Request } from '@/shared/messages';
+import { rtlStore, type RtlSettings } from '@/shared/settings';
 import { setCleanCopy } from './copy';
 import { RtlEngine } from './engine';
 import { siteKeyFor, urlMatchesPatterns } from './sites';
@@ -20,9 +20,9 @@ if (!guard.__webpodRtl) {
     const on = isOn(s);
     engine.apply(s, on);
     setCleanCopy(on && s.cleanCopy);
-    notify({ type: 'rtl:state', active: on } satisfies Message);
+    notify({ type: 'rtl:state', active: on } satisfies Request<'rtl:state'>);
   };
 
-  void loadRtl().then(apply);
-  onRtlChange(apply);
+  void rtlStore.load().then(apply);
+  rtlStore.watch(apply);
 }

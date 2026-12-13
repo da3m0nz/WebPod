@@ -1,0 +1,444 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef } from 'vue';
+import { assetUrl } from '@/shared/browser';
+import { getCapture } from '@/shared/idb';
+import { captureStore } from '@/shared/settings';
+import { box, render, TEXT_FONT, type Point, type Shape, type Tool } from './draw';
+
+interface State {
+  base: HTMLCanvasElement;
+  shapes: Shape[];
+}
+
+const TOOLS: { id: Tool; label: string }[] = [
+  { id: 'arrow', label: 'فلش' },
+  { id: 'rect', label: 'کادر' },
+  { id: 'line', label: 'خط' },
+  { id: 'pen', label: 'قلم' },
+  { id: 'text', label: 'متن' },
+  { id: 'blur', label: 'محو' },
+  { id: 'crop', label: 'برش' },
+];
+const COLORS = ['#e40014', '#fd9039', '#e0a800', '#11c27b', '#407ff2', '#0a0a0a', '#ffffff'];
+const SIZES = [2, 4, 8];
+
+const canvas = ref<HTMLCanvasElement | null>(null);
+const title = ref('');
+const error = ref('');
+const tool = ref<Tool>('arrow');
+const color = ref(COLORS[0]!);
+const size = ref(4);
+const history = shallowRef<State[]>([]);
+const index = ref(-1);
+const draft = shallowRef<Shape | null>(null);
+const cropRect = ref<{ a: Point; b: Point } | null>(null);
+const textBox = ref<{ at: Point; left: number; top: number; value: string } | null>(null);
+const toast = ref('');
+
+const state = computed(() => history.value[index.value] ?? null);
+const canUndo = computed(() => index.value > 0);
+const canRedo = computed(() => index.value < history.value.length - 1);
+
+function push(next: State) {
+  history.value = [...history.value.slice(0, index.value + 1), next];
+  index.value = history.value.length - 1;
+  paint();
+}
+
+function paint() {
+  const c = canvas.value;
+  const s = state.value;
+  if (!c || !s) return;
+  if (c.width !== s.base.width || c.height !== s.base.height) {
+    c.width = s.base.width;
+    c.height = s.base.height;
+  }
+  render(c.getContext('2d')!, s.base, draft.value ? [...s.shapes, draft.value] : s.shapes);
+  if (cropRect.value) {
+    const ctx = c.getContext('2d')!;
+    const r = box(cropRect.value.a, cropRect.value.b);
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.45)';
+    ctx.beginPath();
+    ctx.rect(0, 0, c.width, c.height);
+    ctx.rect(r.x, r.y, r.w, r.h);
+    ctx.fill('evenodd');
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = Math.max(1, c.width / 800);
+    ctx.setLineDash([8, 6]);
+    ctx.strokeRect(r.x, r.y, r.w, r.h);
+    ctx.restore();
+  }
+}
+
+/** Mouse position in image pixels. */
+function point(e: PointerEvent): Point {
+  const c = canvas.value!;
+  const r = c.getBoundingClientRect();
+  return { x: ((e.clientX - r.left) * c.width) / r.width, y: ((e.clientY - r.top) * c.height) / r.height };
+}
+
+let dragging = false;
+const scale = () => (canvas.value ? canvas.value.width / canvas.value.getBoundingClientRect().width : 1);
+
+function down(e: PointerEvent) {
+  if (!state.value || e.button !== 0) return;
+  const p = point(e);
+  if (tool.value === 'text') {
+    commitText();
+    const r = canvas.value!.getBoundingClientRect();
+    textBox.value = { at: p, left: e.clientX - r.left, top: e.clientY - r.top, value: '' };
+    void nextTick(() => document.querySelector<HTMLTextAreaElement>('.text-input')?.focus());
+    return;
+  }
+  dragging = true;
+  canvas.value!.setPointerCapture(e.pointerId);
+  const sz = size.value * scale();
+  if (tool.value === 'crop') cropRect.value = { a: p, b: p };
+  else if (tool.value === 'pen') draft.value = { kind: 'pen', points: [p], color: color.value, size: sz };
+  else if (tool.value === 'blur') draft.value = { kind: 'blur', a: p, b: p };
+  else draft.value = { kind: tool.value, a: p, b: p, color: color.value, size: sz };
+  paint();
+}
+
+function move(e: PointerEvent) {
+  if (!dragging) return;
+  const p = point(e);
+  const d = draft.value;
+  if (tool.value === 'crop' && cropRect.value) cropRect.value = { ...cropRect.value, b: p };
+  else if (d?.kind === 'pen') draft.value = { ...d, points: [...d.points, p] };
+  else if (d && 'b' in d) draft.value = { ...d, b: p };
+  paint();
+}
+
+function up() {
+  if (!dragging) return;
+  dragging = false;
+  const d = draft.value;
+  draft.value = null;
+  if (d && state.value) push({ base: state.value.base, shapes: [...state.value.shapes, d] });
+  paint();
+}
+
+function commitText() {
+  const t = textBox.value;
+  textBox.value = null;
+  if (!t || !t.value.trim() || !state.value) return;
+  push({ base: state.value.base, shapes: [...state.value.shapes, { kind: 'text', at: t.at, text: t.value, color: color.value, size: size.value * scale() }] });
+}
+
+/** Flatten annotations into a new base, cropped to the selection. */
+function applyCrop() {
+  const s = state.value;
+  const c = canvas.value;
+  if (!s || !c || !cropRect.value) return;
+  const r = box(cropRect.value.a, cropRect.value.b);
+  cropRect.value = null;
+  if (r.w < 4 || r.h < 4) return paint();
+  render(c.getContext('2d')!, s.base, s.shapes);
+  const next = document.createElement('canvas');
+  next.width = Math.round(r.w);
+  next.height = Math.round(r.h);
+  next.getContext('2d')!.drawImage(c, r.x, r.y, r.w, r.h, 0, 0, next.width, next.height);
+  push({ base: next, shapes: [] });
+  tool.value = 'arrow';
+}
+
+function cancelCrop() {
+  cropRect.value = null;
+  paint();
+}
+
+function undo() {
+  if (canUndo.value) index.value--;
+  paint();
+}
+function redo() {
+  if (canRedo.value) index.value++;
+  paint();
+}
+
+function flash(message: string) {
+  toast.value = message;
+  setTimeout(() => (toast.value = ''), 1800);
+}
+
+async function exportBlob(type: string, quality?: number): Promise<Blob> {
+  commitText();
+  paint();
+  return new Promise((resolve, reject) => canvas.value!.toBlob((b) => (b ? resolve(b) : reject(new Error('export'))), type, quality));
+}
+
+async function download() {
+  const settings = await captureStore.load();
+  const type = settings.format === 'jpeg' ? 'image/jpeg' : 'image/png';
+  const blob = await exportBlob(type, settings.quality);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const safe = title.value.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) || 'screenshot';
+  a.download = `${safe} - وب‌پاد.${settings.format === 'jpeg' ? 'jpg' : 'png'}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}
+
+async function copy() {
+  try {
+    const blob = await exportBlob('image/png');
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    flash('تصویر کپی شد');
+  } catch {
+    flash('کپی انجام نشد');
+  }
+}
+
+function onKey(e: KeyboardEvent) {
+  if (textBox.value) return;
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    if (e.shiftKey) redo();
+    else undo();
+  } else if (mod && e.key.toLowerCase() === 'y') {
+    e.preventDefault();
+    redo();
+  } else if (mod && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    void download();
+  } else if (mod && e.key.toLowerCase() === 'c') {
+    e.preventDefault();
+    void copy();
+  } else if (e.key === 'Enter' && cropRect.value) {
+    applyCrop();
+  } else if (e.key === 'Escape' && cropRect.value) {
+    cancelCrop();
+  }
+}
+
+onMounted(async () => {
+  addEventListener('keydown', onKey);
+  const face = new FontFace(TEXT_FONT, `url("${assetUrl('fonts/vazir/variable/Vazirmatn[wght].woff2')}")`, { weight: '100 900' });
+  void face.load().then(() => document.fonts.add(face), () => {});
+  const capture = await getCapture(location.hash.slice(1)).catch(() => undefined);
+  if (!capture) {
+    error.value = 'این تصویر دیگر در دسترس نیست. دوباره اسکرین‌شات بگیرید.';
+    return;
+  }
+  title.value = capture.title;
+  document.title = `${capture.title} · وب‌پاد`;
+  const bitmap = await createImageBitmap(capture.blob);
+  const base = document.createElement('canvas');
+  base.width = bitmap.width;
+  base.height = bitmap.height;
+  base.getContext('2d')!.drawImage(bitmap, 0, 0);
+  push({ base, shapes: [] });
+});
+onUnmounted(() => removeEventListener('keydown', onKey));
+</script>
+
+<template>
+  <div class="editor">
+    <header>
+      <div class="group">
+        <button
+          v-for="t in TOOLS"
+          :key="t.id"
+          type="button"
+          class="tool"
+          :class="{ active: tool === t.id }"
+          @click="(commitText(), cancelCrop(), (tool = t.id))"
+        >
+          {{ t.label }}
+        </button>
+      </div>
+      <span class="sep" />
+      <div class="group" role="radiogroup" aria-label="رنگ">
+        <button
+          v-for="c in COLORS"
+          :key="c"
+          type="button"
+          role="radio"
+          class="swatch"
+          :aria-checked="color === c"
+          :aria-label="c"
+          :style="{ background: c }"
+          @click="color = c"
+        />
+      </div>
+      <span class="sep" />
+      <div class="group" role="radiogroup" aria-label="ضخامت">
+        <button v-for="s in SIZES" :key="s" type="button" class="tool" :class="{ active: size === s }" @click="size = s">
+          <span class="dot" :style="{ width: `${s + 2}px`, height: `${s + 2}px` }" />
+        </button>
+      </div>
+      <span class="sep" />
+      <div class="group">
+        <button type="button" class="tool" :disabled="!canUndo" title="Ctrl+Z" @click="undo">واگرد</button>
+        <button type="button" class="tool" :disabled="!canRedo" title="Ctrl+Y" @click="redo">از نو</button>
+      </div>
+      <div class="end">
+        <template v-if="cropRect">
+          <button class="btn" type="button" @click="cancelCrop">لغو برش</button>
+          <button class="btn primary" type="button" @click="applyCrop">اعمال برش</button>
+        </template>
+        <template v-else>
+          <button class="btn" type="button" title="Ctrl+C" @click="copy">کپی</button>
+          <button class="btn primary" type="button" title="Ctrl+S" @click="download">دانلود</button>
+        </template>
+      </div>
+    </header>
+
+    <main>
+      <p v-if="error" class="muted">{{ error }}</p>
+      <div v-else class="stage">
+        <canvas
+          ref="canvas"
+          :class="`cursor-${tool}`"
+          @pointerdown="down"
+          @pointermove="move"
+          @pointerup="up"
+          @pointercancel="up"
+        />
+        <textarea
+          v-if="textBox"
+          v-model="textBox.value"
+          class="text-input"
+          dir="auto"
+          rows="1"
+          placeholder="متن…"
+          :style="{ left: `${textBox.left}px`, top: `${textBox.top}px`, color, fontSize: `${size * 6}px` }"
+          @keydown.enter.exact.prevent="commitText"
+          @keydown.esc="textBox = null"
+          @blur="commitText"
+        />
+      </div>
+    </main>
+    <div v-if="toast" class="toast" role="status">{{ toast }}</div>
+  </div>
+</template>
+
+<style scoped>
+.editor {
+  min-height: 100vh;
+  background: var(--bg-subtle, #f9fafb);
+}
+@media (prefers-color-scheme: dark) {
+  .editor {
+    background: #0a0a0a;
+  }
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+}
+.end {
+  display: flex;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.tool {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.tool:hover {
+  background: var(--hover);
+}
+.tool.active {
+  background: var(--chip);
+  font-weight: 500;
+}
+.tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.dot {
+  display: block;
+  border-radius: 50%;
+  background: currentColor;
+}
+.swatch {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--border);
+  cursor: pointer;
+}
+.swatch[aria-checked='true'] {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--text);
+}
+main {
+  display: grid;
+  place-items: start center;
+  padding: 24px;
+}
+.stage {
+  position: relative;
+  line-height: 0;
+}
+canvas {
+  max-width: calc(100vw - 48px);
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 0 1px var(--border);
+  touch-action: none;
+}
+.cursor-text {
+  cursor: text;
+}
+canvas:not(.cursor-text) {
+  cursor: crosshair;
+}
+.text-input {
+  position: absolute;
+  min-width: 140px;
+  height: auto;
+  padding: 2px 4px;
+  border: 1px dashed currentColor;
+  background: transparent;
+  font-family: 'WebPod Editor', Tahoma, sans-serif;
+  font-weight: 500;
+  line-height: 1.4;
+  outline: none;
+  resize: none;
+}
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 13px;
+}
+</style>

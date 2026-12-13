@@ -11,3 +11,6 @@ export function notify(message: unknown): void {
     /* extension context invalidated (e.g. after an update) */
   }
 }
+
+/** Absolute URL of a packaged file. */
+export const assetUrl = (path: string) => ext.runtime.getURL(path);
