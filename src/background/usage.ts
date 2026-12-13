@@ -1,6 +1,6 @@
 import { ext } from '@/shared/browser';
 import { usageStore } from '@/shared/settings';
-import { parseDeepSeek, parseOpenRouter, SERVICES, until, type ServiceId, type UsageSnapshot } from '@/modules/usage/parse';
+import { parseDeepSeek, parseOpenRouter, resetText, SERVICES, type ServiceId, type UsageSnapshot } from '@/modules/usage/parse';
 
 /**
  * Usage meter, background side: keeps the latest numbers per service,
@@ -47,7 +47,7 @@ async function checkLimits(snap: UsageSnapshot): Promise<void> {
     const key = `${snap.service}|${w.label}|${w.resetsAt ?? 'none'}`;
     if (sent[key]) continue;
     sent[key] = w.resetsAt ?? now + 86_400_000;
-    const reset = w.resetsAt ? ` · پر می‌شود تا ${until(w.resetsAt, now)} دیگر` : '';
+    const reset = w.resetsAt ? ` · ${resetText(w.resetsAt, now)}` : '';
     notice(`usage|${key}`, `مصرف ${name} به ${fa(w.used)}٪ رسید`, `${w.label}${reset}`);
     if (s.notifyReset && w.resetsAt && w.resetsAt > now) {
       ext.alarms.create(`${RESET}${snap.service}|${w.label}`, { when: w.resetsAt + 30_000 });

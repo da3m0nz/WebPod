@@ -255,6 +255,26 @@ export function until(ms: number, now = Date.now()): string {
   return `${fa(m)} دقیقه`;
 }
 
+const HM = new Intl.DateTimeFormat('fa-IR', { hour: 'numeric', minute: '2-digit', hourCycle: 'h23' });
+const WEEKDAY = new Intl.DateTimeFormat('fa-IR', { weekday: 'long' });
+const DAY_MONTH = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { day: 'numeric', month: 'long' });
+
+/** The clock time of a moment on this computer: «امروز ساعت ۲۱:۳۰», «فردا ساعت ۹:۰۵», «شنبه ساعت ۲۱:۳۰», «۲۵ آذر ساعت ۲۱:۳۰». */
+export function clock(ms: number, now = Date.now()): string {
+  const at = new Date(ms);
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((day(at) - day(new Date(now))) / 86_400_000);
+  const time = `ساعت ${HM.format(at)}`;
+  if (days <= 0) return `امروز ${time}`;
+  if (days === 1) return `فردا ${time}`;
+  if (days < 7) return `${WEEKDAY.format(at)} ${time}`;
+  return `${DAY_MONTH.format(at)} ${time}`;
+}
+
+/** «ریست: ۳ ساعت و ۲۳ دقیقه دیگر · امروز ساعت ۲۱:۳۰». */
+export const resetText = (ms: number, now = Date.now()): string =>
+  `ریست: ${until(ms, now)} دیگر · ${clock(ms, now)}`;
+
 /** «۵ دقیقه پیش». */
 export function ago(ms: number, now = Date.now()): string {
   const min = Math.round((now - ms) / 60000);

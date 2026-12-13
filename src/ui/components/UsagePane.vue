@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { ago, SERVICE_IDS, SERVICES, until, type ServiceId, type UsageSnapshot } from '@/modules/usage/parse';
+import { ago, resetText, SERVICE_IDS, SERVICES, type ServiceId, type UsageSnapshot } from '@/modules/usage/parse';
 import { ext } from '@/shared/browser';
 import { call } from '@/shared/rpc';
 import { usageStore } from '@/shared/settings';
@@ -74,22 +74,22 @@ const open = (id: ServiceId) => void ext.tabs.create({ url: SERVICES[id].url });
         <div v-for="w in data[id]!.windows" :key="w.label" class="win">
           <div class="row">
             <span class="label">{{ w.label }}</span>
-            <span v-if="w.used !== undefined" class="pct" :class="level(w.used)">{{ pct(w.used) }}</span>
+            <span v-if="w.used !== undefined" class="pct" :class="level(w.used)">{{ pct(100 - w.used) }} باقی‌مانده</span>
           </div>
           <div
             v-if="w.used !== undefined"
             class="meter"
             role="meter"
-            :aria-valuenow="w.used"
+            :aria-valuenow="100 - w.used"
             aria-valuemin="0"
             aria-valuemax="100"
-            :aria-label="w.label"
+            :aria-label="`باقی‌مانده‌ی ${w.label}`"
           >
-            <span :class="level(w.used)" :style="{ inlineSize: `${Math.max(2, w.used)}%` }" />
+            <span :class="level(w.used)" :style="{ inlineSize: `${Math.max(2, 100 - w.used)}%` }" />
           </div>
           <div class="meta">
             <span v-if="w.detail">{{ w.detail }}</span>
-            <span v-if="w.resetsAt && w.resetsAt > now">پر می‌شود تا {{ until(w.resetsAt, now) }}</span>
+            <span v-if="w.resetsAt && w.resetsAt > now">{{ resetText(w.resetsAt, now) }}</span>
           </div>
         </div>
         <p v-if="data[id]!.error" class="err"><Icon name="warning" :size="14" />{{ data[id]!.error }}</p>

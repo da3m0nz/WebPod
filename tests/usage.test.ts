@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ago, parseClaude, parseCodex, parseCursor, parseDeepSeek, parseGrok, parseOpenRouter, peak, pickClaudeOrg, until,
+  ago, parseClaude, parseCodex, parseCursor, parseDeepSeek, parseGrok, parseOpenRouter, peak, pickClaudeOrg, until, clock, resetText,
 } from '@/modules/usage/parse';
 
 const now = Date.UTC(2026, 11, 13, 12);
@@ -56,6 +56,15 @@ describe('usage parsers', () => {
     expect(until(now + 135 * 60000, now)).toBe('۲ ساعت و ۱۵ دقیقه');
     expect(until(now + 3 * 86400000, now)).toBe('۳ روز');
     expect(ago(now - 5 * 60000, now)).toBe('۵ دقیقه پیش');
+  });
+
+  it('gives the reset as a clock time on this computer', () => {
+    const base = new Date(2026, 11, 13, 18, 7).getTime(); // a Sunday
+    expect(clock(new Date(2026, 11, 13, 21, 30).getTime(), base)).toBe('امروز ساعت ۲۱:۳۰');
+    expect(clock(new Date(2026, 11, 14, 9, 5).getTime(), base)).toBe('فردا ساعت ۹:۰۵');
+    expect(clock(new Date(2026, 11, 17, 21, 30).getTime(), base)).toBe('پنجشنبه ساعت ۲۱:۳۰');
+    expect(clock(new Date(2026, 11, 25, 8, 0).getTime(), base)).toBe('۴ دی ساعت ۸:۰۰');
+    expect(resetText(base + 203 * 60000, base)).toBe('ریست: ۳ ساعت و ۲۳ دقیقه دیگر · امروز ساعت ۲۱:۳۰');
     expect(peak({ service: 'claude', at: 0, windows: [{ label: 'a', used: 10 }, { label: 'b', used: 70 }, { label: 'c' }] })).toBe(70);
   });
 
