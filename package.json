@@ -1,0 +1,37 @@
+{
+  "name": "webpod",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WebPod — a Persian browsing toolkit: RTL fix, fonts, translation and screenshots.",
+  "author": "YoRHa Software",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/da3m0nz/WebPod.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node scripts/build.mjs --watch",
+    "build": "node scripts/build.mjs",
+    "zip": "node scripts/build.mjs --zip",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "fflate": "^0.8.4",
+    "jsdom": "^31.3.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
+  }
+}

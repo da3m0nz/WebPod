@@ -1,0 +1,63 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { RtlEngine } from '@/modules/rtl/engine';
+import { normalizeRtl } from '@/shared/settings';
+
+const settings = normalizeRtl({ fontEnabled: false });
+
+describe('RtlEngine', () => {
+  let engine: RtlEngine;
+  afterEach(() => engine?.apply(settings, false));
+
+  it('marks Persian blocks, isolates Latin runs, and tears everything down', () => {
+    document.body.innerHTML =
+      '<div class="markdown"><p id="a">از React Native استفاده کنید.</p><p id="b">Plain English line.</p></div>';
+    engine = new RtlEngine(null);
+    engine.apply(settings, true);
+
+    const a = document.getElementById('a')!;
+    expect(a.getAttribute('data-wp')).toBe('rtl');
+    expect(a.querySelector('[data-wp-run]')!.textContent).toBe('React Native');
+    expect(document.getElementById('b')!.getAttribute('data-wp')).toBe('ltr');
+
+    engine.apply(settings, false);
+    expect(document.querySelector('[data-wp], [data-wp-run]')).toBeNull();
+    expect(a.innerHTML).toBe('از React Native استفاده کنید.');
+  });
+
+  it('localizes digits reversibly', () => {
+    document.body.innerHTML = '<p id="p">سال 2024 بود</p>';
+    engine = new RtlEngine(null);
+    engine.apply({ ...settings, digits: 'fa' }, true);
+    expect(document.getElementById('p')!.textContent).toBe('سال ۲۰۲۴ بود');
+    engine.apply(settings, true);
+    expect(document.getElementById('p')!.textContent).toBe('سال 2024 بود');
+  });
+
+  it('flips a mostly-Persian list as a whole', () => {
+    document.body.innerHTML = '<ul><li>اول</li><li>دوم</li><li>third</li></ul>';
+    engine = new RtlEngine(null);
+    engine.apply(settings, true);
+    expect(document.querySelector('ul')!.getAttribute('data-wp-box')).toBe('rtl');
+  });
+
+  it('gives text fields dir=auto and restores the site value', () => {
+    document.body.innerHTML = '<textarea dir="ltr"></textarea>';
+    engine = new RtlEngine(null);
+    engine.apply(settings, true);
+    const ta = document.querySelector('textarea')!;
+    expect(ta.getAttribute('dir')).toBe('auto');
+    engine.apply(settings, false);
+    expect(ta.getAttribute('dir')).toBe('ltr');
+  });
+});
+
+describe('RtlEngine tables', () => {
+  it('ignores number-only cells when voting', () => {
+    document.body.innerHTML =
+      '<table><tr><th>ابزار</th><th>نسخه</th></tr><tr><td>Node</td><td>20</td></tr><tr><td>جاوا</td><td>17</td></tr></table>';
+    const engine = new RtlEngine(null);
+    engine.apply(normalizeRtl({ fontEnabled: false }), true);
+    expect(document.querySelector('table')!.getAttribute('data-wp-box')).toBe('rtl');
+    engine.apply(normalizeRtl({}), false);
+  });
+});

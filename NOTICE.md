@@ -1,0 +1,42 @@
+# WebPod — notices
+
+WebPod is © 2026 YoRHa Software and contributors, licensed under the
+GNU Affero General Public License v3.0 or later (see `LICENSE`).
+
+WebPod includes or is derived from the following works. Their copyright
+notices are kept here as their licenses require.
+
+## Hamsoo
+
+The RTL engine in `src/modules/rtl/` (direction detection, Latin-run
+isolation, code detection, digit localisation, shadow-DOM handling) is
+adapted from Hamsoo.
+
+- Copyright © NaxonM and contributors
+- License: AGPL-3.0-or-later
+- Source: https://github.com/NaxonM/hamsoo
+
+## FontARA
+
+Font assets and their provenance records in `public/fonts/` are taken from
+FontARA.
+
+- Copyright © 2026 Mostafa Alahyari
+- License: MIT (`licenses/FONTARA-MIT.txt`)
+- Source: https://github.com/mimalef70/fontara
+
+## Bundled fonts
+
+Every font file in `public/fonts/` is distributed unmodified under the SIL
+Open Font License 1.1 (`licenses/OFL-1.1.txt`). Each file's family, version,
+upstream source and SHA-256 are listed in `public/fonts/provenance.json`.
+Copyright statements and Reserved Font Names remain embedded in the binaries.
+
+Upstream projects: Vazirmatn, Estedad, Sahel, Shabnam, Samim, Gandom, Tanha,
+Nahid, Parastoo (Saber Rastikerdar and Amin Abedi), Mikhak (Amin Abedi), Arad
+(Mohammad Darvishi), and Behdad, Nika, GanjNamehSans, Shahab (Persian Font
+Store / Saleh Souzanchi).
+
+## Runtime libraries
+
+- Vue 3 — MIT — https://github.com/vuejs/core

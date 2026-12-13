@@ -1,0 +1,50 @@
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/vazir/variable/Vazirmatn[wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --bg: #ffffff;
+  --hover: #f5f5f5;
+  --chip: rgb(10 10 10 / 0.045);
+  --text: #0a0a0a;
+  --text-2: #737373;
+  --text-3: #a3a3a3;
+  --border: #e5e5e5;
+  --accent: #4062e0;
+  --primary: #0a0a0a;
+  --on-primary: #ffffff;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111111;
+    --hover: #1a1a1a;
+    --chip: rgb(255 255 255 / 0.06);
+    --text: #fafafa;
+    --text-2: #a3a3a3;
+    --text-3: #737373;
+    --border: #262626;
+    --primary: #fafafa;
+    --on-primary: #0a0a0a;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 14px/21px Vazirmatn, 'Geist', Inter, system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

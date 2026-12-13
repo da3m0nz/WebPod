@@ -1,0 +1,15 @@
+{
+  "chatgpt": ["chatgpt.com"],
+  "claude": ["claude.ai"],
+  "gemini": ["gemini.google.com"],
+  "aistudio": ["aistudio.google.com"],
+  "notebooklm": ["notebooklm.google.com"],
+  "deepseek": ["chat.deepseek.com"],
+  "grok": ["grok.com"],
+  "perplexity": ["perplexity.ai"],
+  "copilot": ["copilot.microsoft.com"],
+  "qwen": ["chat.qwen.ai"],
+  "kimi": ["kimi.com", "kimi.moonshot.cn"],
+  "poe": ["poe.com"],
+  "mistral": ["chat.mistral.ai"]
+}
