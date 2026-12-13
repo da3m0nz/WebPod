@@ -1,4 +1,4 @@
-import { assetUrl } from '@/shared/browser';
+import { PageFace } from '@/shared/page-face';
 
 /**
  * WebPod's in-page UI lives in one shadow root, so page CSS can't touch it and
@@ -6,14 +6,16 @@ import { assetUrl } from '@/shared/browser';
  */
 
 const FONT_FAMILY = 'WebPod UI';
-let fontLoaded = false;
+let face: PageFace | null = null;
 
-/** Fonts declared inside a shadow root are ignored by Chrome, so register on the document. */
+/**
+ * Fonts declared inside a shadow root are ignored by Chrome, so register on the
+ * document, from bytes (pages can't load the extension's files).
+ */
 function loadFont(): void {
-  if (fontLoaded) return;
-  fontLoaded = true;
-  const face = new FontFace(FONT_FAMILY, `url("${assetUrl('fonts/vazir/variable/Vazirmatn[wght].woff2')}")`, { weight: '100 900' });
-  void face.load().then(() => document.fonts.add(face), () => {});
+  if (face) return;
+  face = new PageFace(FONT_FAMILY);
+  void face.use('Vazirmatn');
 }
 
 const CSS = `
@@ -21,13 +23,13 @@ const CSS = `
 * { box-sizing: border-box; }
 .root {
   --bg: #ffffff; --bg-2: #f7f8f5; --text: #1b1d1a; --text-2: #5f635c; --border: #e3e5df; --hover: #eef0eb;
-  --accent: #b65432; --accent-strong: #8a3a20; --accent-soft: #fbebe3; --on-accent: #ffffff;
+  --accent: #70acff; --accent-strong: #2563c9; --accent-soft: #e8f1ff; --on-accent: #0a2540;
   font: 400 14px/1.7 "${FONT_FAMILY}", Tahoma, system-ui, sans-serif; color: var(--text);
 }
 @media (prefers-color-scheme: dark) {
   .root {
     --bg: #1a1d1a; --bg-2: #212521; --text: #eef0ec; --text-2: #a5aaa2; --border: #2e332e; --hover: #282c28;
-    --accent: #ef8f68; --accent-strong: #fbcdb7; --accent-soft: rgb(239 143 104 / .14); --on-accent: #1f0b04;
+    --accent: #70acff; --accent-strong: #a9cdff; --accent-soft: rgb(112 172 255 / .14); --on-accent: #0a2540;
   }
 }
 .icon {

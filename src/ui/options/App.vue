@@ -104,7 +104,7 @@ const PROVIDER_LABELS: Record<ProviderId, string> = {
   openai: 'OpenAI و سرویس‌های سازگار (با کلید API)',
 };
 
-const ACCENT_LABELS: Record<Accent, string> = { orange: 'نارنجی', green: 'سبز', blue: 'آبی', violet: 'بنفش', rose: 'گلی' };
+const ACCENT_LABELS: Record<Accent, string> = { blue: 'آبی', green: 'سبز', violet: 'بنفش', rose: 'گلی' };
 const THEME_OPTIONS = [
   { value: 'system', label: 'سیستم', icon: 'monitor' },
   { value: 'light', label: 'روشن', icon: 'sun' },
@@ -660,9 +660,8 @@ main {
   width: 52px;
   height: 52px;
   border-radius: 16px;
-  background: var(--grad);
-  color: var(--on-accent);
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.35) inset, 0 12px 26px -10px var(--accent);
+  background: var(--tile);
+  color: var(--text);
 }
 h1 {
   margin: 0;
@@ -712,7 +711,7 @@ h1 {
   font-size: 14px;
 }
 .sample svg {
-  color: var(--accent);
+  color: var(--icon);
 }
 .site-font {
   flex-wrap: wrap;
@@ -739,7 +738,7 @@ h1 {
   gap: 12px;
 }
 .sc-label svg {
-  color: var(--accent);
+  color: var(--icon);
 }
 .plus {
   color: var(--text-3);

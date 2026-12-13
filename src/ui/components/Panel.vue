@@ -46,9 +46,8 @@ header {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: var(--grad);
-  color: var(--on-accent);
-  box-shadow: 0 6px 14px -8px var(--accent);
+  background: var(--tile);
+  color: var(--text);
 }
 header:has(.tile) .text {
   min-height: 34px;

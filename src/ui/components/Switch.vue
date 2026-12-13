@@ -29,7 +29,7 @@ const model = defineModel<boolean>({ required: true });
 .lead {
   flex: none;
   display: grid;
-  color: var(--accent);
+  color: var(--icon);
 }
 .text {
   flex: 1;

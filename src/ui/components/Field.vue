@@ -33,7 +33,7 @@ defineProps<{ label: string; hint?: string; icon?: IconName; stack?: boolean }>(
 .lead {
   flex: none;
   display: grid;
-  color: var(--accent);
+  color: var(--icon);
 }
 .text {
   flex: 1;

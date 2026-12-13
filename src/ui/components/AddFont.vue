@@ -80,7 +80,7 @@ async function listInstalled() {
 }
 .lead {
   display: grid;
-  color: var(--accent);
+  color: var(--icon);
 }
 .text {
   flex: 1;

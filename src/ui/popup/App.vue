@@ -401,7 +401,7 @@ async function openOptions() {
         </template>
         <div v-if="pattern && cap" class="delay" role="radiogroup" aria-label="تأخیر پیش از گرفتن">
           <Icon name="timer" :size="16" />
-          <span class="grow">تأخیر <small>(بخش دیده‌شده و تمام صفحه)</small></span>
+          <span class="grow" title="برای بخش دیده‌شده و تمام صفحه">تأخیر</span>
           <button v-for="d in DELAYS" :key="d" type="button" role="radio" class="fmt" :aria-checked="cap.delay === d" @click="cap.delay = d">
             {{ d ? `${d.toLocaleString('fa')} ثانیه` : 'بی‌درنگ' }}
           </button>
@@ -434,8 +434,8 @@ async function openOptions() {
 .app {
   display: flex;
   flex-direction: column;
-  width: 360px;
-  height: 540px;
+  width: 400px;
+  height: 600px;
 }
 
 /* Brand bar: glass over the aurora */
@@ -529,9 +529,9 @@ main {
   background: var(--grad);
   color: var(--on-accent);
   box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.35) inset,
+    0 1px 0 rgb(255 255 255 / 0.4) inset,
     0 0 0 7px var(--accent-soft),
-    0 14px 34px -8px var(--accent);
+    0 12px 28px -12px var(--accent);
 }
 .power:disabled {
   opacity: 0.5;
@@ -550,12 +550,12 @@ main {
   color: var(--text-2);
 }
 .hero.on .state {
-  color: var(--accent-strong);
+  color: var(--text);
 }
 .notice {
   margin: 8px 0 0;
   font-size: 12px;
-  color: var(--accent-strong);
+  color: var(--text-2);
 }
 
 /* Quick toggles */
@@ -586,10 +586,11 @@ main {
   color: var(--text);
 }
 .tile[aria-pressed='true'] {
-  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
-  background: color-mix(in srgb, var(--accent) 13%, var(--surface));
-  color: var(--accent-strong);
+  color: var(--text);
   font-weight: 600;
+}
+.tile[aria-pressed='true'] :deep(svg) {
+  color: var(--accent-strong);
 }
 .tile:disabled {
   opacity: 0.5;
@@ -626,7 +627,7 @@ main {
 }
 .item > svg {
   flex: none;
-  color: var(--accent);
+  color: var(--icon);
 }
 button.item:hover {
   background: var(--hover);
@@ -684,7 +685,7 @@ div.item {
   font-size: 12.5px;
 }
 .delay > svg {
-  color: var(--accent);
+  color: var(--icon);
   margin-inline-end: 4px;
 }
 .delay small {
@@ -703,7 +704,7 @@ div.item {
   padding: 16px 12px;
 }
 h2 > svg {
-  color: var(--accent);
+  color: var(--icon);
 }
 h2 {
   display: flex;
@@ -782,9 +783,8 @@ h2 {
   width: 44px;
   height: 44px;
   border-radius: 13px;
-  background: var(--grad);
-  color: var(--on-accent);
-  box-shadow: 0 8px 18px -8px var(--accent);
+  background: var(--tile);
+  color: var(--text);
 }
 .shot .grow {
   display: flex;

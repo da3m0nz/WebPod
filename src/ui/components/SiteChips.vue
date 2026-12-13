@@ -45,7 +45,7 @@ const setAll = (v: boolean) => (model.value = { ...model.value, ...Object.fromEn
 .gicon {
   flex: none;
   display: grid;
-  color: var(--accent);
+  color: var(--icon);
 }
 .group {
   padding: 16px;
@@ -107,8 +107,6 @@ h3 {
   background: var(--border-strong);
 }
 .chip[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
   color: var(--text);
 }
 .chip[aria-pressed='true'] .dot {

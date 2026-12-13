@@ -573,7 +573,7 @@ canvas:not(.cursor-text) {
   font-size: 14px;
 }
 .ocr-head svg {
-  color: var(--accent);
+  color: var(--icon);
 }
 .ocr small {
   color: var(--text-2);

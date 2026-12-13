@@ -14,108 +14,111 @@
  */
 
 :root {
-  --bg: #f6f1ed;
-  --surface: rgb(255 255 255 / 0.62);
-  --surface-2: rgb(255 255 255 / 0.45);
+  --bg: #f5f7fa;
+  --surface: rgb(255 255 255 / 0.72);
+  --surface-2: rgb(255 255 255 / 0.55);
   --solid: #ffffff;
-  --hover: rgb(70 35 15 / 0.05);
-  --border: rgb(70 35 15 / 0.09);
-  --border-strong: rgb(70 35 15 / 0.16);
-  --edge: rgb(255 255 255 / 0.75);
+  --hover: rgb(15 23 42 / 0.05);
+  --border: rgb(15 23 42 / 0.08);
+  --border-strong: rgb(15 23 42 / 0.14);
+  --edge: rgb(255 255 255 / 0.8);
   --edge-light: rgb(255 255 255 / 0.95);
-  --text: #231915;
-  --text-2: #66564e;
-  --text-3: #a29189;
+  --text: #141a23;
+  --text-2: #5a6472;
+  --text-3: #98a1ad;
+  --icon: #5a6472;
+  --tile: rgb(15 23 42 / 0.05);
   --danger: #c2412d;
   --danger-soft: rgb(194 65 45 / 0.1);
-  --shadow: 0 1px 0 var(--edge) inset, 0 10px 30px -14px rgb(70 35 15 / 0.22);
-  --shadow-lift: 0 18px 40px -12px rgb(70 35 15 / 0.3);
-  --mesh-c: rgb(244 114 182 / 0.32);
-  --glow: 0.62;
-  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2366564e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --shadow: 0 1px 0 var(--edge) inset, 0 8px 24px -16px rgb(15 23 42 / 0.25);
+  --shadow-lift: 0 16px 36px -14px rgb(15 23 42 / 0.28);
+  --glow: 0.16;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235a6472' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: light;
   --radius: 16px;
   --radius-sm: 11px;
-  --blur: blur(22px) saturate(170%);
-  --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent);
+  --blur: blur(22px) saturate(160%);
+  --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent);
 
-  /* Accent (YoRHa FM orange by default; see [data-accent]) and the gradient made from it. */
-  --accent: #b65432; --accent-2: #9c3f24; --accent-strong: #8a3a20;
-  --on-accent: #ffffff;
-  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
-  --grad: linear-gradient(135deg, var(--accent), var(--accent-2));
+  /*
+   * One flat accent (#70ACFF by default; see [data-accent]), used only for what
+   * is on or chosen: switches, the main button, the current tab, selections.
+   * Icons and surfaces stay neutral.
+   */
+  --accent: #70acff; --accent-strong: #2563c9; --on-accent: #0a2540;
+  --accent-2: var(--accent);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --grad: var(--accent);
   --mesh-a: color-mix(in srgb, var(--accent) calc(var(--glow) * 100%), transparent);
-  --mesh-b: color-mix(in srgb, var(--accent-2) calc(var(--glow) * 100%), transparent);
+  --mesh-b: color-mix(in srgb, var(--text-3) calc(var(--glow) * 60%), transparent);
+  --mesh-c: transparent;
   --bar: var(--surface);
   --on-bar: var(--text);
 }
-[data-accent='orange'] { --accent: #b65432; --accent-2: #9c3f24; --accent-strong: #8a3a20; }
-[data-accent='blue'] { --accent: #2563eb; --accent-2: #7c3aed; --accent-strong: #1e40af; }
-[data-accent='violet'] { --accent: #7c3aed; --accent-2: #be185d; --accent-strong: #5b21b6; }
-[data-accent='green'] { --accent: #0b7d57; --accent-2: #0e7490; --accent-strong: #095c41; }
-[data-accent='rose'] { --accent: #be185d; --accent-2: #c2410c; --accent-strong: #9d174d; }
+[data-accent='blue'] { --accent: #70acff; --accent-strong: #2563c9; --on-accent: #0a2540; }
+[data-accent='green'] { --accent: #5cc995; --accent-strong: #16784b; --on-accent: #052e1c; }
+[data-accent='violet'] { --accent: #a891fb; --accent-strong: #6243d1; --on-accent: #1e1048; }
+[data-accent='rose'] { --accent: #f590b5; --accent-strong: #b8326a; --on-accent: #3d0a1e; }
 
 /* Dark: by choice, or by system preference when the theme is "system". */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #0e0a08;
-    --surface: rgb(36 27 23 / 0.58);
-    --surface-2: rgb(36 27 23 / 0.42);
-    --solid: #1b1411;
+    --bg: #0d1016;
+    --surface: rgb(26 31 40 / 0.66);
+    --surface-2: rgb(26 31 40 / 0.5);
+    --solid: #161b23;
     --hover: rgb(255 255 255 / 0.06);
     --border: rgb(255 255 255 / 0.08);
-    --border-strong: rgb(255 255 255 / 0.15);
-    --edge: rgb(255 255 255 / 0.07);
-  --edge-light: rgb(255 255 255 / 0.22);
-    --text: #f4ece8;
-    --text-2: #b8a8a0;
-    --text-3: #7c6d66;
+    --border-strong: rgb(255 255 255 / 0.14);
+    --edge: rgb(255 255 255 / 0.06);
+    --edge-light: rgb(255 255 255 / 0.18);
+    --text: #eef1f5;
+    --text-2: #a7b0bc;
+    --text-3: #6e7886;
+    --icon: #a7b0bc;
+    --tile: rgb(255 255 255 / 0.07);
     --danger: #f0907c;
     --danger-soft: rgb(240 144 124 / 0.12);
-    --shadow: 0 1px 0 var(--edge) inset, 0 12px 34px -14px rgb(0 0 0 / 0.7);
-    --shadow-lift: 0 18px 44px -10px rgb(0 0 0 / 0.75);
-      --mesh-c: rgb(190 24 93 / 0.2);
-    --glow: 0.3;
-    --on-accent: #1f0b04;
-    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b8a8a0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --shadow: 0 1px 0 var(--edge) inset, 0 12px 30px -16px rgb(0 0 0 / 0.7);
+    --shadow-lift: 0 18px 40px -12px rgb(0 0 0 / 0.7);
+    --glow: 0.12;
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a7b0bc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     color-scheme: dark;
-    --accent: #ef8f68; --accent-2: #f2a582; --accent-strong: #fbcdb7;
+    --accent-strong: #a9cdff;
   }
-  :root:not([data-theme='light'])[data-accent='blue'] { --accent: #60a5fa; --accent-2: #a78bfa; --accent-strong: #bfdbfe; }
-  :root:not([data-theme='light'])[data-accent='violet'] { --accent: #a78bfa; --accent-2: #f472b6; --accent-strong: #ddd6fe; }
-  :root:not([data-theme='light'])[data-accent='orange'] { --accent: #ef8f68; --accent-2: #f2a582; --accent-strong: #fbcdb7; }
-  :root:not([data-theme='light'])[data-accent='green'] { --accent: #34d399; --accent-2: #22d3ee; --accent-strong: #a7f3d0; }
-  :root:not([data-theme='light'])[data-accent='rose'] { --accent: #f472b6; --accent-2: #fb923c; --accent-strong: #fbcfe8; }
+  :root:not([data-theme='light'])[data-accent='blue'] { --accent-strong: #a9cdff; }
+  :root:not([data-theme='light'])[data-accent='green'] { --accent-strong: #9fe3c1; }
+  :root:not([data-theme='light'])[data-accent='violet'] { --accent-strong: #cfc2fd; }
+  :root:not([data-theme='light'])[data-accent='rose'] { --accent-strong: #f9c0d5; }
 }
 :root[data-theme='dark'] {
-  --bg: #0e0a08;
-  --surface: rgb(36 27 23 / 0.58);
-  --surface-2: rgb(36 27 23 / 0.42);
-  --solid: #1b1411;
+  --bg: #0d1016;
+  --surface: rgb(26 31 40 / 0.66);
+  --surface-2: rgb(26 31 40 / 0.5);
+  --solid: #161b23;
   --hover: rgb(255 255 255 / 0.06);
   --border: rgb(255 255 255 / 0.08);
-  --border-strong: rgb(255 255 255 / 0.15);
-  --edge: rgb(255 255 255 / 0.07);
-  --edge-light: rgb(255 255 255 / 0.22);
-  --text: #f4ece8;
-  --text-2: #b8a8a0;
-  --text-3: #7c6d66;
+  --border-strong: rgb(255 255 255 / 0.14);
+  --edge: rgb(255 255 255 / 0.06);
+  --edge-light: rgb(255 255 255 / 0.18);
+  --text: #eef1f5;
+  --text-2: #a7b0bc;
+  --text-3: #6e7886;
+  --icon: #a7b0bc;
+  --tile: rgb(255 255 255 / 0.07);
   --danger: #f0907c;
   --danger-soft: rgb(240 144 124 / 0.12);
-  --shadow: 0 1px 0 var(--edge) inset, 0 12px 34px -14px rgb(0 0 0 / 0.7);
-  --shadow-lift: 0 18px 44px -10px rgb(0 0 0 / 0.75);
-  --mesh-c: rgb(190 24 93 / 0.2);
-  --glow: 0.3;
-  --on-accent: #1f0b04;
-  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b8a8a0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --shadow: 0 1px 0 var(--edge) inset, 0 12px 30px -16px rgb(0 0 0 / 0.7);
+  --shadow-lift: 0 18px 40px -12px rgb(0 0 0 / 0.7);
+  --glow: 0.12;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a7b0bc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: dark;
-  --accent: #ef8f68; --accent-2: #f2a582; --accent-strong: #fbcdb7;
+  --accent-strong: #a9cdff;
 }
-:root[data-theme='dark'][data-accent='blue'] { --accent: #60a5fa; --accent-2: #a78bfa; --accent-strong: #bfdbfe; }
-:root[data-theme='dark'][data-accent='violet'] { --accent: #a78bfa; --accent-2: #f472b6; --accent-strong: #ddd6fe; }
-:root[data-theme='dark'][data-accent='orange'] { --accent: #ef8f68; --accent-2: #f2a582; --accent-strong: #fbcdb7; }
-:root[data-theme='dark'][data-accent='green'] { --accent: #34d399; --accent-2: #22d3ee; --accent-strong: #a7f3d0; }
-:root[data-theme='dark'][data-accent='rose'] { --accent: #f472b6; --accent-2: #fb923c; --accent-strong: #fbcfe8; }
+:root[data-theme='dark'][data-accent='blue'] { --accent-strong: #a9cdff; }
+:root[data-theme='dark'][data-accent='green'] { --accent-strong: #9fe3c1; }
+:root[data-theme='dark'][data-accent='violet'] { --accent-strong: #cfc2fd; }
+:root[data-theme='dark'][data-accent='rose'] { --accent-strong: #f9c0d5; }
 
 @media (prefers-reduced-transparency: reduce) {
   :root {
@@ -140,7 +143,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* The aurora: a blurred mesh of the accent colours, fixed behind the page. */
+/* A faint glow of the accent behind the page. */
 body::before {
   content: '';
   position: fixed;
@@ -286,7 +289,6 @@ input[type='range']::-moz-range-thumb {
   border-color: transparent;
   background: var(--grad);
   color: var(--on-accent);
-  box-shadow: 0 6px 18px -8px var(--accent);
 }
 .btn.primary:hover {
   background: var(--grad);
@@ -342,7 +344,7 @@ input[type='range']::-moz-range-thumb {
 
 /*
  * Glass with a lit edge: the border is a gradient, brightest where light
- * would catch the top corner and tinted by the accent at the opposite one.
+ * would catch the top corner.
  */
 .card,
 .glass {
@@ -355,7 +357,7 @@ input[type='range']::-moz-range-thumb {
         var(--edge-light),
         var(--border) 35%,
         var(--border) 65%,
-        color-mix(in srgb, var(--accent) 40%, transparent)
+        var(--border-strong)
       )
       border-box;
   box-shadow: var(--shadow);

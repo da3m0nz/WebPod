@@ -129,7 +129,7 @@ h2 {
   font-weight: 600;
 }
 h2 > svg {
-  color: var(--accent);
+  color: var(--icon);
 }
 .icon-btn {
   width: 32px;
@@ -275,7 +275,7 @@ h2 > svg {
   background: var(--hover);
 }
 .item > svg {
-  color: var(--accent);
+  color: var(--icon);
 }
 .grow {
   flex: 1;

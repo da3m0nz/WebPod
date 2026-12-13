@@ -186,5 +186,7 @@ serve({
   'font:bytes': async (req) => ({ faces: await bundledFont(req.font) }),
 });
 
-void ext.action.setBadgeBackgroundColor({ color: '#B65432' });
+void ext.action.setBadgeBackgroundColor({ color: '#70ACFF' });
+// Dark text on the light blue badge (Chrome 110+, Firefox 63+).
+void ext.action.setBadgeTextColor?.({ color: '#0A2540' })?.catch?.(() => {});
 setupUsage();

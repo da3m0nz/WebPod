@@ -31,11 +31,11 @@ function wordDocument(c: Built): string {
 <head><meta charset="utf-8"><title>${escapeHtml(c.title)}</title>
 <style>
 body { font-family: Vazirmatn, Tahoma, Arial, sans-serif; font-size: 12pt; line-height: 1.7; direction: ${dir}; text-align: ${align}; }
-h1 { font-size: 18pt; } h3 { font-size: 11pt; color: #9c3f24; margin: 18pt 0 4pt; }
+h1 { font-size: 18pt; } h3 { font-size: 11pt; color: #5a6472; margin: 18pt 0 4pt; }
 pre, code { font-family: Consolas, "Courier New", monospace; direction: ltr; text-align: left; }
 pre { background: #f4f2ef; padding: 8pt; white-space: pre-wrap; }
 table { border-collapse: collapse; } td, th { border: 1px solid #ccc; padding: 4pt 6pt; }
-.user .body { background: #f6f1ed; padding: 6pt 10pt; }
+.user .body { background: #f2f4f7; padding: 6pt 10pt; }
 </style></head>
 <body dir="${dir}"><h1>${escapeHtml(c.title)}</h1>
 ${c.html}
