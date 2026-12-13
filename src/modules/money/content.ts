@@ -1,3 +1,4 @@
+import { UI_STACK, useUiFont } from '@/shared/ui-font';
 import { moneyStore } from '@/shared/settings';
 import { describe, findAmount } from './parse';
 
@@ -20,12 +21,13 @@ let frame = 0;
 
 function ensureHost(): void {
   if (host) return;
+  useUiFont();
   host = document.createElement('webpod-ui');
   host.style.cssText = 'all: initial; position: fixed; z-index: 2147483647; pointer-events: none; top: 0; left: 0;';
   const root = host.attachShadow({ mode: 'closed' });
   root.innerHTML = `<style>
     .tip { position: fixed; direction: rtl; padding: 4px 10px; border-radius: 8px; background: #141a23; color: #fff;
-      font: 500 13px/1.7 Vazirmatn, Tahoma, system-ui, sans-serif; white-space: nowrap;
+      font: 500 13px/1.7 ${UI_STACK}; white-space: nowrap;
       box-shadow: 0 8px 20px -8px rgb(0 0 0 / .45); opacity: 0; transform: translateY(3px); transition: opacity .12s, transform .12s; }
     .tip.on { opacity: 1; transform: none; }
     .tip b { display: block; font-weight: 600; }

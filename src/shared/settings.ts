@@ -191,12 +191,15 @@ export interface UiSettings {
   accent: Accent;
   /** Copies installed by hand (not from a store) look for a new release on GitHub once a day. */
   checkUpdates: boolean;
+  /** Font of WebPod's own pages and of the boxes it shows on pages. */
+  font: FontChoice;
 }
 
 export const uiStore = defineStore<UiSettings>('ui', (r) => ({
   theme: str(r.theme, THEMES, 'system'),
   accent: str(r.accent, ACCENTS, 'blue'),
   checkUpdates: bool(r.checkUpdates, true),
+  font: fontChoice(r.font),
 }));
 
 // ── Persian text fixer ──────────────────────────────────────────────────────

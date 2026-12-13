@@ -1,22 +1,11 @@
-import { PageFace } from '@/shared/page-face';
+import { UI_STACK, useUiFont } from '@/shared/ui-font';
 
 /**
  * WebPod's in-page UI lives in one shadow root, so page CSS can't touch it and
  * its CSS can't touch the page. Created on first use only.
  */
 
-const FONT_FAMILY = 'WebPod UI';
-let face: PageFace | null = null;
-
-/**
- * Fonts declared inside a shadow root are ignored by Chrome, so register on the
- * document, from bytes (pages can't load the extension's files).
- */
-function loadFont(): void {
-  if (face) return;
-  face = new PageFace(FONT_FAMILY);
-  void face.use('Vazirmatn');
-}
+const loadFont = useUiFont;
 
 const CSS = `
 :host { all: initial; }
@@ -24,7 +13,7 @@ const CSS = `
 .root {
   --bg: #ffffff; --bg-2: #f7f8f5; --text: #1b1d1a; --text-2: #5f635c; --border: #e3e5df; --hover: #eef0eb;
   --accent: #70acff; --accent-strong: #2563c9; --accent-soft: #e8f1ff; --on-accent: #0a2540;
-  font: 400 14px/1.7 "${FONT_FAMILY}", Tahoma, system-ui, sans-serif; color: var(--text);
+  font: 400 14px/1.7 ${UI_STACK}; color: var(--text);
 }
 @media (prefers-color-scheme: dark) {
   .root {

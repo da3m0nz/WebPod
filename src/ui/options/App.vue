@@ -217,6 +217,7 @@ const customFonts = useCustomFonts();
 async function removeFont(id: CustomFontId) {
   if (rtl.value?.font === id) rtl.value.font = 'Vazirmatn';
   if (fonts.value?.font === id) fonts.value.font = 'Vazirmatn';
+  if (ui.value?.font === id) ui.value.font = 'Vazirmatn';
   await removeCustomFont(id);
 }
 
@@ -678,6 +679,9 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
               />
             </div>
           </template>
+        </Panel>
+        <Panel title="قلم وب‌پاد" icon="type" hint="قلم همه‌ی صفحه‌های وب‌پاد و کادرهایی که روی سایت‌ها باز می‌کند، مثل ترجمه، جست‌وجو و قیمت تومانی.">
+          <FontPicker v-model="ui.font" />
         </Panel>
       </div>
 

@@ -162,7 +162,7 @@ body {
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
-  font: 400 var(--fs-base)/var(--lh) Vazirmatn, Inter, system-ui, sans-serif;
+  font: 400 var(--fs-base)/var(--lh) 'WebPod UI', Vazirmatn, Inter, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 

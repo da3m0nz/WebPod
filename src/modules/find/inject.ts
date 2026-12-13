@@ -1,3 +1,4 @@
+import { UI_STACK, useUiFont } from '@/shared/ui-font';
 import { findAll, foldChunks } from './normalize';
 
 /**
@@ -121,6 +122,7 @@ const CLOSE = 'M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1
 ::highlight(webpod-find-now){background-color:#70acff;color:#0a2540}`;
     document.head?.append(sheet) ?? document.documentElement.append(sheet);
 
+    useUiFont();
     host = document.createElement('webpod-ui');
     host.style.cssText = 'all: initial; position: fixed; top: 12px; right: 16px; z-index: 2147483647;';
     const root = host.attachShadow({ mode: 'closed' });
@@ -129,7 +131,7 @@ const CLOSE = 'M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1
       @media (prefers-color-scheme: dark) { :host { --bg: rgb(24 28 36 / .92); --text: #e8ecf2; --muted: #9aa4b2; --line: rgb(255 255 255 / .12); --hover: rgb(255 255 255 / .08); } }
       .bar { direction: rtl; display: flex; align-items: center; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 14px;
         background: var(--bg); color: var(--text); backdrop-filter: blur(18px) saturate(160%);
-        box-shadow: 0 12px 32px -12px rgb(0 0 0 / .35); font: 400 14px/1.7 Vazirmatn, Tahoma, system-ui, sans-serif;
+        box-shadow: 0 12px 32px -12px rgb(0 0 0 / .35); font: 400 14px/1.7 ${UI_STACK};
         animation: in .18s ease-out; }
       @keyframes in { from { opacity: 0; transform: translateY(-6px); } }
       input { inline-size: 220px; block-size: 32px; padding: 0 10px; border: 0; border-radius: 10px; outline: none;

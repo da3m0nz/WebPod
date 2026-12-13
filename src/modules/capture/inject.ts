@@ -1,3 +1,4 @@
+import { UI_STACK, useUiFont } from '@/shared/ui-font';
 export {};
 
 /**
@@ -18,6 +19,7 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** Let the user drag a rectangle. Resolves with viewport coordinates, or null on Escape. */
 function pickRegion(): Promise<(Rect & { viewportWidth: number }) | null> {
   return new Promise((resolve) => {
+    useUiFont();
     const host = document.createElement('webpod-capture');
     host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;';
     const shadow = host.attachShadow({ mode: 'closed' });
@@ -25,7 +27,7 @@ function pickRegion(): Promise<(Rect & { viewportWidth: number }) | null> {
       .layer{position:fixed;inset:0;cursor:crosshair;background:rgba(0,0,0,.35)}
       .box{position:fixed;pointer-events:none;border:1.5px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.35);background:transparent;display:none}
       .hint{position:fixed;pointer-events:none;top:16px;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:8px;background:#1f1e1c;color:#f2f1ec;
-        font:13px/1.6 Tahoma,system-ui,sans-serif;direction:rtl}
+        font:13px/1.6 ${UI_STACK};direction:rtl}
     </style><div class="layer"></div><div class="box"></div><div class="hint">برای انتخاب ناحیه بکشید · Esc برای لغو</div>`;
     const layer = shadow.querySelector<HTMLElement>('.layer')!;
     const box = shadow.querySelector<HTMLElement>('.box')!;
