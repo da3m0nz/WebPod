@@ -79,7 +79,7 @@ if (!guard.__webpodTranslate && window.top === window) {
     const current = bubble;
 
     try {
-      const res = await call('translate', { texts: [text] });
+      const res = await call('translate', { texts: [text], remember: true });
       if (bubble !== current) return;
       const result = res.texts[0] ?? '';
       head.firstChild!.textContent = `${languageName(res.source)} ← ${languageName(res.target)}`;
@@ -159,9 +159,9 @@ if (!guard.__webpodTranslate && window.top === window) {
     if (!text.trim()) return showPill('کادر متن خالی است.', false);
     showPill('در حال ترجمه‌ی نوشته…', false);
     try {
-      let res = await call('translate', { texts: [text], source: 'auto', target: settings.fieldTarget });
+      let res = await call('translate', { texts: [text], source: 'auto', target: settings.fieldTarget, remember: true });
       if (res.source.split('-')[0] === settings.fieldTarget.split('-')[0] && settings.target !== settings.fieldTarget) {
-        res = await call('translate', { texts: [text], source: 'auto', target: settings.target });
+        res = await call('translate', { texts: [text], source: 'auto', target: settings.target, remember: true });
       }
       const result = res.texts[0];
       if (!result) return;

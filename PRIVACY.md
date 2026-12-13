@@ -8,7 +8,8 @@ WebPod runs in your browser. It has no server, no account, no analytics and no t
 
 - **Settings** (including any API keys you enter) are stored in the browser's extension storage.
 - **Page content** is read only to fix text direction and fonts. It never leaves your device.
-- **Uploaded fonts** are stored in the extension's local storage on this device and are never sent anywhere.
+- **Your fonts** (uploaded, or downloaded once from Google Fonts when you press Add) are stored in the extension's local storage on this device and are never sent anywhere. Adding a Google font sends only its name to fonts.googleapis.com. Listing the fonts installed on your computer happens only when you press List, after the browser asks you.
+- **Translation history**: the translations you ask for (not whole-page translation), up to 300, kept in extension storage. Turn it off or clear it in the translation settings.
 - **Screenshots** are kept in the extension's local storage (the 10 most recent) until you download or copy them.
 - **AI usage numbers:** on claude.ai, chatgpt.com, grok.com and cursor.com, WebPod asks the site for your own usage with your existing sign-in, the same request the site's usage page makes, and stores the numbers in extension storage. They are never sent anywhere else.
 - **Chat export** reads the open conversation only when you press export, and saves the file on your device.
@@ -24,6 +25,8 @@ Only when you ask for a translation, the text to translate is sent to the transl
 | Microsoft | edge.microsoft.com | none |
 | Google Gemini | generativelanguage.googleapis.com | yours |
 | OpenAI-compatible | the address you enter | yours |
+| DeepL | api-free.deepl.com or api.deepl.com | yours |
+| Browser's built-in translator | nothing is sent: it runs on your device | none |
 
 These services' own privacy policies apply to that text.
 
@@ -38,6 +41,7 @@ If you enter a DeepSeek or OpenRouter key for the usage meter, WebPod sends it o
 - `activeTab`, `scripting` — screenshots of the tab you choose, and the RTL fix on sites you add.
 - `contextMenus` — right-click entries for translation and screenshots.
 - `downloads` — saving screenshots and exported chats.
+- `sidePanel`, `offscreen` (Chrome) — the translation side panel, and a hidden page that runs the browser's built-in translator.
 - `alarms`, `notifications` — refreshing the usage meter every 15 minutes and telling you when a limit is near or has reset.
 - Access to all sites — the Persian font, text-selection translation, the Persian writing fixer and Jalali dates work on every page; the right-to-left fix runs on the built-in sites (and any you add).
 - Access to the translation services listed above.

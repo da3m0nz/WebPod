@@ -7,7 +7,8 @@ export type CaptureMode = 'region' | 'visible' | 'page';
 export interface Requests {
   'rtl:state': { req: { active: boolean }; res: void };
   translate: {
-    req: { texts: string[]; html?: boolean; source?: string; target?: string; provider?: ProviderId };
+    /** `remember`: a translation the user asked for, kept in the history. */
+    req: { texts: string[]; html?: boolean; source?: string; target?: string; provider?: ProviderId; remember?: boolean };
     res: { texts: string[]; source: string; target: string; provider: ProviderId };
   };
   dictionary: { req: { word: string; source: string; target: string }; res: { entries: { pos: string; terms: string[] }[] } };

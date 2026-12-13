@@ -8,6 +8,7 @@ import {
 } from '@/shared/settings';
 import { SERVICE_IDS, SERVICES, UNSUPPORTED } from '@/modules/usage/parse';
 import { FONT_NAMES, FONTS, type FontChoice } from '@/shared/fonts';
+import AddFont from '../components/AddFont.vue';
 import Field from '../components/Field.vue';
 import FontPicker from '../components/FontPicker.vue';
 import HostList from '../components/HostList.vue';
@@ -97,6 +98,8 @@ const SITE_GROUPS = (Object.keys(GROUPS) as SiteGroup[]).map((g) => ({
 const PROVIDER_LABELS: Record<ProviderId, string> = {
   google: 'گوگل (رایگان)',
   microsoft: 'مایکروسافت (رایگان)',
+  browser: 'ترجمه‌ی داخلی مرورگر (رایگان، بدون اینترنت)',
+  deepl: 'DeepL (با کلید API)',
   gemini: 'Gemini (با کلید API)',
   openai: 'OpenAI و سرویس‌های سازگار (با کلید API)',
 };
@@ -112,6 +115,16 @@ const DIGIT_OPTIONS = [
   { value: 'fa', label: 'فارسی ۴۵۶' },
   { value: 'ar', label: 'عربی ٤٥٦' },
 ] as const;
+const DELAY_OPTIONS = [
+  { value: '0', label: 'بی‌درنگ' },
+  { value: '3', label: '۳ ثانیه' },
+  { value: '5', label: '۵ ثانیه' },
+  { value: '10', label: '۱۰ ثانیه' },
+] as const;
+const delay = computed({
+  get: () => String(cap.value?.delay ?? 0) as (typeof DELAY_OPTIONS)[number]['value'],
+  set: (v: string) => cap.value && (cap.value.delay = Number(v)),
+});
 const FORMAT_OPTIONS = [
   { value: 'png', label: 'PNG' },
   { value: 'jpeg', label: 'JPG' },
@@ -133,6 +146,47 @@ async function removeFont(id: CustomFontId) {
 
 /** OpenAI-compatible endpoints can be any host: ask for access to the one entered. */
 const openaiAccess = ref('');
+
+/** Translation history kept by the background (key translateHistory). */
+const historyCount = ref(0);
+const readHistory = async () => (historyCount.value = (((await ext.storage.local.get('translateHistory')).translateHistory as unknown[]) ?? []).length);
+void readHistory();
+ext.storage.onChanged.addListener((c, area) => area === 'local' && c.translateHistory && void readHistory());
+const clearHistory = () => ext.storage.local.set({ translateHistory: [] });
+
+/** DeepL's API hosts need permission once. */
+const deeplAccess = ref('');
+async function grantDeepl() {
+  const ok = await ext.permissions.request({ origins: ['https://api-free.deepl.com/*', 'https://api.deepl.com/*'] });
+  deeplAccess.value = ok ? 'دسترسی داده شد.' : 'دسترسی داده نشد.';
+}
+
+/** The browser's own translator (Chrome 138+): its language model downloads once, after a click. */
+type TranslatorApi = {
+  availability(o: { sourceLanguage: string; targetLanguage: string }): Promise<string>;
+  create(o: { sourceLanguage: string; targetLanguage: string; monitor?: (m: EventTarget) => void }): Promise<unknown>;
+};
+const builtIn = (globalThis as { Translator?: TranslatorApi }).Translator;
+const builtInState = ref('');
+async function prepareBuiltIn() {
+  if (!builtIn || !tr.value) return;
+  const pair = { sourceLanguage: tr.value.source === 'auto' ? 'en' : tr.value.source.split('-')[0]!, targetLanguage: tr.value.target.split('-')[0]! };
+  try {
+    const state = await builtIn.availability(pair);
+    if (state === 'unavailable') return void (builtInState.value = 'مرورگر این دو زبان را ندارد.');
+    builtInState.value = 'در حال دانلود مدل…';
+    await builtIn.create({
+      ...pair,
+      monitor: (m) => m.addEventListener('downloadprogress', (e) => (builtInState.value = `در حال دانلود مدل… ${fa(Math.round(((e as ProgressEvent).loaded || 0) * 100))}٪`)),
+    });
+    builtInState.value = 'آماده است.';
+  } catch (err) {
+    builtInState.value = err instanceof Error ? err.message : String(err);
+  }
+}
+const providerChoices = computed(() =>
+  (Object.entries(PROVIDER_LABELS) as [ProviderId, string][]).filter(([id]) => id !== 'browser' || !!builtIn || tr.value?.provider === 'browser'),
+);
 async function grantOpenai() {
   if (!tr.value) return;
   try {
@@ -304,12 +358,13 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
           <p v-else class="muted pad">هنوز سایتی تنظیم جدا ندارد.</p>
         </Panel>
 
-        <Panel title="قلم‌های شما" icon="upload" hint="قلم woff2، woff، ttf یا otf تا ۴ مگابایت. پرونده فقط در همین مرورگر نگه داشته می‌شود.">
+        <Panel title="قلم‌های شما" icon="upload" hint="پرونده‌ی woff2، woff، ttf یا otf تا ۴ مگابایت، قلمی از Google Fonts یا قلمی که روی رایانه نصب است. همه فقط در همین مرورگر نگه داشته می‌شوند.">
+          <AddFont />
           <ul v-if="customFonts.length" class="files">
             <li v-for="f in customFonts" :key="f.id">
               <Icon name="type" :size="16" />
               <span class="name">{{ f.name }}</span>
-              <span class="muted">{{ kb(f.size) }}</span>
+              <span class="muted">{{ f.source === 'local' ? 'نصب‌شده روی رایانه' : f.source === 'google' ? `${kb(f.size)}، از Google Fonts` : kb(f.size) }}</span>
               <button type="button" class="btn sm danger" @click="removeFont(f.id)"><Icon name="trash" :size="16" />حذف</button>
             </li>
           </ul>
@@ -342,9 +397,18 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
         <Panel title="سرویس ترجمه" icon="cloud" hint="کلیدها فقط روی همین مرورگر ذخیره می‌شوند و فقط برای همان سرویس فرستاده می‌شوند.">
           <Field label="سرویس" icon="cloud">
             <select v-model="tr.provider">
-              <option v-for="(label, id) in PROVIDER_LABELS" :key="id" :value="id">{{ label }}</option>
+              <option v-for="[id, label] in providerChoices" :key="id" :value="id">{{ label }}</option>
             </select>
           </Field>
+          <template v-if="tr.provider === 'browser'">
+            <Field label="مدل زبان" icon="download" :hint="builtInState || 'ترجمه روی همین رایانه انجام می‌شود و متن جایی فرستاده نمی‌شود. برای هر جفت زبان، مدل یک بار دانلود می‌شود. زبان مبدأ خودکار تشخیص داده می‌شود.'">
+              <button class="btn" type="button" :disabled="!builtIn" @click="prepareBuiltIn"><Icon name="download" :size="16" />آماده کردن</button>
+            </Field>
+          </template>
+          <template v-if="tr.provider === 'deepl'">
+            <Field label="کلید API" icon="key" hint="از deepl.com/your-account/keys بگیرید. پیش از استفاده بررسی کنید DeepL زبان مقصد شما را دارد."><input v-model.lazy="tr.deeplKey" type="password" dir="ltr" autocomplete="off" /></Field>
+            <Field label="دسترسی به DeepL" icon="unlock" :hint="deeplAccess || 'یک بار لازم است.'"><button class="btn" type="button" @click="grantDeepl"><Icon name="unlock" :size="16" />اجازه دادن</button></Field>
+          </template>
           <template v-if="tr.provider === 'gemini'">
             <Field label="کلید API" icon="key" hint="از aistudio.google.com بگیرید."><input v-model.lazy="tr.geminiKey" type="password" dir="ltr" autocomplete="off" /></Field>
             <Field label="مدل" icon="cpu"><input v-model.lazy="tr.geminiModel" type="text" dir="ltr" /></Field>
@@ -355,6 +419,12 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
             <Field label="مدل" icon="cpu"><input v-model.lazy="tr.openaiModel" type="text" dir="ltr" /></Field>
             <Field label="دسترسی به این نشانی" icon="unlock" :hint="openaiAccess || 'یک بار لازم است.'"><button class="btn" type="button" @click="grantOpenai"><Icon name="unlock" :size="16" />اجازه دادن</button></Field>
           </template>
+        </Panel>
+
+        <Panel v-model="tr.history" title="تاریخچه‌ی ترجمه" icon="history" hint="ترجمه‌هایی که خودتان می‌خواهید (نه ترجمه‌ی کل صفحه)، تا ۳۰۰ مورد، فقط در همین مرورگر. در پنل کناری ترجمه دیده می‌شود.">
+          <Field label="ترجمه‌های نگه‌داشته" icon="history" :hint="historyCount ? `${fa(historyCount)} مورد` : 'خالی'">
+            <button class="btn sm danger" type="button" :disabled="!historyCount" @click="clearHistory"><Icon name="trash" :size="16" />پاک کردن</button>
+          </Field>
         </Panel>
 
         <Panel title="سایت‌های مستثنی" icon="ban" hint="ترجمه‌ی متن انتخاب‌شده در این سایت‌ها خاموش است.">
@@ -368,6 +438,9 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
           <Switch v-model="cap.openEditor" icon="pen" label="باز کردن ویرایشگر" hint="اگر خاموش باشد، تصویر مستقیم دانلود می‌شود." />
           <Field label="قالب ذخیره" icon="image" hint="PNG بدون افت کیفیت است و JPG حجم کمتری دارد.">
             <Segmented v-model="cap.format" label="قالب ذخیره" :options="FORMAT_OPTIONS" />
+          </Field>
+          <Field label="تأخیر پیش از گرفتن" icon="timer" hint="برای وقتی که باید اول منویی را باز کنید. برای بخش دیده‌شده و تمام صفحه.">
+            <Segmented v-model="delay" label="تأخیر" :options="DELAY_OPTIONS" />
           </Field>
           <Field v-if="cap.format === 'jpeg'" label="کیفیت JPG" icon="sliders">
             <Range v-model="cap.quality" label="کیفیت JPG" :min="0.5" :max="1" :step="0.02" :format="(v) => `${fa(Math.round(v * 100))}٪`" />

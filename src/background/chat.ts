@@ -1,4 +1,5 @@
 import { ext } from '@/shared/browser';
+import { safeFileName } from '@/shared/filename';
 import type { ChatFormat } from '@/shared/messages';
 
 /**
@@ -17,9 +18,7 @@ const toBase64 = (s: string) => {
   return btoa(bin);
 };
 
-/** A safe file name from the chat title. */
-const fileName = (title: string, ext: string) =>
-  `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'chat'}.${ext}`;
+const fileName = (title: string, extension: string) => safeFileName(title, extension, 'chat');
 
 const download = (data: string, mime: string, filename: string) =>
   ext.downloads.download({ url: `data:${mime};base64,${toBase64(data)}`, filename });

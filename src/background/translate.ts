@@ -1,4 +1,6 @@
+import { ext } from '@/shared/browser';
 import type { Requests } from '@/shared/messages';
+import { remember as addToHistory } from './history';
 import { translateStore, type ProviderId, type TranslateSettings } from '@/shared/settings';
 
 type Req = Requests['translate']['req'];
@@ -121,7 +123,67 @@ const openai: Provider = async (texts, source, target, html, s) => {
   return parseAi(data.choices?.[0]?.message?.content ?? '', texts.length);
 };
 
-const PROVIDERS: Record<ProviderId, Provider> = { google, microsoft, gemini, openai };
+// ── DeepL (user's own key; free keys end in ":fx") ──────────────────────────
+
+const DEEPL_TARGET: Record<string, string> = { en: 'EN-US', pt: 'PT-BR', 'zh-CN': 'ZH-HANS', 'zh-TW': 'ZH-HANT' };
+
+const deepl: Provider = async (texts, source, target, html, s) => {
+  if (!s.deeplKey) throw new Error('برای DeepL، کلید API را در تنظیمات ترجمه وارد کنید.');
+  const host = s.deeplKey.endsWith(':fx') ? 'api-free.deepl.com' : 'api.deepl.com';
+  const body: Record<string, unknown> = { text: texts, target_lang: DEEPL_TARGET[target] ?? target.toUpperCase() };
+  if (source !== 'auto') body.source_lang = source.split('-')[0]!.toUpperCase();
+  if (html) body.tag_handling = 'html';
+  let res: Response;
+  try {
+    res = await fetch(`https://${host}/v2/translate`, {
+      method: 'POST',
+      credentials: 'omit',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      headers: { 'Content-Type': 'application/json', Authorization: `DeepL-Auth-Key ${s.deeplKey}` },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error('اتصال به DeepL برقرار نشد. اگر تازه کلید را وارد کرده‌اید، در تنظیمات «اجازه دادن» را بزنید.');
+  }
+  if (res.status === 400) throw new Error('DeepL این زبان را پشتیبانی نمی‌کند. سرویس دیگری انتخاب کنید.');
+  if (res.status === 403) throw new Error('کلید DeepL نامعتبر است.');
+  if (res.status === 456) throw new Error('سهمیه‌ی ماهانه‌ی DeepL تمام شده است.');
+  if (!res.ok) throw new Error(`DeepL خطا داد (${res.status}).`);
+  const data = (await res.json()) as { translations?: { text: string; detected_source_language?: string }[] };
+  const t = data.translations ?? [];
+  if (t.length !== texts.length) throw new Error('پاسخ DeepL نامعتبر بود.');
+  return { texts: t.map((x) => x.text), detected: t[0]?.detected_source_language?.toLowerCase() };
+};
+
+// ── The browser's own on-device translator (Chrome 138+), in an offscreen page ─
+
+const OFFSCREEN = 'ui/offscreen/index.html';
+
+async function ensureOffscreen(): Promise<void> {
+  if (!ext.offscreen) throw new Error('ترجمه‌ی داخلی فقط در کروم و مرورگرهای مشابه هست.');
+  const has = await ext.offscreen.hasDocument?.();
+  if (has) return;
+  await ext.offscreen.createDocument({
+    url: OFFSCREEN,
+    reasons: [ext.offscreen.Reason.DOM_PARSER],
+    justification: 'Runs the browser built-in Translator API, which needs a document.',
+  }).catch((err: unknown) => {
+    if (!String(err).includes('single offscreen')) throw err;
+  });
+}
+
+const browserTranslator: Provider = async (texts, source, target, html) => {
+  await ensureOffscreen();
+  const reply = (await ext.runtime.sendMessage({ type: 'offscreen:translate', texts, source, target, html })) as
+    | { ok: true; texts: string[]; detected: string }
+    | { ok: false; error: string }
+    | undefined;
+  if (!reply) throw new Error('ترجمه‌ی داخلی مرورگر پاسخ نداد.');
+  if (!reply.ok) throw new Error(reply.error);
+  return { texts: reply.texts, detected: reply.detected };
+};
+
+const PROVIDERS: Record<ProviderId, Provider> = { google, microsoft, browser: browserTranslator, deepl, gemini, openai };
 
 // ── Cache and entry point ───────────────────────────────────────────────────
 
@@ -159,7 +221,11 @@ export async function translate(req: Req): Promise<Res> {
     target = s.fallbackTarget;
     result = await run(provider, req.texts, source, target, html, s);
   }
-  return { texts: result.texts, source: result.detected ?? source, target, provider };
+  const out = { texts: result.texts, source: result.detected ?? source, target, provider };
+  if (req.remember && !html && s.history) {
+    req.texts.forEach((text, i) => addToHistory({ at: Date.now(), source: out.source, target, text, result: out.texts[i] ?? '' }));
+  }
+  return out;
 }
 
 /** Dictionary senses for one word (Google only; quietly empty elsewhere or on failure). */

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef } from 'vue';
-import { assetUrl } from '@/shared/browser';
+import { assetUrl, ext } from '@/shared/browser';
+import { safeFileName } from '@/shared/filename';
 import { getCapture } from '@/shared/idb';
 import { call } from '@/shared/rpc';
 import { captureStore } from '@/shared/settings';
 import Icon, { type IconName } from '../components/Icon.vue';
 import { box, render, TEXT_FONT, type Point, type Shape, type Tool } from './draw';
+import { jpegToPdf } from './pdf';
 
 interface State {
   base: HTMLCanvasElement;
@@ -175,12 +177,19 @@ async function download() {
   const settings = await captureStore.load();
   const type = settings.format === 'jpeg' ? 'image/jpeg' : 'image/png';
   const blob = await exportBlob(type, settings.quality);
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  const safe = title.value.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) || 'screenshot';
-  a.download = `${safe} - وب‌پاد.${settings.format === 'jpeg' ? 'jpg' : 'png'}`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  save(blob, settings.format === 'jpeg' ? 'jpg' : 'png');
+}
+
+/** Save through the downloads API, which keeps the file name (a link's download attribute may not). */
+function save(blob: Blob, extension: string) {
+  const url = URL.createObjectURL(blob);
+  void ext.downloads.download({ url, filename: safeFileName(title.value, extension, 'screenshot') }).finally(() => setTimeout(() => URL.revokeObjectURL(url), 60_000));
+}
+
+async function downloadPdf() {
+  const blob = await exportBlob('image/jpeg', 0.92);
+  const pdf = jpegToPdf(new Uint8Array(await blob.arrayBuffer()), canvas.value!.width, canvas.value!.height);
+  save(new Blob([pdf], { type: 'application/pdf' }), 'pdf');
 }
 
 async function copy() {
@@ -330,6 +339,7 @@ onUnmounted(() => removeEventListener('keydown', onKey));
             <Icon name="translate" :size="16" />{{ ocr?.busy ? 'در حال خواندن…' : 'ترجمه‌ی متن تصویر' }}
           </button>
           <button class="btn" type="button" title="Ctrl + C" @click="copy"><Icon name="copy" :size="16" />کپی</button>
+          <button class="btn" type="button" title="ذخیره به PDF" @click="downloadPdf"><Icon name="pdf" :size="16" />PDF</button>
           <button class="btn primary" type="button" title="Ctrl + S" @click="download"><Icon name="download" :size="16" />دانلود</button>
         </template>
       </div>

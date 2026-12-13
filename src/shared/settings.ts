@@ -104,7 +104,7 @@ export const fontFor = (s: FontSettings, host: string): SiteFont => s.sites[host
 
 // ── Translation ─────────────────────────────────────────────────────────────
 
-export const PROVIDERS = ['google', 'microsoft', 'gemini', 'openai'] as const;
+export const PROVIDERS = ['google', 'microsoft', 'browser', 'deepl', 'gemini', 'openai'] as const;
 export type ProviderId = (typeof PROVIDERS)[number];
 
 export interface TranslateSettings {
@@ -125,6 +125,9 @@ export interface TranslateSettings {
   dblclick: boolean;
   /** Language that text written in a text field is translated into. */
   fieldTarget: string;
+  /** Keep translations the user asked for in a local history. */
+  history: boolean;
+  deeplKey: string;
   geminiKey: string;
   geminiModel: string;
   openaiKey: string;
@@ -143,6 +146,8 @@ export const translateStore = defineStore<TranslateSettings>('translate', (r) =>
   excluded: strings(r.excluded),
   dblclick: bool(r.dblclick, true),
   fieldTarget: text(r.fieldTarget, 'en', 12) || 'en',
+  history: bool(r.history, true),
+  deeplKey: text(r.deeplKey, '', 200).trim(),
   geminiKey: text(r.geminiKey, '', 200).trim(),
   geminiModel: text(r.geminiModel, 'gemini-2.5-flash', 80).trim() || 'gemini-2.5-flash',
   openaiKey: text(r.openaiKey, '', 300).trim(),
@@ -158,12 +163,15 @@ export interface CaptureSettings {
   quality: number;
   /** Open the editor after capturing; otherwise download right away. */
   openEditor: boolean;
+  /** Seconds to wait before a visible-area or full-page capture. */
+  delay: number;
 }
 
 export const captureStore = defineStore<CaptureSettings>('capture', (r) => ({
   format: str(r.format, ['png', 'jpeg'] as const, 'png'),
   quality: num(r.quality, 0.5, 1, 0.92),
   openEditor: bool(r.openEditor, true),
+  delay: [0, 3, 5, 10].includes(Number(r.delay)) ? Number(r.delay) : 0,
 }));
 
 // ── Appearance of the extension's own pages ─────────────────────────────────

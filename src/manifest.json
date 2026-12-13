@@ -35,7 +35,9 @@
     "contextMenus",
     "downloads",
     "alarms",
-    "notifications"
+    "notifications",
+    "sidePanel",
+    "offscreen"
   ],
   "host_permissions": [
     "https://translate.googleapis.com/*",
@@ -163,5 +165,8 @@
     "pick-rtl": {
       "description": "__MSG_cmdPickRtl__"
     }
+  },
+  "side_panel": {
+    "default_path": "ui/sidepanel/index.html"
   }
 }

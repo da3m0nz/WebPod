@@ -4,7 +4,7 @@ import { patternFromUrl, siteKeyFor } from '@/modules/rtl/sites';
 import { ext } from '@/shared/browser';
 import type { CaptureMode, ChatFormat, TabCommand } from '@/shared/messages';
 import { call } from '@/shared/rpc';
-import { fontFor, fontStore, jalaliStore, pickStore, rtlStore, translateStore } from '@/shared/settings';
+import { captureStore, fontFor, fontStore, jalaliStore, pickStore, rtlStore, translateStore } from '@/shared/settings';
 import { FONT_NAMES, FONTS } from '@/shared/fonts';
 import Icon from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
@@ -18,6 +18,8 @@ const fonts = useStore(fontStore);
 const tr = useStore(translateStore);
 const jalali = useStore(jalaliStore);
 const picks = useStore(pickStore);
+const cap = useStore(captureStore);
+const DELAYS = [0, 3, 5, 10];
 const customFonts = useCustomFonts();
 const version = ext.runtime.getManifest().version.split('.').map((n) => Number(n).toLocaleString('fa')).join('٫');
 
@@ -182,7 +184,7 @@ async function translateNow() {
   busy.value = true;
   failed.value = false;
   try {
-    const res = await call('translate', { texts: [text], target: tr.value.target });
+    const res = await call('translate', { texts: [text], target: tr.value.target, remember: true });
     output.value = res.texts[0] ?? '';
   } catch (err) {
     failed.value = true;
@@ -197,6 +199,14 @@ async function copyOutput() {
   await navigator.clipboard.writeText(output.value);
   copied.value = true;
   setTimeout(() => (copied.value = false), 1500);
+}
+
+/** The side panel (Chrome) or sidebar (Firefox); must open straight from the click. */
+function openSidePanel() {
+  const g = globalThis as { browser?: { sidebarAction?: { open(): Promise<void> } } };
+  const done = () => window.close();
+  if (g.browser?.sidebarAction) void g.browser.sidebarAction.open().then(done);
+  else if (ext.sidePanel && tab.value?.windowId !== undefined) void ext.sidePanel.open({ windowId: tab.value.windowId }).then(done, () => (notice.value = 'پنل کناری باز نشد.'));
 }
 
 /** Open settings in a tab, falling back to a plain tab where openOptionsPage fails, then close the popup. */
@@ -344,6 +354,10 @@ async function openOptions() {
           </button>
         </div>
         <p v-else class="hint">Ctrl + Enter برای ترجمه</p>
+        <button type="button" class="shot" @click="openSidePanel">
+          <span class="shot-icon"><Icon name="sidebar" :size="22" /></span>
+          <span class="grow"><b>پنل کناری ترجمه</b><small>کنار صفحه باز می‌ماند، با تاریخچه‌ی ترجمه‌ها</small></span>
+        </button>
       </section>
 
       <!-- Capture -->
@@ -364,6 +378,13 @@ async function openOptions() {
             <span class="grow"><b>تمام صفحه</b><small>از بالا تا پایین صفحه</small></span>
           </button>
         </template>
+        <div v-if="pattern && cap" class="delay" role="radiogroup" aria-label="تأخیر پیش از گرفتن">
+          <Icon name="timer" :size="16" />
+          <span class="grow">تأخیر <small>(بخش دیده‌شده و تمام صفحه)</small></span>
+          <button v-for="d in DELAYS" :key="d" type="button" role="radio" class="fmt" :aria-checked="cap.delay === d" @click="cap.delay = d">
+            {{ d ? `${d.toLocaleString('fa')} ثانیه` : 'بی‌درنگ' }}
+          </button>
+        </div>
         <p v-else class="hint">روی صفحه‌های داخلی مرورگر نمی‌شود اسکرین‌شات گرفت.</p>
       </section>
     </main>
@@ -626,6 +647,28 @@ div.item {
 .fmt:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   color: var(--accent-strong);
+}
+.fmt[aria-checked='true'] {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+.delay {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 2px 2px 0;
+  font-size: 12.5px;
+}
+.delay > svg {
+  color: var(--accent);
+  margin-inline-end: 4px;
+}
+.delay small {
+  color: var(--text-3);
+  font-size: 11px;
 }
 .fmt:disabled {
   opacity: 0.5;

@@ -29,7 +29,7 @@ const CONTENT = {
   pick: 'modules/pick/inject.ts', // injected on demand
   picked: 'modules/pick/content.ts',
 };
-const PAGES = ['popup', 'options', 'editor', 'print'];
+const PAGES = ['popup', 'options', 'editor', 'print', 'sidepanel', 'offscreen'];
 
 const shared = {
   configFile: false,
@@ -103,9 +103,12 @@ if (process.argv.includes('--zip')) {
   await walk(dist);
 
   // Firefox: an event page instead of a service worker, plus its add-on id.
-  const { minimum_chrome_version: _, ...rest } = manifest;
+  // Chrome-only parts (side panel, offscreen translator) become Firefox's sidebar.
+  const { minimum_chrome_version: _, side_panel: __, ...rest } = manifest;
   const firefox = {
     ...rest,
+    permissions: rest.permissions.filter((p) => p !== 'sidePanel' && p !== 'offscreen'),
+    sidebar_action: { default_panel: 'ui/sidepanel/index.html', default_title: 'ترجمه · وب‌پاد', default_icon: 'icons/32.png', open_at_install: false },
     background: { scripts: ['background.js'], type: 'module' },
     browser_specific_settings: {
       gecko: {
