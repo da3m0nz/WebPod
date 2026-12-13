@@ -17,6 +17,7 @@ WebPod runs in your browser. It has no server, no account, no analytics and no t
 - **New version check:** a copy installed by hand (not from a store) asks GitHub's public API (`api.github.com`) for WebPod's latest release once a day. Nothing about you or your browsing is sent; it can be turned off in Settings → About. Store copies are updated by the store and make no such request.
 - **Backups** are files you save and open yourself; they never leave your computer through WebPod. API keys are put in a backup only when you turn that on.
 - **Prompts** you save are kept in extension storage. Putting one into a page writes it into that page's text box only when you click it; if there is no box, it is copied to your clipboard instead.
+- **Writing assistant:** the text in the box you are typing in is checked on your device for Persian writing rules. Only if you turn on LanguageTool in the settings is that text sent to LanguageTool's public service (api.languagetool.org, run by LanguageTooler GmbH) while you type. Only when you press a rewrite button is the text (or the part you selected) sent to the AI service you chose, with your own key. Words you add to its dictionary stay in extension storage.
 - **Find in page** and the **rial to toman** label read the page's text on your device only, and change nothing on the page.
 - **Clipboard:** with clean copy on, WebPod rewrites what *you* copy on the sites where right-to-left is on into clean HTML. It never reads your clipboard.
 
@@ -36,6 +37,8 @@ Only when you ask for a translation, the text to translate is sent to the transl
 These services' own privacy policies apply to that text.
 
 If you press "Translate the text in the image" in the screenshot editor, that screenshot (scaled down) is sent to the AI service whose key you entered (Gemini or the OpenAI-compatible address) to read and translate its text.
+
+If you turn on LanguageTool in the writing assistant, the text of the box you are typing in goes to api.languagetool.org to be checked; LanguageTool's privacy policy applies to it. Rewriting sends the text to your AI service, as above.
 
 If you enter a DeepSeek or OpenRouter key for the usage meter, WebPod sends it only to that service (api.deepseek.com, openrouter.ai) to read your balance. Nothing else is sent anywhere.
 

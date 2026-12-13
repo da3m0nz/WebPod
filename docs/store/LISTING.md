@@ -56,6 +56,7 @@ Text and answers for the Chrome Web Store, Firefox Add-ons and Microsoft Edge Ad
 
 ‏ابزار فارسی
 - ‏جست‌وجوی فارسی در صفحه که «ي» و «ی»، نیم‌فاصله و رقم فارسی و انگلیسی را یکی می‌داند.
+- ‏دستیار نگارش در هر کادر متن: نیم‌فاصله، حروف عربی و نشانه‌ها با یک کلیک درست می‌شوند، شمار واژه‌ها را می‌بینید و متن را رسمی‌تر، روان‌تر یا کوتاه‌تر بازنویسی می‌کنید.
 - ‏درست کردن نیم‌فاصله و حروف عربی، و برگرداندن «sghl» به «سلام».
 - ‏تاریخ‌های میلادی به شمسی، و قیمت ریالی به تومان با نگه داشتن موس.
 - ‏رقم انگلیسی در کادرهای شماره‌ی موبایل و کد تأیید.
@@ -75,7 +76,7 @@ Text and answers for the Chrome Web Store, Firefox Add-ons and Microsoft Edge Ad
 
 ## Single purpose (Chrome)
 
-WebPod makes the web work in Persian: it sets Persian text right to left with Persian fonts on the sites the user reads, and adds the Persian reading and writing tools that go with it (translation, page summary, Persian find, Persian text fixes, Jalali dates and screenshots).
+WebPod makes the web work in Persian: it sets Persian text right to left with Persian fonts on the sites the user reads, and adds the Persian reading and writing tools that go with it (translation, page summary, Persian find, a Persian writing assistant, Jalali dates and screenshots).
 
 ## Permission justifications (Chrome, Edge)
 
@@ -92,14 +93,14 @@ WebPod makes the web work in Persian: it sets Persian text right to left with Pe
 | `offscreen` | Runs Chrome's built-in translator, which needs a document, when the user chooses it. |
 | Host `translate.googleapis.com`, `edge.microsoft.com` | The free Google and Microsoft translation services. |
 | Host `generativelanguage.googleapis.com` | Gemini, with the user's own key, for translation, image text and the page assistant. |
-| Optional host access to all sites | Asked only when the user turns on "every site" mode or adds a site, so the right-to-left fix can run there. |
-| Content scripts on all sites | The Persian font, selection translation, Persian writing fixes, Jalali dates and rial-to-toman labels work on every page. They read the page only on the device and change nothing until they find Persian text or a matching element. |
+| Optional host access to all sites | Asked only when the user turns on "every site" mode or adds a site, so the right-to-left fix can run there; and for `api.languagetool.org`, only when the user turns on LanguageTool in the writing assistant. |
+| Content scripts on all sites | The Persian font, selection translation, Persian writing fixes and the writing assistant, Jalali dates and rial-to-toman labels work on every page. They read the page only on the device and change nothing until they find Persian text or a matching element. |
 
 Remote code: none. All code is in the package.
 
 ## Data use answers (Chrome privacy tab)
 
-- Data collected: **Website content**, only when the user asks for a translation, a summary or an answer; it goes to the service the user chose and is not kept by WebPod.
+- Data collected: **Website content**, only when the user asks for a translation, a summary, an answer or a rewrite, or has turned on LanguageTool in the writing assistant; it goes to the service the user chose and is not kept by WebPod.
 - Not collected: personal information, health, financial, authentication, personal communications, location, web history, user activity.
 - Certify: not sold to third parties; not used or transferred for purposes unrelated to the single purpose; not used for creditworthiness or lending.
 

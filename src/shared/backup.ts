@@ -5,7 +5,7 @@
  */
 
 /** Storage keys of the settings stores (`defineStore` in settings.ts). */
-export const SETTINGS_KEYS = ['rtl', 'fonts', 'translate', 'capture', 'ui', 'fixer', 'jalali', 'money', 'prompts', 'usage', 'pick', 'assist'] as const;
+export const SETTINGS_KEYS = ['rtl', 'fonts', 'translate', 'capture', 'ui', 'fixer', 'jalali', 'money', 'prompts', 'usage', 'pick', 'assist', 'write'] as const;
 const LISTS = ['translateHistory', 'customFonts'];
 const FONT_DATA = 'customFont:';
 /** API keys inside the settings, by store. */

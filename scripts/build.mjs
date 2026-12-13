@@ -24,6 +24,7 @@ const CONTENT = {
   translate: 'modules/translate/content.ts',
   capture: 'modules/capture/inject.ts', // injected on demand
   fixer: 'modules/fixer/content.ts',
+  write: 'modules/write/content.ts', // writing assistant
   jalali: 'modules/jalali/content.ts',
   money: 'modules/money/content.ts',
   usage: 'modules/usage/content.ts', // AI sites only

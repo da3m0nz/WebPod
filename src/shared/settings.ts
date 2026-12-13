@@ -221,6 +221,28 @@ export const fixerStore = defineStore<FixerSettings>('fixer', (r) => ({
   latinDigits: bool(r.latinDigits, true),
 }));
 
+// ── Writing assistant ──────────────────────────────────────────────────────
+
+export interface WriteSettings {
+  enabled: boolean;
+  /** Wavy lines under the issues inside text boxes. */
+  underline: boolean;
+  /** Also send the text to LanguageTool's public service (English and other languages). Off until the user turns it on. */
+  languageTool: boolean;
+  /** Words the user added: never flagged. */
+  dictionary: string[];
+  /** Hostnames where the assistant stays off. */
+  excluded: string[];
+}
+
+export const writeStore = defineStore<WriteSettings>('write', (r) => ({
+  enabled: bool(r.enabled, true),
+  underline: bool(r.underline, true),
+  languageTool: bool(r.languageTool, false),
+  dictionary: strings(r.dictionary, 500),
+  excluded: strings(r.excluded),
+}));
+
 // ── Jalali dates ────────────────────────────────────────────────────────────
 
 export interface JalaliSettings {

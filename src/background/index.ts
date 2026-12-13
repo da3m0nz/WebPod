@@ -9,6 +9,7 @@ import { capture } from './capture';
 import { exportChat } from './chat';
 import { openFind } from './find';
 import { ask, summarize } from './assist';
+import { checkOnline, rewrite } from './write';
 import { checkForUpdate, setupUpdates } from './update';
 import { insertPrompt } from './prompt';
 import { pickPart, type PickMode } from './pick';
@@ -207,6 +208,11 @@ serve({
   'update:check': async () => ({ info: await checkForUpdate() }),
   'assist:summary': (req) => summarize(req.tabId, req.length),
   'assist:ask': (req) => ask(req.tabId, req.question, req.history),
+  'write:check': async (req) => ({ issues: await checkOnline(req.text) }),
+  'write:rewrite': (req) => rewrite(req.text, req.tone),
+  'options:open': (req) => {
+    void ext.tabs.create({ url: ext.runtime.getURL(`ui/options/index.html${req.section ? `#${req.section}` : ''}`) });
+  },
   'image:translate': (req) => translateImage(req.dataUrl, req.target),
   'rtl:state': (req, sender) => {
     if (sender.tab?.id !== undefined && sender.frameId === 0) paintTab(sender.tab.id, req.active);

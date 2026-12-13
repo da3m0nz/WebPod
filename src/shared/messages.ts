@@ -1,6 +1,9 @@
 import type { UsageSnapshot } from '@/modules/usage/parse';
 import type { ProviderId, SummaryLength } from './settings';
 import type { UpdateInfo } from './update';
+import type { Issue } from '@/modules/write/check';
+
+export type RewriteTone = 'fix' | 'clear' | 'formal' | 'friendly' | 'shorter';
 
 export type CaptureMode = 'region' | 'visible' | 'page';
 
@@ -34,6 +37,12 @@ export interface Requests {
   'assist:summary': { req: { tabId: number; length?: SummaryLength }; res: { title: string; url: string; text: string } };
   /** Page assistant: an answer about the tab's page; `history` holds the earlier questions and answers. */
   'assist:ask': { req: { tabId: number; question: string; history: { role: 'user' | 'model'; text: string }[] }; res: { text: string } };
+  /** Writing assistant: LanguageTool's issues for a text (only when the user turned it on). */
+  'write:check': { req: { text: string }; res: { issues: Issue[] } };
+  /** Writing assistant: the text rewritten by the user's AI key, in a tone. */
+  'write:rewrite': { req: { text: string; tone: RewriteTone }; res: { text: string } };
+  /** Open the settings page at a section. */
+  'options:open': { req: { section?: string }; res: void };
   /** Read and translate the text in an image (screenshot editor). */
   'image:translate': { req: { dataUrl: string; target?: string }; res: { original: string; translation: string; source: string; target: string } };
 }

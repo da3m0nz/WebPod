@@ -82,7 +82,7 @@ export async function complete(system: string, turns: Turn[]): Promise<string> {
     if (!out) throw new Error('پاسخی برنگشت. دوباره امتحان کنید.');
     return out;
   }
-  throw new Error('برای خلاصه و پرسش، کلید Gemini یا OpenAI را در تنظیمات وارد کنید.');
+  throw new Error('کلید Gemini یا OpenAI را در تنظیمات، بخش ترجمه، وارد کنید.');
 }
 
 /** The open page's main text. */

@@ -7,7 +7,7 @@ import { removeCustomFont, type CustomFontId } from '@/shared/custom-fonts';
 import { call } from '@/shared/rpc';
 import { UPDATE_KEY, type UpdateInfo } from '@/shared/update';
 import {
-  ACCENTS, assistStore, captureStore, promptStore, fixerStore, fontStore, jalaliStore, moneyStore, pickStore, rtlStore, translateStore, uiStore, usageStore, type Accent, type ProviderId,
+  ACCENTS, assistStore, captureStore, writeStore, promptStore, fixerStore, fontStore, jalaliStore, moneyStore, pickStore, rtlStore, translateStore, uiStore, usageStore, type Accent, type ProviderId,
 } from '@/shared/settings';
 import { SERVICE_IDS, SERVICES, UNSUPPORTED } from '@/modules/usage/parse';
 import { FONT_NAMES, FONTS, type FontChoice } from '@/shared/fonts';
@@ -34,6 +34,24 @@ const tr = useStore(translateStore);
 const cap = useStore(captureStore);
 const ui = useStore(uiStore);
 const fixer = useStore(fixerStore);
+const write = useStore(writeStore);
+/** LanguageTool gets the text only once the user turns it on and the browser grants its host. */
+const ltNote = ref('');
+const languageTool = computed({
+  get: () => !!write.value?.languageTool,
+  set: (on: boolean) => {
+    if (!write.value) return;
+    if (!on) {
+      write.value.languageTool = false;
+      return;
+    }
+    void ext.permissions.request({ origins: ['https://api.languagetool.org/*'] }).then((ok) => {
+      if (write.value) write.value.languageTool = ok;
+      ltNote.value = ok ? '' : 'مرورگر اجازه نداد؛ بررسی آنلاین خاموش ماند.';
+    });
+  },
+});
+const dictWord = (raw: string) => raw.trim().slice(0, 60) || null;
 const jalali = useStore(jalaliStore);
 const money = useStore(moneyStore);
 const promptSet = useStore(promptStore);
@@ -605,6 +623,18 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
           <Switch v-model="fixer.arabicLetters" icon="text" label="«ي» و «ك» عربی، هنگام نوشتن فارسی شوند" />
           <Switch v-model="fixer.autoZwnj" icon="input" label="نیم‌فاصله‌ی خودکار بعد از «می» و «نمی»" hint="با زدن فاصله بعد از «می» در ابتدای کلمه، نیم‌فاصله گذاشته می‌شود." />
           <Switch v-model="fixer.latinDigits" icon="hash" label="رقم انگلیسی در کادرهای عددی" hint="در کادر شماره‌ی موبایل، کد تأیید، شماره‌ی کارت و مانند این‌ها، رقم فارسی هنگام نوشتن یا چسباندن انگلیسی می‌شود؛ بسیاری از سایت‌ها ۰۹۱۲ را قبول نمی‌کنند." />
+        </Panel>
+        <Panel v-if="write" v-model="write.enabled" icon="write" title="دستیار نگارش" hint="در هر کادر متن، گوشه‌ی کادر نشانی با تعداد ایرادها می‌آید: نیم‌فاصله، «ی» و «ک» فارسی، نشانه‌های نگارشی، فاصله‌ها، واژه‌ی تکراری و گیومه. با کلیک روی ایراد اصلاحش کنید، یا از همان نشان، شمار واژه‌ها و نویسه‌ها را ببینید و متن را با هوش مصنوعی بازنویسی کنید. Google Docs پشتیبانی نمی‌شود.">
+          <Switch v-model="write.underline" icon="wave" label="خط موج‌دار زیر ایرادها" :disabled="!write.enabled" />
+          <Switch v-model="languageTool" icon="globe" label="بررسی انگلیسی و زبان‌های دیگر با LanguageTool" hint="متن کادر برای سرویس رایگان languagetool.org فرستاده می‌شود. بررسی فارسی همیشه در همین مرورگر انجام می‌شود." :disabled="!write.enabled" />
+          <p v-if="ltNote" class="muted pad">{{ ltNote }}</p>
+          <p class="muted pad">بازنویسی (روان‌تر، رسمی، دوستانه، کوتاه‌تر) با کلید Gemini یا OpenAI بخش ترجمه کار می‌کند و متن فقط وقتی دکمه را بزنید فرستاده می‌شود.</p>
+        </Panel>
+        <Panel v-if="write" title="واژه‌نامه‌ی شما" icon="dict" hint="واژه‌هایی که دستیار نگارش ایراد نمی‌گیرد.">
+          <HostList v-model="write.dictionary" :normalize="dictWord" placeholder="واژه" empty="هنوز واژه‌ای اضافه نشده است." />
+        </Panel>
+        <Panel v-if="write" title="سایت‌های بدون دستیار نگارش" icon="ban">
+          <HostList v-model="write.excluded" empty="فهرست خالی است." />
         </Panel>
         <Panel v-model="jalali.enabled" icon="calendar" title="تاریخ شمسی" hint="تاریخ‌هایی مثل Dec 13, 2026 یا 2026-12-13 در همه‌ی سایت‌ها شمسی نشان داده می‌شوند. نشانگر موس روی تاریخ، اصل آن را نشان می‌دهد.">
           <div class="sample"><span dir="ltr">Dec 13, 2026</span><Icon name="arrowLeft" :size="16" /><span>۲۲ آذر ۱۴۰۵</span></div>

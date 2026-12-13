@@ -26,6 +26,18 @@ asks for a summary or a question.
 - License: Apache-2.0 (`licenses/READABILITY-APACHE-2.0.txt`)
 - Source: https://github.com/mozilla/readability
 
+## PersianToolbox
+
+The writing assistant's Persian rules (`src/modules/write/check.ts`) follow
+the cleanup rules of PersianToolbox's writing studio: Arabic letters and
+digits, half-spaces, Persian punctuation and its spacing, extra spaces,
+keshide, repeated words and punctuation, and text statistics. The rules were
+written anew to report positions; no code was copied.
+
+- Copyright 2024-2026 Alireza Safaei
+- License: Apache-2.0
+- Source: https://github.com/alirezasafaei-dev/persiantoolbox
+
 ## FontARA
 
 Font assets and their provenance records in `public/fonts/` are taken from
