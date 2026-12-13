@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { SITES } from '@/modules/rtl/sites';
+import { GROUPS, SITES, type SiteGroup } from '@/modules/rtl/sites';
 import { ext } from '@/shared/browser';
+import { removeCustomFont, type CustomFontId } from '@/shared/custom-fonts';
 import { captureStore, fontStore, rtlStore, translateStore, type ProviderId } from '@/shared/settings';
 import Field from '../components/Field.vue';
 import FontPicker from '../components/FontPicker.vue';
 import HostList from '../components/HostList.vue';
 import LangSelect from '../components/LangSelect.vue';
 import Switch from '../components/Switch.vue';
+import { useCustomFonts } from '../useCustomFonts';
 import { useStore } from '../useStore';
 
 const rtl = useStore(rtlStore);
@@ -16,7 +18,7 @@ const tr = useStore(translateStore);
 const cap = useStore(captureStore);
 
 const SECTIONS = [
-  { id: 'rtl', label: 'راست‌چین چت‌ها' },
+  { id: 'rtl', label: 'راست‌چین سایت‌ها' },
   { id: 'fonts', label: 'قلم سایت‌ها' },
   { id: 'translate', label: 'ترجمه' },
   { id: 'capture', label: 'اسکرین‌شات' },
@@ -32,11 +34,12 @@ addEventListener('hashchange', () => {
   if (SECTIONS.some((s) => s.id === id)) current.value = id as typeof current.value;
 });
 
-const SITE_NAMES: Record<string, string> = {
-  chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', aistudio: 'Google AI Studio', notebooklm: 'NotebookLM',
-  deepseek: 'DeepSeek', grok: 'Grok', perplexity: 'Perplexity', copilot: 'Copilot', qwen: 'Qwen', kimi: 'Kimi',
-  poe: 'Poe', mistral: 'Mistral',
-};
+/** Built-in sites, grouped for the list. */
+const SITE_GROUPS = (Object.keys(GROUPS) as SiteGroup[]).map((g) => ({
+  id: g,
+  label: GROUPS[g],
+  keys: Object.keys(SITES).filter((k) => SITES[k]!.group === g),
+}));
 
 const PROVIDER_LABELS: Record<ProviderId, string> = {
   google: 'گوگل (رایگان)',
@@ -46,6 +49,15 @@ const PROVIDER_LABELS: Record<ProviderId, string> = {
 };
 
 const fa = (n: number) => n.toLocaleString('fa');
+const kb = (bytes: number) => `${fa(Math.max(1, Math.round(bytes / 1024)))} کیلوبایت`;
+
+const customFonts = useCustomFonts();
+/** Delete an uploaded font; settings that used it go back to Vazirmatn. */
+async function removeFont(id: CustomFontId) {
+  if (rtl.value?.font === id) rtl.value.font = 'Vazirmatn';
+  if (fonts.value?.font === id) fonts.value.font = 'Vazirmatn';
+  await removeCustomFont(id);
+}
 const version = ext.runtime.getManifest().version;
 
 /** OpenAI-compatible endpoints can be any host: ask for access to the one entered. */
@@ -104,32 +116,35 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
     <main>
       <!-- RTL -->
       <template v-if="current === 'rtl' && rtl">
-        <h1>راست‌چین چت‌ها</h1>
-        <p class="lead">متن فارسی در چت‌های هوش مصنوعی راست‌چین و خوانا می‌شود و کپی آن در Word و Google Docs به هم نمی‌ریزد.</p>
+        <h1>راست‌چین سایت‌ها</h1>
+        <p class="lead">متن فارسی در سایت‌های پرکاربرد، از چت‌های هوش مصنوعی تا گیت‌هاب و وردپرس، راست‌چین و خوانا می‌شود و کپی آن در Word و Google Docs به هم نمی‌ریزد.</p>
         <div class="card">
-          <Switch v-model="rtl.enabled" label="راست‌چین چت‌ها روشن باشد" hint="میان‌بر: Alt+Shift+R" />
+          <Switch v-model="rtl.enabled" label="راست‌چین روشن باشد" hint="میان‌بر: Alt+Shift+R" />
           <Switch v-model="rtl.cleanCopy" label="کپی سالم" hint="متن کپی‌شده، چه با Ctrl+C و چه با دکمه‌ی کپی خود سایت، جهت و ساختار درست را نگه می‌دارد." />
           <Switch v-model="rtl.inputDir" label="جهت خودکار در کادر نوشتن" hint="وقتی فارسی می‌نویسید، کادر پیام راست‌چین می‌شود." />
         </div>
 
-        <h2>سایت‌ها</h2>
-        <div class="card sites">
-          <Switch
-            v-for="key in Object.keys(SITES)"
-            :key="key"
-            :model-value="rtl.sites[key] !== false"
-            :label="SITE_NAMES[key] ?? key"
-            @update:model-value="(on: boolean) => rtl && (rtl.sites = { ...rtl.sites, [key]: on })"
-          />
-        </div>
-        <p class="muted pad">سایت‌های دیگر:</p>
+        <template v-for="g in SITE_GROUPS" :key="g.id">
+          <h2>{{ g.label }}</h2>
+          <div class="card sites">
+            <Switch
+              v-for="key in g.keys"
+              :key="key"
+              :model-value="rtl.sites[key] !== false"
+              :label="SITES[key]!.label"
+              @update:model-value="(on: boolean) => rtl && (rtl.sites = { ...rtl.sites, [key]: on })"
+            />
+          </div>
+        </template>
+        <h2>سایت‌های دیگر</h2>
+        <p class="muted pad">نشانی هر سایتی را که بخواهید اضافه کنید.</p>
         <div class="card">
           <HostList v-model="customSites" :normalize="sitePattern" placeholder="https://example.com" />
         </div>
 
         <h2>قلم و خوانایی</h2>
         <div class="card">
-          <Switch v-model="rtl.fontEnabled" label="قلم فارسی در چت‌ها" />
+          <Switch v-model="rtl.fontEnabled" label="قلم فارسی برای متن راست‌چین‌شده" />
           <FontPicker v-model="rtl.font" :disabled="!rtl.fontEnabled" />
           <Switch v-model="rtl.readabilityEnabled" label="تنظیم اندازه و فاصله" />
           <template v-if="rtl.readabilityEnabled">
@@ -160,6 +175,19 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
           <Switch v-model="fonts.persianOnly" label="فقط حروف فارسی" hint="حروف انگلیسی با قلم سیستم نمایش داده می‌شوند." />
           <Switch v-model="fonts.inputs" label="کادرهای نوشتن هم تغییر کنند" />
         </div>
+        <template v-if="customFonts.length">
+          <h2>قلم‌های شما</h2>
+          <div class="card">
+            <ul class="files">
+              <li v-for="f in customFonts" :key="f.id">
+                <span>{{ f.name }}</span>
+                <span class="muted">{{ kb(f.size) }}</span>
+                <button type="button" class="btn ghost" @click="removeFont(f.id)">حذف</button>
+              </li>
+            </ul>
+          </div>
+        </template>
+        <p class="muted pad">قلم woff2، woff، ttf یا otf تا ۴ مگابایت. پرونده فقط در همین مرورگر نگه داشته می‌شود.</p>
         <h2>سایت‌های مستثنی</h2>
         <div class="card"><HostList v-model="fonts.excluded" /></div>
       </template>
@@ -364,5 +392,25 @@ a:hover {
   .sites {
     grid-template-columns: 1fr;
   }
+}
+
+.files {
+  list-style: none;
+  margin: 0;
+  padding: 4px 8px;
+}
+.files li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+}
+.files li span:first-child {
+  flex: 1;
+}
+.btn.ghost {
+  height: 28px;
+  background: transparent;
+  color: var(--text-2);
 }
 </style>

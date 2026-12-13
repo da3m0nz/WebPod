@@ -1,0 +1,25 @@
+name: Release notes
+on:
+  push:
+    branches: [main]
+    paths: ['docs/releases/*.md']
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Update published releases whose notes changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for f in $(git diff --name-only HEAD~1 HEAD -- 'docs/releases/*.md'); do
+            tag=$(basename "$f" .md)
+            if gh release view "$tag" >/dev/null 2>&1; then
+              tools/release_notes.sh "$tag" > /tmp/notes.md
+              gh release edit "$tag" --notes-file /tmp/notes.md
+            fi
+          done

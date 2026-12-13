@@ -13,7 +13,7 @@
   },
   "options_ui": { "page": "ui/options/index.html", "open_in_tab": true },
   "background": { "service_worker": "background.js", "type": "module" },
-  "permissions": ["storage", "scripting", "activeTab", "contextMenus", "downloads"],
+  "permissions": ["storage", "unlimitedStorage", "scripting", "activeTab", "contextMenus", "downloads"],
   "host_permissions": [
     "https://translate.googleapis.com/*",
     "https://edge.microsoft.com/*",

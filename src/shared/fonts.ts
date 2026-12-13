@@ -1,5 +1,7 @@
+import type { CustomFontId } from './custom-fonts';
+
 /**
- * Bundled Persian fonts (public/fonts, from FontARA, all OFL-1.1).
+ * Bundled Persian fonts (public/fonts: FontARA's set and Dastkhat, all OFL-1.1).
  * `weight` is a CSS weight or a variable range.
  */
 export interface FontFile {
@@ -16,6 +18,8 @@ const v = (file: string): FontFile[] => [{ file, weight: '100 900' }];
 
 export const FONTS = {
   Vazirmatn: { label: 'وزیرمتن', files: v('vazir/variable/Vazirmatn[wght].woff2') },
+  Dastkhat: { label: 'دستخط', files: v('dastkhat/Dastkhat-Variable.woff2') },
+  DastkhatRound: { label: 'دستخط گرد', files: v('dastkhat/DastkhatRound-Variable.woff2') },
   Estedad: { label: 'استعداد', files: v('estedad/variable/Estedad[KSHD,wght].woff2') },
   Mikhak: { label: 'میخک', files: v('mikhak/variable/Mikhak[DSTY,KSHD,wght].woff2') },
   Sahel: { label: 'ساحل', files: v('sahel/variable/Sahel-VF.woff2') },
@@ -55,17 +59,20 @@ export const FONTS = {
 } as const satisfies Record<string, FontDef>;
 
 export type FontName = keyof typeof FONTS;
+/** A bundled font or an uploaded one (`custom:<id>`, see custom-fonts.ts). */
+export type FontChoice = FontName | CustomFontId;
 export const FONT_NAMES = Object.keys(FONTS) as FontName[];
 
 /** Arabic-script ranges plus ZWNJ/ZWJ and bidi marks, for "Persian letters only". */
 export const PERSIAN_RANGE = 'U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF';
 
 /**
- * @font-face rules for one font under a private family name. Browsers fetch a
+ * @font-face rules for one bundled font under a private family name. Browsers fetch a
  * face only when text actually uses it, so declaring every weight is free.
  */
-export function fontFaceCss(name: FontName, family: string, url: (path: string) => string, range?: string): string {
-  return FONTS[name].files
+export function fontFaceCss(name: FontChoice, family: string, url: (path: string) => string, range?: string): string {
+  if (!(name in FONTS)) return ''; // uploaded fonts are added with CustomFace
+  return FONTS[name as FontName].files
     .map(
       (f) =>
         `@font-face{font-family:"${family}";src:url("${url(`fonts/${f.file}`)}") format("woff2");` +

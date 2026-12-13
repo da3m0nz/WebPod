@@ -17,14 +17,14 @@ const tab = ref<chrome.tabs.Tab | null>(null);
 const url = computed(() => tab.value?.url ?? '');
 const pattern = computed(() => patternFromUrl(url.value));
 const host = computed(() => (pattern.value ? new URL(url.value).hostname : ''));
-const site = computed(() => (host.value ? siteKeyFor(host.value) : null));
+const site = computed(() => (host.value ? siteKeyFor(url.value) : null));
 const notice = ref('');
 
 onMounted(async () => {
   [tab.value = null] = await ext.tabs.query({ active: true, currentWindow: true });
 });
 
-/** RTL fix for this site: known AI sites toggle in place; any other site needs its host permission first. */
+/** RTL fix for this site: built-in sites toggle in place; any other site needs its host permission first. */
 const rtlHere = computed({
   get: () => {
     const s = rtl.value;
@@ -122,7 +122,7 @@ const openOptions = () => void ext.runtime.openOptionsPage();
 
     <section v-if="pattern">
       <p class="host" dir="ltr">{{ host }}</p>
-      <Switch v-model="rtlHere" label="راست‌چین چت" :hint="site ? undefined : 'برای سایت‌های غیر از چت‌های هوش مصنوعی'" :disabled="!rtl.enabled" />
+      <Switch v-model="rtlHere" label="راست‌چین در این سایت" :disabled="!rtl.enabled" />
       <Switch v-model="fontHere" label="قلم فارسی روی این سایت" :disabled="!fonts.enabled" />
       <p v-if="notice" class="muted pad">{{ notice }}</p>
     </section>

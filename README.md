@@ -1,57 +1,180 @@
-<div align="center">
-<img src="public/icons/128.png" width="96" height="96" alt="WebPod">
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/brand/banner-dark.svg">
+    <img src=".github/brand/banner-light.svg" alt="WebPod: Persian on the web, done right." width="100%">
+  </picture>
+</p>
 
-# WebPod · وب‌پاد
+<p align="center">
+  <a href="https://github.com/da3m0nz/WebPod/releases/latest"><img src=".github/brand/badge-download.svg" alt="Download the latest release" height="24"></a>
+  <img src=".github/brand/badge-platforms.svg" alt="Platforms" height="24">
+  <a href="https://github.com/da3m0nz"><img src=".github/brand/badge-yorha.svg" alt="Made by YoRHa Software" height="24"></a>
+</p>
 
-**جعبه‌ابزار فارسی مرورگر** — از مجموعه‌ی YoRHa Software
+<p align="center">
+  <a href="#download"><b>Download</b></a> &nbsp;·&nbsp;
+  <a href="#features"><b>Features</b></a> &nbsp;·&nbsp;
+  <a href="#build-from-source"><b>Build from source</b></a> &nbsp;·&nbsp;
+  <a href="#contributors"><b>Contributors</b></a> &nbsp;·&nbsp;
+  <a href="#فارسی"><b>فارسی</b></a>
+</p>
+
+WebPod (وب‌پاد) is a free browser extension that makes the web work in Persian: right-to-left text and clean copying on popular sites, Persian fonts everywhere, translation and screenshots. It runs in Chrome, Edge, Brave, Opera and Firefox, and its interface is in Persian.
+
+<p align="center"><img src="docs/screenshots/options.png" alt="WebPod settings: right-to-left on sites" width="820"></p>
+
+## Download
+
+| Platform | File | Installs to |
+|---|---|---|
+| Chrome, Edge, Brave, Opera | [`WebPod-Chrome.zip`](https://github.com/da3m0nz/WebPod/releases/latest/download/WebPod-Chrome.zip) | Browser extensions |
+| Firefox 128+ | [`WebPod-Firefox.zip`](https://github.com/da3m0nz/WebPod/releases/latest/download/WebPod-Firefox.zip) | Browser add-ons |
+
+WebPod will also be published in the Chrome Web Store, Firefox Add-ons and Edge Add-ons; until then, load the zip by hand as described below.
+
+All versions are on the [Releases](https://github.com/da3m0nz/WebPod/releases) page, each with a `SHA256SUMS.txt` file.
+
+## Installation notice
+
+WebPod is free and open source. Until it is in the browser stores, you load it by hand. This is expected: every release is built by GitHub Actions straight from this repository.
+
+### Chrome, Edge, Brave, Opera
+1. Download `WebPod-Chrome.zip` and unzip it into a folder you'll keep.
+2. Open `chrome://extensions` (in Edge: `edge://extensions`).
+3. Turn on **Developer mode**.
+4. Click **Load unpacked** and choose the unzipped folder.
+5. The browser may remind you that developer-mode extensions are on. This is normal for extensions loaded by hand.
+
+### Firefox
+1. Download `WebPod-Firefox.zip`.
+2. Open `about:debugging#/runtime/this-firefox` and click **Load Temporary Add-on…**.
+3. Choose the zip. Firefox removes temporary add-ons when it closes; the signed version will come through Firefox Add-ons.
+
+### Verify your download (optional)
+Each release includes a `SHA256SUMS.txt` file. Compare it with:
+- **Windows (PowerShell):** `Get-FileHash .\WebPod-Chrome.zip`
+- **macOS / Linux:** `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`
+
+## Features
+
+**Right-to-left on popular sites.** Persian paragraphs, lists and tables read right to left, English words stay in place and code stays left to right. Built in for 43 sites, in six groups:
+- **AI:** ChatGPT, Claude, Gemini, AI Studio, NotebookLM, DeepSeek, Grok, Perplexity, Copilot, Qwen, Kimi, Poe, Le Chat, OpenRouter, LMArena
+- **Development:** GitHub, GitLab, Stack Overflow, Jira and Confluence
+- **Writing and reading:** WordPress (any site's `wp-admin`), Blogger, Medium, Wikipedia, Notion
+- **Social:** X, YouTube, LinkedIn, Reddit, Instagram, Facebook, Threads
+- **Messaging and mail:** Telegram Web, WhatsApp Web, Slack, Discord, Gmail, Outlook
+- **Search and work:** Google Search, DuckDuckGo, Trello, Todoist, TickTick, Goodreads
+
+Any other site can be added from the popup or the settings. **Clean copy** keeps direction and structure when you paste into Word or Google Docs, from Ctrl+C or the site's own copy button. Font, size, line height, weight, justified text, Persian digits and automatic direction while typing are all adjustable.
+
+**Persian font on every site.** 17 bundled Persian fonts, including Vazirmatn, Estedad, Sahel and Dastkhat, or **upload your own** (woff2, woff, ttf, otf). Code, maths and icons keep their fonts; any site can be excluded.
+
+**Translation.** A translate button next to selected text (or press Shift), dictionary senses for single words, translation of the whole page (only the parts you see, with a way back to the original) and quick translation in the popup. Google and Microsoft are free; Gemini and OpenAI-compatible services use your own key.
+
+**Screenshots.** A region, the visible part or the whole page, then an editor with arrows, boxes, lines, a pen, Persian text, blur, crop and undo. Save as PNG or JPG, or copy.
+
+**Shortcuts:** right-to-left Alt+Shift+R · region screenshot Alt+Shift+S · translate page Alt+Shift+T
+
+## Build from source
+
+You need Node.js 22.
+
+```bash
+npm ci
+npm run build   # the extension, in dist/
+npm run dev     # rebuilds on every change
+npm run check   # typecheck, tests and build
+npm run zip     # release/WebPod-Chrome.zip, release/WebPod-Firefox.zip, SHA256SUMS.txt
+```
+
+In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and choose `dist`.
+
+## Builds and releases
+
+GitHub Actions checks every pull request: typecheck, tests, both packages, a Firefox lint and the right-to-left check on the Markdown files. Pushing a `vX.Y.Z` tag publishes a release with both zips and `SHA256SUMS.txt`; its notes come from `docs/releases/vX.Y.Z.md`.
+
+## How it stays light
+
+Page scripts are plain TypeScript with no framework, a few kilobytes each, and every feature runs only where it is needed. Fonts are declared but downloaded only when text uses them; page translation works only on the parts you see. Vue is used only in the extension's own pages. Everything WebPod changes on a page is marked and undone the moment you turn it off, without a reload.
+
+## Privacy
+
+WebPod has no servers, no analytics and no accounts. Text goes to a translation service only when you ask for a translation. See [PRIVACY.md](PRIVACY.md).
+
+## Contributors
+
+<table>
+  <tr>
+    <td align="center" width="140">
+      <a href="https://github.com/da3m0nz"><img src="https://github.com/da3m0nz.png?size=160" width="72" alt=""><br><b>Da3m0nZ</b></a><br>
+      <sub>Design · Product</sub>
+    </td>
+    <td align="center" width="140">
+      <a href="https://github.com/claude"><img src="https://github.com/claude.png?size=160" width="72" alt=""><br><b>Claude</b></a><br>
+      <sub>Engineering</sub>
+    </td>
+  </tr>
+</table>
+
+Ideas, bug reports and pull requests are welcome. See [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+
+## License
+
+WebPod is free software under the [GNU Affero General Public License v3.0 or later](LICENSE). Its right-to-left engine is adapted from [Hamsoo](https://github.com/NaxonM/hamsoo) (AGPL-3.0) and its font set comes from [FontARA](https://github.com/mimalef70/fontara) (MIT). The bundled fonts keep their own SIL Open Font License 1.1, including [Dastkhat](https://github.com/dastyar-io/dastkhat-font). Details are in [NOTICE.md](NOTICE.md).
+
+## ‏فارسی
+
+<div dir="rtl">
+
+‏وب‌پاد افزونه‌ای رایگان برای مرورگر است که وب را برای فارسی‌زبان‌ها درست می‌کند: راست‌چین و کپی سالم در سایت‌های پرکاربرد، قلم فارسی در همه‌ی سایت‌ها، ترجمه و اسکرین‌شات. محیط افزونه فارسی است.
+
+### ‏دریافت
+
+| ‏مرورگر | ‏پرونده |
+|---|---|
+| کروم، اج، بریو، اپرا | [`WebPod-Chrome.zip`](https://github.com/da3m0nz/WebPod/releases/latest/download/WebPod-Chrome.zip) |
+| فایرفاکس ۱۲۸ به بعد | [`WebPod-Firefox.zip`](https://github.com/da3m0nz/WebPod/releases/latest/download/WebPod-Firefox.zip) |
+
+### ‏نکته‌ی نصب
+
+‏تا وقتی وب‌پاد در فروشگاه مرورگرها منتشر نشده، آن را دستی نصب می‌کنید. همه‌ی نسخه‌ها را GitHub Actions مستقیماً از همین مخزن می‌سازد.
+
+- ‏**کروم و مرورگرهای مشابه:** پرونده را از حالت فشرده خارج کنید، به `chrome://extensions` بروید، **Developer mode** را روشن کنید، روی **Load unpacked** بزنید و پوشه را انتخاب کنید.
+- ‏**فایرفاکس:** به `about:debugging#/runtime/this-firefox` بروید، روی **Load Temporary Add-on** بزنید و پرونده‌ی zip را انتخاب کنید. این نصب با بستن فایرفاکس پاک می‌شود؛ نسخه‌ی امضاشده از فروشگاه فایرفاکس می‌آید.
+
+‏برای اطمینان از سالم بودن پرونده، آن را با `SHA256SUMS.txt` همان نسخه مقایسه کنید.
+
+### ‏امکانات
+
+- ‏**راست‌چین سایت‌ها:** پاراگراف، فهرست و جدول فارسی راست‌چین می‌شود، کلمه‌های انگلیسی سر جایشان می‌مانند و کد چپ‌چین می‌ماند. ۴۳ سایت آماده: چت‌های هوش مصنوعی، گیت‌هاب، گیت‌لب، استک‌اورفلو، پیشخوان وردپرس، ویکی‌پدیا، نوشن، ایکس، یوتیوب، لینکدین، تلگرام وب، واتس‌اپ وب، اسلک، دیسکورد، جیمیل و بیشتر. هر سایت دیگری را هم می‌توانید اضافه کنید.
+- ‏**کپی سالم:** متن کپی‌شده، با Ctrl+C یا دکمه‌ی کپی خود سایت، در Word و Google Docs جهت و ساختار درست را نگه می‌دارد.
+- ‏**قلم فارسی در همه‌ی سایت‌ها:** ۱۷ قلم آماده، از جمله وزیرمتن، استعداد، ساحل و دستخط، یا **قلم خودتان** (woff2، woff، ttf، otf). کد، فرمول و آیکون‌ها دست نمی‌خورند.
+- ‏**ترجمه:** دکمه‌ی ترجمه کنار متن انتخاب‌شده یا کلید Shift، معنی واژه‌ها، ترجمه‌ی کل صفحه و ترجمه‌ی سریع در پنجره‌ی افزونه. گوگل و مایکروسافت رایگان‌اند؛ Gemini و سرویس‌های سازگار با OpenAI با کلید خودتان.
+- ‏**اسکرین‌شات:** ناحیه‌ی دلخواه، بخش دیده‌شده یا کل صفحه، با ویرایشگر فلش، کادر، خط، قلم، متن فارسی، محو کردن و برش.
+- ‏**میان‌برها:** راست‌چین Alt+Shift+R، اسکرین‌شات ناحیه Alt+Shift+S، ترجمه‌ی صفحه Alt+Shift+T.
+
+### ‏ساخت از کد
+
+‏با Node.js 22، دستور `npm ci` و بعد `npm run build` را اجرا کنید و پوشه‌ی `dist` را در مرورگر بارگذاری کنید. `npm run check` بررسی نوع، تست‌ها و ساخت را انجام می‌دهد.
+
+### ‏حریم خصوصی
+
+‏وب‌پاد سرور، آمارگیر و حساب کاربری ندارد. متن فقط وقتی خودتان ترجمه بخواهید به سرویس ترجمه فرستاده می‌شود.
+
+### ‏مجوز
+
+‏وب‌پاد نرم‌افزار آزاد با مجوز AGPL-3.0 یا بالاتر است. موتور راست‌چین از هم‌سو و قلم‌ها از فونت‌آرا آمده‌اند و قلم‌ها مجوز OFL خودشان را دارند. جزئیات در [NOTICE.md](NOTICE.md).
 
 </div>
 
-## قابلیت‌ها
+---
 
-**راست‌چین چت‌های هوش مصنوعی** — ChatGPT، Claude، Gemini، AI Studio، NotebookLM، DeepSeek، Grok، Perplexity، Copilot، Qwen، Kimi، Poe، Mistral و هر سایتی که خودتان اضافه کنید.
-- تشخیص جهت هر پاراگراف، کلمه‌های انگلیسی سر جایشان، کد چپ‌چین، لیست و جدول راست‌چین
-- **کپی سالم:** متن کپی‌شده (با Ctrl+C یا دکمه‌ی کپی خود سایت) در Word و Google Docs با جهت و ساختار درست چسبانده می‌شود
-- قلم فارسی، اندازه، فاصله‌ی خطوط، ضخامت، تراز دوطرفه، اعداد فارسی، جهت خودکار کادر نوشتن
-
-**قلم فارسی برای همه‌ی سایت‌ها** — ۱۵ قلم فارسی؛ کد، فرمول و آیکون‌ها دست نمی‌خورند؛ فهرست سایت‌های مستثنی.
-
-**ترجمه** — دکمه‌ی ترجمه کنار متن انتخاب‌شده یا فشردن Shift، معنی واژه‌ها، ترجمه‌ی کل صفحه (فقط بخش‌های دیده‌شده، با برگشت به متن اصلی)، ترجمه‌ی سریع در پاپ‌آپ. سرویس‌ها: گوگل و مایکروسافت (رایگان)، Gemini و OpenAI و سرویس‌های سازگار (با کلید خودتان).
-
-**اسکرین‌شات** — ناحیه‌ی دلخواه، قسمت دیده‌شده، تمام صفحه؛ ویرایشگر با فلش، کادر، خط، قلم، متن فارسی، محو کردن، برش، واگرد؛ دانلود PNG/JPG یا کپی.
-
-**میان‌برها:** راست‌چین Alt+Shift+R · اسکرین‌شات ناحیه Alt+Shift+S · ترجمه‌ی صفحه Alt+Shift+T
-
-## ساخت و اجرا
-
-```bash
-npm install
-npm run build      # خروجی در dist/
-npm run dev        # ساخت خودکار هنگام تغییر
-npm run check      # بررسی نوع، تست‌ها و ساخت
-npm run zip        # بسته‌ی آماده‌ی انتشار در release/
-```
-
-در کروم: `chrome://extensions` ← Developer mode ← **Load unpacked** ← پوشه‌ی `dist`.
-
-## ساختار
-
-```
-src/
-├── shared/            تنظیمات، پیام‌رسانی، قلم‌ها، زبان‌ها
-├── background/        سرویس پس‌زمینه: ترجمه، اسکرین‌شات، منوها، میان‌برها
-├── modules/
-│   ├── rtl/           راست‌چین و کپی سالم (فقط روی چت‌ها)
-│   ├── fonts/         قلم سایت‌ها (فقط CSS)
-│   ├── translate/     ترجمه‌ی انتخاب و صفحه
-│   └── capture/       ابزار انتخاب ناحیه (فقط هنگام اسکرین‌شات تزریق می‌شود)
-└── ui/                پاپ‌آپ، تنظیمات، ویرایشگر تصویر (Vue)
-```
-
-اسکریپت‌های صفحه بدون فریم‌ورک نوشته شده‌اند و هر کدام چند کیلوبایت‌اند؛ Vue فقط در صفحه‌های خود افزونه بارگذاری می‌شود.
-
-## مجوز
-
-AGPL-3.0-or-later. موتور راست‌چین از [Hamsoo](https://github.com/NaxonM/hamsoo) و قلم‌ها از
-[FontARA](https://github.com/mimalef70/fontara) گرفته شده‌اند؛ جزئیات در [NOTICE.md](NOTICE.md).
-سیاست حریم خصوصی: [PRIVACY.md](PRIVACY.md).
+<p align="center">
+  <a href="https://github.com/da3m0nz">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset=".github/brand/logo-paper.svg">
+      <img src=".github/brand/logo-ink.svg" alt="YoRHa Software" height="40">
+    </picture>
+  </a>
+</p>
+<p align="center"><sub>Designed by <a href="https://github.com/da3m0nz">Da3m0nZ</a> · Built with <a href="https://github.com/claude">Claude</a> · © 2026 YoRHa Software</sub></p>

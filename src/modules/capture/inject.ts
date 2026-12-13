@@ -24,7 +24,7 @@ function pickRegion(): Promise<(Rect & { viewportWidth: number }) | null> {
     shadow.innerHTML = `<style>
       .layer{position:fixed;inset:0;cursor:crosshair;background:rgba(0,0,0,.35)}
       .box{position:fixed;pointer-events:none;border:1.5px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.35);background:transparent;display:none}
-      .hint{position:fixed;pointer-events:none;top:16px;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:8px;background:#0a0a0a;color:#fff;
+      .hint{position:fixed;pointer-events:none;top:16px;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:8px;background:#1f1e1c;color:#f2f1ec;
         font:13px/1.6 Tahoma,system-ui,sans-serif;direction:rtl}
     </style><div class="layer"></div><div class="box"></div><div class="hint">برای انتخاب ناحیه بکشید · Esc برای لغو</div>`;
     const layer = shadow.querySelector<HTMLElement>('.layer')!;

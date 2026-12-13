@@ -1,4 +1,5 @@
 import { ext } from '@/shared/browser';
+import { CustomFace, isCustomFont } from '@/shared/custom-fonts';
 import { fontFaceCss, PERSIAN_RANGE } from '@/shared/fonts';
 import { fontStore, type FontSettings } from '@/shared/settings';
 
@@ -62,9 +63,12 @@ if (!guard.__webpodFonts && location.protocol !== 'chrome-extension:') {
   };
 
   const host = location.hostname;
+  const custom = new CustomFace(FAMILY);
   const apply = (s: FontSettings) => {
-    if (s.enabled && !s.excluded.includes(host)) attach(buildCss(s));
+    const on = s.enabled && !s.excluded.includes(host);
+    if (on) attach(buildCss(s));
     else detach();
+    void custom.use(on && isCustomFont(s.font) ? s.font : null, s.persianOnly ? PERSIAN_RANGE : undefined);
   };
 
   void fontStore.load().then(apply);

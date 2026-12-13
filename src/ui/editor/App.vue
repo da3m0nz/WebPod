@@ -19,7 +19,7 @@ const TOOLS: { id: Tool; label: string }[] = [
   { id: 'blur', label: 'محو' },
   { id: 'crop', label: 'برش' },
 ];
-const COLORS = ['#e40014', '#fd9039', '#e0a800', '#11c27b', '#407ff2', '#0a0a0a', '#ffffff'];
+const COLORS = ['#b04028', '#e2664c', '#e0a23b', '#4f8a5b', '#3b4fd2', '#1f1e1c', '#ffffff'];
 const SIZES = [2, 4, 8];
 
 const canvas = ref<HTMLCanvasElement | null>(null);
@@ -323,7 +323,7 @@ onUnmounted(() => removeEventListener('keydown', onKey));
 }
 @media (prefers-color-scheme: dark) {
   .editor {
-    background: #0a0a0a;
+    background: #14140f;
   }
 }
 header {

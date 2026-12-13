@@ -7,7 +7,7 @@ export const DIR = 'data-wp-dir'; // editable we gave dir="auto"
 export const COPY_FLAG = 'data-wp-copy';
 
 /** Elements whose text is classified. Wrappers first; nested blocks decide for themselves. */
-export const BLOCKS = [
+export let BLOCKS = [
   'p', 'li', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'td', 'th', 'summary', 'figcaption',
   '[data-message-author-role]',
   'textarea', 'input[type="text"]', 'input[type="search"]',
@@ -18,6 +18,11 @@ export const BLOCKS = [
   '.paragraph', // Kimi paragraphs are divs
   'paragraph-element-view', 'heading-element-view', 'list-item-element-view', 'mat-card-content', // NotebookLM
 ].join(',');
+
+/** Add a site's own block selectors (called once, before the engine starts). */
+export function extendBlocks(selectors: string | undefined): void {
+  if (selectors) BLOCKS += ',' + selectors;
+}
 
 export const EDITABLE =
   'textarea, input[type="text"], input[type="search"], [contenteditable]:not([contenteditable="false"])';

@@ -44,8 +44,10 @@ Copyright statements and Reserved Font Names remain embedded in the binaries.
 
 Upstream projects: Vazirmatn, Estedad, Sahel, Shabnam, Samim, Gandom, Tanha,
 Nahid, Parastoo (Saber Rastikerdar and Amin Abedi), Mikhak (Amin Abedi), Arad
-(Mohammad Darvishi), and Behdad, Nika, GanjNamehSans, Shahab (Persian Font
-Store / Saleh Souzanchi).
+(Mohammad Darvishi), Behdad, Nika, GanjNamehSans, Shahab (Persian Font
+Store / Saleh Souzanchi), and Dastkhat and Dastkhat Round (The Dastkhat Project
+Authors, https://github.com/dastyar-io/dastkhat-font, version 1.220; its own
+OFL notice is in `public/fonts/dastkhat/OFL.txt`).
 
 ## Runtime libraries
 

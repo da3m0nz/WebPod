@@ -10,11 +10,11 @@ export function encodeSegments(parts: readonly string[]): string {
   return parts.map((p, i) => `<a i="${i}">${esc(p)}</a>`).join('');
 }
 
-const decoder = typeof document !== 'undefined' ? document.createElement('textarea') : null;
+/** Entities decoded, any stray markup dropped; DOMParser documents are inert. */
+const parser = typeof DOMParser !== 'undefined' ? new DOMParser() : null;
 function unescape(s: string): string {
-  if (!decoder) return s;
-  decoder.innerHTML = s;
-  return decoder.value;
+  if (!parser || !/[&<]/.test(s)) return s;
+  return parser.parseFromString(s, 'text/html').body.textContent ?? '';
 }
 
 /**

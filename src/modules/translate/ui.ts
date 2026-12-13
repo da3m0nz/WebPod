@@ -20,12 +20,12 @@ const CSS = `
 :host { all: initial; }
 * { box-sizing: border-box; }
 .root {
-  --bg: #fff; --text: #0a0a0a; --text-2: #737373; --border: #e5e5e5; --hover: #f5f5f5; --chip: rgb(10 10 10 / .045);
-  --primary: #0a0a0a; --on-primary: #fff;
+  --bg: #fbfaf7; --text: #1f1e1c; --text-2: #6e6d66; --border: #d9d6cc; --hover: #e8e5dc; --chip: rgb(31 30 28 / .05);
+  --primary: #1f1e1c; --on-primary: #f2f1ec;
   font: 400 14px/1.7 "${FONT_FAMILY}", Tahoma, system-ui, sans-serif; color: var(--text);
 }
 @media (prefers-color-scheme: dark) {
-  .root { --bg: #111; --text: #fafafa; --text-2: #a3a3a3; --border: #262626; --hover: #1a1a1a; --chip: rgb(255 255 255 / .06); --primary: #fafafa; --on-primary: #0a0a0a; }
+  .root { --bg: #14140f; --text: #f2f1ec; --text-2: #a0a098; --border: #34332e; --hover: #2a2925; --chip: rgb(242 241 236 / .06); --primary: #f2f1ec; --on-primary: #1f1e1c; }
 }
 .icon {
   position: absolute; width: 28px; height: 28px; border: 0; border-radius: 8px; padding: 0; cursor: pointer;
@@ -58,8 +58,9 @@ button.ghost:hover { background: var(--hover); color: var(--text); }
 @keyframes s { to { transform: rotate(360deg); } }
 `;
 
+/** The WebPod mark: a window with right-aligned lines. */
 const POD_SVG =
-  '<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="6" width="16" height="11" rx="3" fill="currentColor"/><rect x="8" y="10.5" width="8" height="2" rx="1" fill="var(--primary)"/><rect x="10.5" y="17" width="3" height="2.5" rx=".8" fill="currentColor"/></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="3" fill="currentColor"/><rect x="8" y="10" width="9.5" height="1.8" rx=".9" fill="var(--primary)"/><rect x="11" y="13.6" width="6.5" height="1.8" rx=".9" fill="var(--primary)"/></svg>';
 
 let host: HTMLElement | null = null;
 let root: HTMLElement | null = null;
@@ -90,6 +91,6 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial
 export function podIcon(): HTMLElement {
   const span = el('span');
   span.style.color = 'var(--on-primary)';
-  span.innerHTML = POD_SVG;
+  span.append(document.importNode(new DOMParser().parseFromString(POD_SVG, 'image/svg+xml').documentElement, true));
   return span;
 }

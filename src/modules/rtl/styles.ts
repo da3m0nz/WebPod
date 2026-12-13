@@ -52,7 +52,7 @@ export function buildCss(s: RtlSettings, site: string | null): string {
   return css.join('\n');
 }
 
-const CHAT_FAMILY = 'WebPod Chat';
+export const CHAT_FAMILY = 'WebPod Chat';
 
 export const CSS_VARS = ['--wp-font', '--wp-size', '--wp-lh', '--wp-weight', '--wp-ls', '--wp-measure'] as const;
 

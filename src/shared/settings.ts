@@ -1,4 +1,5 @@
-import { FONT_NAMES, type FontName } from './fonts';
+import { isCustomFont } from './custom-fonts';
+import { FONT_NAMES, type FontChoice } from './fonts';
 import { bool, defineStore, num, str, strings, text } from './store';
 
 // ── RTL fix for AI chats ────────────────────────────────────────────────────
@@ -9,7 +10,7 @@ export interface RtlSettings {
   sites: Record<string, boolean>;
   /** Extra match patterns the user turned the fix on for, e.g. "https://example.com/*". */
   customSites: string[];
-  font: FontName;
+  font: FontChoice;
   fontEnabled: boolean;
   readabilityEnabled: boolean;
   fontSize: number;
@@ -26,6 +27,8 @@ export interface RtlSettings {
   cleanCopy: boolean;
 }
 
+const fontChoice = (v: unknown): FontChoice => (isCustomFont(v) ? v : str(v, FONT_NAMES, 'Vazirmatn'));
+
 export const rtlStore = defineStore<RtlSettings>('rtl', (r) => {
   const sites: Record<string, boolean> = {};
   if (r.sites && typeof r.sites === 'object') {
@@ -36,7 +39,7 @@ export const rtlStore = defineStore<RtlSettings>('rtl', (r) => {
     enabled: bool(r.enabled, true),
     sites,
     customSites: strings(r.customSites),
-    font: str(r.font, FONT_NAMES, 'Vazirmatn'),
+    font: fontChoice(r.font),
     fontEnabled: bool(r.fontEnabled, true),
     readabilityEnabled: bool(r.readabilityEnabled, true),
     fontSize: num(r.fontSize, 12, 24, 15),
@@ -55,7 +58,7 @@ export const rtlStore = defineStore<RtlSettings>('rtl', (r) => {
 
 export interface FontSettings {
   enabled: boolean;
-  font: FontName;
+  font: FontChoice;
   /** true: only Persian/Arabic letters change; Latin text keeps the site's look as far as possible. */
   persianOnly: boolean;
   /** Also restyle text fields. */
@@ -66,7 +69,7 @@ export interface FontSettings {
 
 export const fontStore = defineStore<FontSettings>('fonts', (r) => ({
   enabled: bool(r.enabled, true),
-  font: str(r.font, FONT_NAMES, 'Vazirmatn'),
+  font: fontChoice(r.font),
   persianOnly: bool(r.persianOnly, false),
   inputs: bool(r.inputs, true),
   excluded: strings(r.excluded),

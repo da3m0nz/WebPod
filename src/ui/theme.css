@@ -6,30 +6,34 @@
 }
 
 :root {
-  --bg: #ffffff;
-  --hover: #f5f5f5;
-  --chip: rgb(10 10 10 / 0.045);
-  --text: #0a0a0a;
-  --text-2: #737373;
-  --text-3: #a3a3a3;
-  --border: #e5e5e5;
-  --accent: #4062e0;
-  --primary: #0a0a0a;
-  --on-primary: #ffffff;
+  /* YoRHa Software neutrals (paper and ink), one accent (brand blue). */
+  --bg: #fbfaf7;
+  --hover: #e8e5dc;
+  --chip: rgb(31 30 28 / 0.05);
+  --text: #1f1e1c;
+  --text-2: #6e6d66;
+  --text-3: #a09f97;
+  --border: #d9d6cc;
+  --accent: #3b4fd2;
+  --danger: #b04028;
+  --primary: #1f1e1c;
+  --on-primary: #f2f1ec;
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111111;
-    --hover: #1a1a1a;
-    --chip: rgb(255 255 255 / 0.06);
-    --text: #fafafa;
-    --text-2: #a3a3a3;
-    --text-3: #737373;
-    --border: #262626;
-    --primary: #fafafa;
-    --on-primary: #0a0a0a;
+    --bg: #14140f;
+    --hover: #2a2925;
+    --chip: rgb(242 241 236 / 0.06);
+    --text: #f2f1ec;
+    --text-2: #a0a098;
+    --text-3: #6e6d66;
+    --border: #34332e;
+    --accent: #a0b8f8;
+    --danger: #f8a088;
+    --primary: #f2f1ec;
+    --on-primary: #1f1e1c;
   }
 }
 
