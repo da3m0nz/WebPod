@@ -125,7 +125,7 @@ h2 {
   align-items: center;
   gap: 8px;
   margin: 0 2px;
-  font-size: 15px;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 h2 > svg {
@@ -154,7 +154,7 @@ h2 > svg {
   gap: 10px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   backdrop-filter: var(--blur);
   box-shadow: var(--shadow);
@@ -170,7 +170,7 @@ h2 > svg {
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-base);
   font-weight: 600;
   cursor: pointer;
 }
@@ -178,16 +178,16 @@ h2 > svg {
   color: var(--accent-strong);
 }
 .plan {
-  padding: 0 7px;
-  border-radius: 999px;
+  padding: 0 8px;
+  border-radius: var(--r-full);
   background: var(--accent-soft);
   color: var(--accent-strong);
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   line-height: 18px;
 }
 .when {
   margin-inline-start: auto;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
 }
 .win {
@@ -202,10 +202,10 @@ h2 > svg {
   gap: 8px;
 }
 .label {
-  font-size: 12.5px;
+  font-size: var(--fs-md);
 }
 .pct {
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text-2);
 }
@@ -217,7 +217,7 @@ h2 > svg {
 }
 .meter {
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--hover);
   overflow: hidden;
 }
@@ -232,7 +232,7 @@ h2 > svg {
   background: var(--danger);
 }
 .meta {
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   color: var(--text-2);
 }
 .meta:empty {
@@ -243,12 +243,12 @@ h2 > svg {
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--danger);
 }
 .list {
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   backdrop-filter: var(--blur);
   overflow: hidden;
@@ -264,7 +264,7 @@ h2 > svg {
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-base);
   text-align: start;
   cursor: pointer;
 }
@@ -283,16 +283,16 @@ h2 > svg {
   flex-direction: column;
 }
 .grow small {
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   color: var(--text-2);
 }
 .go {
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .hint {
   margin: 0 2px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 </style>

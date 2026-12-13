@@ -155,10 +155,10 @@ const reuse = (e: Entry) => {
   backdrop-filter: var(--blur);
 }
 .bar img {
-  border-radius: 7px;
+  border-radius: var(--r-sm);
 }
 .bar strong {
-  font-size: 15px;
+  font-size: var(--fs-lg);
 }
 .pane {
   display: flex;
@@ -182,21 +182,21 @@ const reuse = (e: Entry) => {
   gap: 6px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   backdrop-filter: var(--blur);
 }
 .result p {
   flex: 1;
   margin: 0;
-  font-size: 14.5px;
-  line-height: 1.8;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-read);
   white-space: pre-wrap;
   unicode-bidi: plaintext;
 }
 .result.error p {
   color: var(--danger);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 .head {
   display: flex;
@@ -208,7 +208,7 @@ h2 {
   align-items: center;
   gap: 8px;
   margin: 0 2px;
-  font-size: 15px;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 h2 svg {
@@ -220,7 +220,7 @@ h2 svg {
   gap: 8px;
   padding-inline: 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--surface);
   color: var(--text-3);
 }
@@ -246,7 +246,7 @@ h2 svg {
   gap: 4px;
   padding: 8px 10px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--surface);
 }
 .entry {
@@ -272,14 +272,14 @@ h2 svg {
   unicode-bidi: plaintext;
 }
 .src {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--text-2);
 }
 .dst {
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .entry small {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
 }
 .acts {
@@ -292,7 +292,7 @@ h2 svg {
 }
 .hint {
   margin: 0 2px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .toast {
@@ -301,9 +301,9 @@ h2 svg {
   left: 50%;
   transform: translateX(-50%);
   padding: 8px 14px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--text);
   color: var(--surface);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 </style>

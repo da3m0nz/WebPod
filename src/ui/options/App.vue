@@ -586,12 +586,12 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
   height: 60px;
 }
 .appbar img {
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   box-shadow: 0 4px 12px -4px var(--accent);
 }
 .appbar strong {
-  font-size: 17px;
-  font-weight: 700;
+  font-size: var(--fs-2xl);
+  font-weight: 600;
 }
 .crumb {
   color: var(--text-3);
@@ -623,7 +623,7 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
   background: transparent;
   color: var(--text-2);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-base);
   white-space: nowrap;
   cursor: pointer;
   transition: color 0.15s, border-color 0.15s;
@@ -659,15 +659,15 @@ main {
   place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 16px;
+  border-radius: var(--r-xl);
   background: var(--tile);
   color: var(--text);
 }
 h1 {
   margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.5;
+  font-size: var(--fs-3xl);
+  font-weight: 600;
+  line-height: var(--lh-tight);
 }
 .page-head p {
   max-width: 52ch;
@@ -708,7 +708,7 @@ h1 {
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .sample svg {
   color: var(--icon);
@@ -742,7 +742,7 @@ h1 {
 }
 .plus {
   color: var(--text-3);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 .swatches {
   display: flex;
@@ -766,14 +766,14 @@ h1 {
   padding: 24px;
 }
 .about img {
-  border-radius: 16px;
+  border-radius: var(--r-xl);
 }
 .about h2 {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 0 0 8px;
-  font-size: 18px;
+  font-size: var(--fs-2xl);
 }
 .about p {
   margin: 0 0 10px;

@@ -23,7 +23,7 @@ const HINTS: Record<Mode, string> = {
     root.innerHTML = `<style>
       .box { position: fixed; border: 2px solid #70acff; background: rgb(112 172 255 / 0.14); border-radius: 4px; transition: all 0.08s; pointer-events: none; }
       .bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); direction: rtl; display: flex; gap: 12px; align-items: center;
-        padding: 8px 14px; border-radius: 12px; background: #141a23; color: #fff; font: 13px/1.6 Vazirmatn, Tahoma, system-ui, sans-serif;
+        padding: 8px 14px; border-radius: 10px; background: #141a23; color: #fff; font: 13px/1.6 Vazirmatn, Tahoma, system-ui, sans-serif;
         box-shadow: 0 8px 24px rgb(0 0 0 / 0.3); pointer-events: none; }
       .bar small { color: #e5cfc5; }
       @media (prefers-reduced-motion: reduce) { .box { transition: none; } }

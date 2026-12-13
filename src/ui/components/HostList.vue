@@ -72,7 +72,7 @@ li {
   gap: 10px;
   height: 42px;
   padding-inline: 12px 4px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--text-2);
@@ -80,7 +80,7 @@ li {
 li span {
   flex: 1;
   color: var(--text);
-  font-size: 13.5px;
+  font-size: var(--fs-base);
   text-align: start;
 }
 .icon-btn {
@@ -90,7 +90,7 @@ li span {
 .error {
   margin: 8px 0 0;
   color: var(--danger);
-  font-size: 12.5px;
+  font-size: var(--fs-md);
 }
 .empty {
   margin: 12px 0 0;

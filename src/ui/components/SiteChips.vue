@@ -61,7 +61,7 @@ header {
 }
 h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 .link {
@@ -70,7 +70,7 @@ h3 {
   background: none;
   color: var(--accent-strong);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   cursor: pointer;
 }
 .chips {
@@ -85,11 +85,11 @@ h3 {
   height: 40px;
   padding: 0 12px;
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--surface);
   color: var(--text-2);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-base);
   text-align: start;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;

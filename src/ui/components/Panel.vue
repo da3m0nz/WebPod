@@ -45,7 +45,7 @@ header {
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--tile);
   color: var(--text);
 }
@@ -55,12 +55,12 @@ header:has(.tile) .text {
 }
 h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 p {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--text-2);
 }
 .body:empty {

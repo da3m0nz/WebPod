@@ -416,7 +416,7 @@ header {
   min-width: 0;
 }
 .brand img {
-  border-radius: 7px;
+  border-radius: var(--r-sm);
 }
 .brand div {
   display: flex;
@@ -424,7 +424,7 @@ header {
   min-width: 0;
 }
 .brand strong {
-  font-size: 14px;
+  font-size: var(--fs-base);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -438,7 +438,7 @@ header {
   max-width: 260px;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   color: var(--text-2);
 }
 .toolbar {
@@ -447,7 +447,7 @@ header {
   gap: 6px;
   padding: 4px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--shadow);
   backdrop-filter: var(--blur);
@@ -473,7 +473,7 @@ header {
   width: 36px;
   height: 36px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: transparent;
   color: var(--text-2);
   cursor: pointer;
@@ -521,7 +521,7 @@ main {
 canvas {
   max-width: calc(100vw - 48px);
   height: auto;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   box-shadow: var(--shadow-lift), 0 0 0 1px var(--border);
   touch-action: none;
 }
@@ -540,7 +540,7 @@ canvas:not(.cursor-text) {
   background: transparent;
   font-family: 'WebPod Editor', Tahoma, sans-serif;
   font-weight: 500;
-  line-height: 1.4;
+  line-height: var(--lh-tight);
   outline: none;
   resize: none;
 }
@@ -555,9 +555,9 @@ canvas:not(.cursor-text) {
   max-height: calc(100vh - 112px);
   padding: 14px 16px;
   overflow: auto;
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   box-shadow: var(--shadow-lift);
-  line-height: 1.8;
+  line-height: var(--lh-read);
 }
 .ocr-head,
 .ocr-row {
@@ -570,7 +570,7 @@ canvas:not(.cursor-text) {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .ocr-head svg {
   color: var(--icon);
@@ -582,15 +582,15 @@ canvas:not(.cursor-text) {
   margin: 4px 0 0;
   white-space: pre-wrap;
   unicode-bidi: plaintext;
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .ocr .orig {
   color: var(--text-2);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 .ocr .err {
   color: var(--danger);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 .toast {
   position: fixed;
@@ -598,10 +598,10 @@ canvas:not(.cursor-text) {
   left: 50%;
   transform: translateX(-50%);
   padding: 10px 16px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--text);
   color: var(--surface);
   box-shadow: var(--shadow-lift);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 </style>

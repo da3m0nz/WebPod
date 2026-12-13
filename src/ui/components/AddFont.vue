@@ -89,10 +89,10 @@ async function listInstalled() {
   flex-direction: column;
 }
 .label {
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 small {
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--text-2);
 }
 .control {
@@ -107,7 +107,7 @@ small {
 .msg {
   margin: 0;
   padding: 0 16px 12px;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--accent-strong);
 }
 .msg.error {

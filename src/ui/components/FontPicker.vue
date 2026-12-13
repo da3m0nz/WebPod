@@ -96,7 +96,7 @@ const choices = () => [
   min-height: 72px;
   padding: 12px 14px;
   border: 1px solid var(--border-strong);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   color: var(--text);
   text-align: start;
@@ -107,7 +107,7 @@ const choices = () => [
   border-color: var(--text-3);
 }
 .name {
-  font-size: 16px;
+  font-size: var(--fs-xl);
   font-weight: 600;
   overflow: hidden;
   max-width: 100%;
@@ -115,7 +115,7 @@ const choices = () => [
   white-space: nowrap;
 }
 .sample {
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--text-2);
 }
 .compact .font {
@@ -123,7 +123,7 @@ const choices = () => [
   padding: 8px 10px;
 }
 .compact .name {
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .compact .sample {
   display: none;
@@ -163,6 +163,6 @@ const choices = () => [
 .error {
   margin: 10px 0 0;
   color: var(--danger);
-  font-size: 12.5px;
+  font-size: var(--fs-md);
 }
 </style>

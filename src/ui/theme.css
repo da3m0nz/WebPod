@@ -35,8 +35,26 @@
   --glow: 0.32;
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235a6472' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: light;
-  --radius: 16px;
-  --radius-sm: 11px;
+  /* One scale each for type, line height and corners: use these, not raw numbers. */
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-base: 14px;
+  --fs-lg: 15px;
+  --fs-xl: 16px;
+  --fs-2xl: 18px;
+  --fs-3xl: 22px;
+  --lh-tight: 1.4;
+  --lh: 1.7;
+  --lh-read: 1.8;
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --r-full: 999px;
+  --radius: var(--r-xl);
+  --radius-sm: var(--r-md);
   --blur: blur(22px) saturate(160%);
   --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent);
 
@@ -144,11 +162,17 @@ body {
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
-  font: 400 14px/1.7 Vazirmatn, Inter, system-ui, sans-serif;
+  font: 400 var(--fs-base)/var(--lh) Vazirmatn, Inter, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 /* A faint aurora of the accent colours behind the page. */
+h1,
+h2,
+h3 {
+  line-height: var(--lh-tight);
+}
+
 body::before {
   content: '';
   position: fixed;
@@ -203,7 +227,7 @@ textarea {
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-base);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 /* Our own chevron (Lucide), placed with breathing room at the end of the field. */
@@ -229,7 +253,7 @@ textarea {
   height: auto;
   padding: 10px 12px;
   resize: vertical;
-  line-height: 1.8;
+  line-height: var(--lh-read);
 }
 ::placeholder {
   color: var(--text-3);
@@ -248,7 +272,7 @@ input[type='range'] {
 }
 input[type='range']::-webkit-slider-runnable-track {
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: linear-gradient(to left, var(--accent) var(--fill, 50%), var(--border-strong) var(--fill, 50%));
 }
 input[type='range']::-webkit-slider-thumb {
@@ -263,12 +287,12 @@ input[type='range']::-webkit-slider-thumb {
 }
 input[type='range']::-moz-range-track {
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--border);
 }
 input[type='range']::-moz-range-progress {
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--accent);
 }
 input[type='range']::-moz-range-thumb {
@@ -293,7 +317,7 @@ input[type='range']::-moz-range-thumb {
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-base);
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -333,7 +357,7 @@ input[type='range']::-moz-range-thumb {
 .btn.sm {
   height: 30px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
 }
 .btn:disabled {
   opacity: 0.5;
@@ -386,10 +410,10 @@ input[type='range']::-moz-range-thumb {
   align-items: center;
   height: 22px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--accent-soft);
   color: var(--accent-strong);
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -400,7 +424,7 @@ input[type='range']::-moz-range-thumb {
 
 .muted {
   color: var(--text-2);
-  font-size: 12.5px;
+  font-size: var(--fs-md);
 }
 
 kbd {
@@ -408,10 +432,10 @@ kbd {
   padding: 0 6px;
   border: 1px solid var(--border-strong);
   border-bottom-width: 2px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   background: var(--surface);
   color: var(--text-2);
-  font: 500 11.5px/18px Inter, system-ui, sans-serif;
+  font: 500 var(--fs-sm)/18px Inter, system-ui, sans-serif;
   direction: ltr;
 }
 
@@ -424,7 +448,7 @@ kbd {
   width: 40px;
   height: 24px;
   margin: 0;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--border-strong);
   cursor: pointer;
   transition: background 0.2s;

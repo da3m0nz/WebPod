@@ -27,8 +27,8 @@ const model = defineModel<T>({ required: true });
   flex: none;
   display: inline-flex;
   gap: 2px;
-  padding: 3px;
-  border-radius: 12px;
+  padding: 2px;
+  border-radius: var(--r-md);
   background: var(--hover);
 }
 button {
@@ -38,11 +38,11 @@ button {
   height: 32px;
   padding: 0 14px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--text-2);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   white-space: nowrap;
   cursor: pointer;
 }

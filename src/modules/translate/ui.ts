@@ -41,21 +41,21 @@ const CSS = `
 .icon svg { width: 18px; height: 18px; }
 .bubble {
   position: absolute; width: min(380px, calc(100vw - 24px)); background: var(--bg); border: 1px solid var(--border);
-  border-radius: 16px; box-shadow: 0 12px 36px rgb(0 0 0 / .16), 0 2px 6px rgb(0 0 0 / .06); direction: rtl; overflow: hidden;
+  border-radius: 18px; box-shadow: 0 12px 36px rgb(0 0 0 / .16), 0 2px 6px rgb(0 0 0 / .06); direction: rtl; overflow: hidden;
 }
 .head {
-  display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; font-size: 12.5px; font-weight: 500;
+  display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; font-size: 13px; font-weight: 500;
   color: var(--accent-strong); background: var(--accent-soft); border-bottom: 1px solid var(--border);
 }
 .head span { flex: 1; }
-.body { padding: 12px 16px 14px; max-height: 320px; overflow: auto; font-size: 15px; line-height: 1.9; white-space: pre-wrap; unicode-bidi: plaintext; }
+.body { padding: 12px 16px 14px; max-height: 320px; overflow: auto; font-size: 15px; line-height: 1.8; white-space: pre-wrap; unicode-bidi: plaintext; }
 .muted { color: var(--text-2); }
-.dict { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg-2); font-size: 13px; color: var(--text-2); white-space: normal; }
+.dict { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--bg-2); font-size: 13px; color: var(--text-2); white-space: normal; }
 .dict b { color: var(--text); font-weight: 600; }
 .actions { display: flex; gap: 4px; padding: 0 10px 10px; }
 button.ghost {
   height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text-2);
-  font: inherit; font-size: 12.5px; cursor: pointer;
+  font: inherit; font-size: 13px; cursor: pointer;
 }
 button.ghost:hover { background: var(--hover); color: var(--text); }
 .pill {

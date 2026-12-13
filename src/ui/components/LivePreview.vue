@@ -40,14 +40,14 @@ const digits = computed(() => (props.s.digits === 'fa' ? '۲۰۲۶' : props.s.di
 }
 figcaption {
   margin-bottom: 6px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--accent-strong);
 }
 p {
   margin: 0;
-  font-size: 15px;
-  line-height: 1.9;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-read);
   color: var(--text);
 }
 </style>

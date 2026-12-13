@@ -29,10 +29,10 @@ input {
 output {
   min-width: 44px;
   padding: 2px 8px;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }

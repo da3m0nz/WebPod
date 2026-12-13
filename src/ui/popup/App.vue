@@ -498,20 +498,20 @@ async function openOptions() {
   backdrop-filter: var(--blur);
 }
 .bar img {
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   box-shadow: 0 4px 12px -4px var(--accent);
 }
 .bar strong {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--fs-xl);
+  font-weight: 600;
 }
 .ver {
   margin-inline-end: auto;
-  padding: 0 7px;
+  padding: 0 8px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--r-full);
   color: var(--text-2);
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   line-height: 18px;
 }
 .bar-btn {
@@ -520,7 +520,7 @@ async function openOptions() {
   width: 36px;
   height: 36px;
   border: 0;
-  border-radius: 11px;
+  border-radius: var(--r-md);
   background: transparent;
   color: var(--text-3);
   cursor: pointer;
@@ -674,13 +674,13 @@ main {
 .host {
   max-width: 100%;
   overflow: hidden;
-  font-size: 16px;
+  font-size: var(--fs-xl);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .state {
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--text-2);
 }
 .hero.on .state {
@@ -688,7 +688,7 @@ main {
 }
 .notice {
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-2);
 }
 
@@ -706,13 +706,13 @@ main {
   gap: 6px;
   padding: 12px 4px 10px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   backdrop-filter: var(--blur);
   box-shadow: var(--shadow);
   color: var(--text-2);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
@@ -735,7 +735,7 @@ main {
 .list {
   margin: 0 12px 12px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   backdrop-filter: var(--blur);
   box-shadow: var(--shadow);
@@ -752,7 +752,7 @@ main {
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-base);
   text-align: start;
   cursor: pointer;
 }
@@ -776,7 +776,7 @@ button.item:hover {
 .item select {
   height: 32px;
   width: 132px;
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 
 div.item {
@@ -793,11 +793,11 @@ div.item {
   height: 28px;
   padding: 0 8px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--text-2);
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 .fmt:hover:not(:disabled) {
@@ -816,7 +816,7 @@ div.item {
   gap: 4px;
   flex-wrap: wrap;
   margin: 2px 2px 0;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
 }
 .delay > svg {
   color: var(--icon);
@@ -824,7 +824,7 @@ div.item {
 }
 .delay small {
   color: var(--text-3);
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .fmt:disabled {
   opacity: 0.5;
@@ -845,7 +845,7 @@ h2 {
   align-items: center;
   gap: 8px;
   margin: 0 2px;
-  font-size: 15px;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 .line {
@@ -861,15 +861,15 @@ h2 {
   gap: 6px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   backdrop-filter: var(--blur);
 }
 .result p {
   flex: 1;
   margin: 0;
-  font-size: 14.5px;
-  line-height: 1.8;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-read);
   white-space: pre-wrap;
   unicode-bidi: plaintext;
   max-height: 220px;
@@ -877,7 +877,7 @@ h2 {
 }
 .result.error p {
   color: var(--danger);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 .result .icon-btn {
   width: 30px;
@@ -885,7 +885,7 @@ h2 {
 }
 .hint {
   margin: 0 2px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .shot {
@@ -894,7 +894,7 @@ h2 {
   gap: 12px;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   backdrop-filter: var(--blur);
   box-shadow: var(--shadow);
@@ -916,7 +916,7 @@ h2 {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 13px;
+  border-radius: var(--r-lg);
   background: var(--tile);
   color: var(--text);
 }
@@ -926,10 +926,10 @@ h2 {
 }
 .shot b {
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .shot small {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-2);
 }
 
@@ -954,7 +954,7 @@ h2 {
   background: transparent;
   color: var(--text-3);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   cursor: pointer;
 }
 .tabs button:hover {
