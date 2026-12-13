@@ -16,7 +16,20 @@ const fonts = useStore(fontStore);
 const tr = useStore(translateStore);
 const customFonts = useCustomFonts();
 const version = ext.runtime.getManifest().version.split('.').map((n) => Number(n).toLocaleString('fa')).join('٫');
-const translateOpen = ref(false);
+type Tab = 'home' | 'translate' | 'capture';
+const view = ref<Tab>('home');
+
+/** Selection translation on this site (the per-site exclusion list). */
+const translateHere = computed({
+  get: () => !!tr.value && tr.value.enabled && !tr.value.excluded.includes(host.value),
+  set: (on: boolean) => {
+    const s = tr.value;
+    if (!s) return;
+    if (on && !s.enabled) s.enabled = true;
+    s.excluded = on ? s.excluded.filter((h) => h !== host.value) : [...s.excluded, host.value];
+  },
+});
+const rtlActive = computed(() => !!rtl.value?.enabled && rtlHere.value);
 
 const tab = ref<chrome.tabs.Tab | null>(null);
 const url = computed(() => tab.value?.url ?? '');
@@ -121,89 +134,86 @@ async function openOptions() {
 </script>
 
 <template>
-  <main v-if="rtl && fonts && tr">
-    <header class="top">
-      <img src="/icons/48.png" width="36" height="36" alt="" />
-      <div class="title">
-        <h1>وب‌پاد <span class="badge">{{ version }}</span></h1>
-        <p>جعبه‌ابزار فارسی مرورگر</p>
-      </div>
-      <button class="icon-btn" type="button" title="تنظیمات" aria-label="تنظیمات" @click="openOptions">
-        <Icon name="settings" :size="19" />
+  <div v-if="rtl && fonts && tr" class="app">
+    <header class="bar">
+      <img src="/icons/32.png" width="26" height="26" alt="" />
+      <strong>وب‌پاد</strong>
+      <span class="ver">{{ version }}</span>
+      <button
+        class="bar-btn"
+        type="button"
+        :aria-pressed="rtl.enabled"
+        :title="rtl.enabled ? 'خاموش کردن راست‌چین در همه‌ی سایت‌ها' : 'روشن کردن راست‌چین در همه‌ی سایت‌ها'"
+        :aria-label="rtl.enabled ? 'خاموش کردن راست‌چین در همه‌ی سایت‌ها' : 'روشن کردن راست‌چین در همه‌ی سایت‌ها'"
+        @click="rtl.enabled = !rtl.enabled"
+      >
+        <Icon name="power" :size="18" />
       </button>
     </header>
 
-    <template v-if="pattern">
-      <section class="site" :class="{ on: rtlHere && rtl.enabled }">
-        <span class="site-icon"><Icon name="globe" :size="18" /></span>
-        <div class="site-text">
-          <strong dir="ltr">{{ host }}</strong>
-          <span>{{ !rtl.enabled ? 'راست‌چین کلاً خاموش است' : rtlHere ? 'راست‌چین در این سایت فعال است' : 'راست‌چین در این سایت خاموش است' }}</span>
-        </div>
-        <button
-          type="button"
-          class="btn sm"
-          :class="rtlHere ? '' : 'primary'"
-          :disabled="!rtl.enabled"
-          @click="rtlHere = !rtlHere"
-        >
-          {{ rtlHere ? 'خاموش کن' : 'روشن کن' }}
-        </button>
-      </section>
-      <p v-if="notice" class="notice">{{ notice }}</p>
+    <main>
+      <!-- Home -->
+      <template v-if="view === 'home'">
+        <section class="hero" :class="{ on: rtlActive, blocked: !pattern }">
+          <button
+            class="power"
+            type="button"
+            :disabled="!pattern || !rtl.enabled"
+            :aria-pressed="rtlActive"
+            :aria-label="rtlActive ? 'خاموش کردن راست‌چین در این سایت' : 'روشن کردن راست‌چین در این سایت'"
+            @click="rtlHere = !rtlHere"
+          >
+            <Icon name="power" :size="44" />
+          </button>
+          <template v-if="pattern">
+            <strong class="host" dir="ltr">{{ host }}</strong>
+            <span class="state">
+              {{ !rtl.enabled ? 'راست‌چین در همه‌ی سایت‌ها خاموش است' : rtlActive ? 'راست‌چین در این سایت روشن است' : 'راست‌چین در این سایت خاموش است' }}
+            </span>
+          </template>
+          <template v-else>
+            <strong class="host">صفحه‌ی داخلی مرورگر</strong>
+            <span class="state">وب‌پاد روی این صفحه کار نمی‌کند.</span>
+          </template>
+          <p v-if="notice" class="notice">{{ notice }}</p>
+        </section>
 
-      <section class="card rows">
-        <label class="row">
-          <span class="row-icon"><Icon name="rtl" :size="17" /></span>
-          <span class="row-text"><b>راست‌چین</b><small>همه‌ی سایت‌ها · Alt+Shift+R</small></span>
-          <input v-model="rtl.enabled" class="toggle" type="checkbox" role="switch" />
-        </label>
-        <label class="row">
-          <span class="row-icon"><Icon name="type" :size="17" /></span>
-          <span class="row-text"><b>قلم فارسی در این سایت</b><small>{{ fonts.enabled ? 'قلم سایت‌ها روشن است' : 'قلم سایت‌ها خاموش است' }}</small></span>
-          <input v-model="fontHere" class="toggle" type="checkbox" role="switch" :disabled="!fonts.enabled" />
-        </label>
-        <div class="row">
-          <span class="row-icon"><Icon name="palette" :size="17" /></span>
-          <span class="row-text"><b>قلم</b></span>
-          <select v-model="fonts.font" aria-label="قلم سایت‌ها" :disabled="!fonts.enabled">
-            <option v-for="f in FONT_NAMES" :key="f" :value="f">{{ FONTS[f].label }}</option>
-            <option v-for="f in customFonts" :key="f.id" :value="f.id">{{ f.name }}</option>
-          </select>
-        </div>
-      </section>
+        <section v-if="pattern" class="tiles" aria-label="در این سایت">
+          <button type="button" class="tile" :aria-pressed="fontHere" :disabled="!fonts.enabled" @click="fontHere = !fontHere">
+            <Icon name="type" :size="20" />
+            <span>قلم فارسی</span>
+          </button>
+          <button type="button" class="tile" :aria-pressed="translateHere" @click="translateHere = !translateHere">
+            <Icon name="cursor" :size="20" />
+            <span>ترجمه‌ی انتخاب</span>
+          </button>
+          <button type="button" class="tile" :aria-pressed="rtl.cleanCopy" @click="rtl.cleanCopy = !rtl.cleanCopy">
+            <Icon name="clipboard" :size="20" />
+            <span>کپی سالم</span>
+          </button>
+        </section>
 
-      <section class="tools">
-        <button type="button" class="tool" @click="toTab({ type: 'translate:page' })">
-          <Icon name="translate" :size="20" /><span>ترجمه‌ی صفحه</span>
-        </button>
-        <button type="button" class="tool" @click="shoot('region')">
-          <Icon name="region" :size="20" /><span>اسکرین‌شات ناحیه</span>
-        </button>
-        <button type="button" class="tool" @click="shoot('visible')">
-          <Icon name="visible" :size="20" /><span>بخش دیده‌شده</span>
-        </button>
-        <button type="button" class="tool" @click="shoot('page')">
-          <Icon name="page" :size="20" /><span>تمام صفحه</span>
-        </button>
-      </section>
-    </template>
-    <section v-else class="site">
-      <span class="site-icon"><Icon name="info" :size="18" /></span>
-      <div class="site-text">
-        <strong>صفحه‌ی داخلی مرورگر</strong>
-        <span>وب‌پاد روی این صفحه کار نمی‌کند.</span>
-      </div>
-    </section>
+        <section v-if="pattern" class="list">
+          <label class="item">
+            <Icon name="palette" :size="18" />
+            <span class="grow">قلم سایت‌ها</span>
+            <select v-model="fonts.font" aria-label="قلم سایت‌ها" :disabled="!fonts.enabled">
+              <option v-for="f in FONT_NAMES" :key="f" :value="f">{{ FONTS[f].label }}</option>
+              <option v-for="f in customFonts" :key="f.id" :value="f.id">{{ f.name }}</option>
+            </select>
+          </label>
+          <button type="button" class="item" @click="toTab({ type: 'translate:page' })">
+            <Icon name="translate" :size="18" />
+            <span class="grow">ترجمه‌ی کل صفحه</span>
+            <kbd>Alt+Shift+T</kbd>
+          </button>
+        </section>
+      </template>
 
-    <section class="card translate">
-      <button type="button" class="translate-head" :aria-expanded="translateOpen || !pattern" @click="translateOpen = !translateOpen">
-        <span class="row-icon"><Icon name="translate" :size="17" /></span>
-        <b>ترجمه‌ی سریع</b>
-        <Icon v-if="pattern" name="chevron" :size="16" class="chev" />
-      </button>
-      <div v-if="translateOpen || !pattern" class="translate-body">
-        <textarea v-model="input" rows="3" dir="auto" placeholder="متن را اینجا بنویسید یا بچسبانید" @keydown.ctrl.enter="translateNow" />
+      <!-- Translate -->
+      <section v-if="view === 'translate'" class="pane">
+        <h2>ترجمه‌ی سریع</h2>
+        <textarea v-model="input" rows="5" dir="auto" placeholder="متن را اینجا بنویسید یا بچسبانید" @keydown.ctrl.enter="translateNow" />
         <div class="line">
           <LangSelect v-model="tr.target" label="زبان مقصد" />
           <button class="btn primary" type="button" :disabled="busy || !input.trim()" @click="translateNow">
@@ -216,202 +226,254 @@ async function openOptions() {
             <Icon :name="copied ? 'check' : 'copy'" :size="16" />
           </button>
         </div>
-      </div>
-    </section>
+        <p v-else class="hint">Ctrl+Enter برای ترجمه</p>
+      </section>
 
-    <footer>
-      از مجموعه‌ی <a href="https://github.com/da3m0nz" target="_blank" rel="noopener">YoRHa Software</a>
-    </footer>
-  </main>
+      <!-- Capture -->
+      <section v-if="view === 'capture'" class="pane">
+        <h2>اسکرین‌شات</h2>
+        <template v-if="pattern">
+          <button type="button" class="shot" @click="shoot('region')">
+            <span class="shot-icon"><Icon name="region" :size="22" /></span>
+            <span class="grow"><b>یک ناحیه</b><small>با موس کادر بکشید</small></span>
+            <kbd>Alt+Shift+S</kbd>
+          </button>
+          <button type="button" class="shot" @click="shoot('visible')">
+            <span class="shot-icon"><Icon name="visible" :size="22" /></span>
+            <span class="grow"><b>بخش دیده‌شده</b><small>همان چیزی که روی صفحه می‌بینید</small></span>
+          </button>
+          <button type="button" class="shot" @click="shoot('page')">
+            <span class="shot-icon"><Icon name="page" :size="22" /></span>
+            <span class="grow"><b>تمام صفحه</b><small>از بالا تا پایین صفحه</small></span>
+          </button>
+        </template>
+        <p v-else class="hint">روی صفحه‌های داخلی مرورگر نمی‌شود اسکرین‌شات گرفت.</p>
+      </section>
+    </main>
+
+    <nav class="tabs" aria-label="بخش‌ها">
+      <button type="button" :aria-current="view === 'home' ? 'page' : undefined" @click="view = 'home'">
+        <Icon name="home" :size="20" /><span>خانه</span>
+      </button>
+      <button type="button" :aria-current="view === 'translate' ? 'page' : undefined" @click="view = 'translate'">
+        <Icon name="translate" :size="20" /><span>ترجمه</span>
+      </button>
+      <button type="button" :aria-current="view === 'capture' ? 'page' : undefined" @click="view = 'capture'">
+        <Icon name="camera" :size="20" /><span>اسکرین‌شات</span>
+      </button>
+      <button type="button" @click="openOptions">
+        <Icon name="settings" :size="20" /><span>تنظیمات</span>
+      </button>
+    </nav>
+  </div>
 </template>
 
 <style scoped>
-main {
-  width: 360px;
-  padding: 14px;
+.app {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-.top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 2px 2px 4px;
-}
-.top img {
-  border-radius: 9px;
-}
-.title {
-  flex: 1;
-}
-h1 {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.4;
-}
-.title p {
-  margin: 0;
-  font-size: 12px;
-  color: var(--text-2);
+  width: 360px;
+  height: 540px;
+  background: var(--bg);
 }
 
-.site {
+/* Brand bar */
+.bar {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px;
-  border-radius: var(--radius);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  gap: 8px;
+  height: 52px;
+  padding-inline: 14px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bar);
+  color: var(--on-bar);
 }
-.site.on {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+.bar img {
+  border-radius: 7px;
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.6);
 }
-.site-icon {
-  flex: none;
+.bar strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+.ver {
+  margin-inline-end: auto;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  font-size: 11px;
+  line-height: 20px;
+}
+.bar-btn {
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
+  border: 0;
   border-radius: 10px;
-  background: var(--surface-2);
-  color: var(--text-2);
-}
-.site.on .site-icon {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.site-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.site-text strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-  text-align: start;
-}
-.site-text span {
-  font-size: 12px;
-  color: var(--text-2);
-}
-.notice {
-  margin: 0;
-  padding: 0 4px;
-  font-size: 12px;
-  color: var(--accent-strong);
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 8px 12px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.55;
   cursor: pointer;
 }
-div.row {
-  cursor: default;
+.bar-btn[aria-pressed='true'] {
+  opacity: 1;
 }
-.row-icon {
-  flex: none;
+.bar-btn:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+main {
+  flex: 1;
+  overflow: auto;
+}
+
+/* Hero: one big switch for this site */
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 24px 16px 18px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+.power {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-}
-.row-text {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-.row-text b {
-  font-weight: 500;
-}
-.row-text small {
-  font-size: 11.5px;
-  color: var(--text-2);
-}
-.row select {
-  height: 34px;
-  width: 140px;
-}
-
-.tools {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
-.tool {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
+  width: 104px;
+  height: 104px;
+  margin-bottom: 12px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
   background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  text-align: start;
+  color: var(--text-3);
   cursor: pointer;
-  box-shadow: var(--shadow);
-  transition: border-color 0.15s, background 0.15s;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
-.tool svg {
-  flex: none;
+.power:hover:not(:disabled) {
+  border-color: var(--accent);
   color: var(--accent);
 }
-.tool:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+.hero.on .power {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 8px var(--accent-soft), 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.power:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.host {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.state {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.hero.on .state {
+  color: var(--accent-strong);
+}
+.notice {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--accent-strong);
 }
 
-.translate-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 50px;
-  padding: 8px 12px;
-  border: 0;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
+/* Quick toggles */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 12px;
 }
-.translate-head b {
-  flex: 1;
-  font-weight: 500;
-  text-align: start;
-}
-.chev {
-  color: var(--text-3);
-  transform: rotate(-90deg);
-  transition: transform 0.2s;
-}
-[aria-expanded='true'] .chev {
-  transform: rotate(90deg);
-}
-.translate-body {
+.tile {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 0 12px 12px;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.tile[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 500;
+}
+.tile:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Lists */
+.list {
+  margin: 0 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: start;
+  cursor: pointer;
+}
+.item + .item {
+  border-top: 1px solid var(--border);
+}
+.item > svg {
+  flex: none;
+  color: var(--text-2);
+}
+button.item:hover {
+  background: var(--hover);
+}
+.grow {
+  flex: 1;
+}
+.item select {
+  height: 32px;
+  width: 128px;
+  font-size: 13px;
+}
+
+/* Panes */
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 12px;
+}
+h2 {
+  margin: 0 2px;
+  font-size: 15px;
+  font-weight: 600;
 }
 .line {
   display: flex;
@@ -426,7 +488,7 @@ div.row {
   gap: 6px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: var(--surface-2);
+  background: var(--surface);
   border: 1px solid var(--border);
 }
 .result p {
@@ -436,7 +498,7 @@ div.row {
   line-height: 1.8;
   white-space: pre-wrap;
   unicode-bidi: plaintext;
-  max-height: 200px;
+  max-height: 220px;
   overflow: auto;
 }
 .result.error p {
@@ -447,13 +509,78 @@ div.row {
   width: 30px;
   height: 30px;
 }
-footer {
-  padding-top: 2px;
-  font-size: 11.5px;
-  text-align: center;
+.hint {
+  margin: 0 2px;
+  font-size: 12px;
   color: var(--text-3);
 }
-footer a {
+.shot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.shot:hover {
+  border-color: var(--accent);
+}
+.shot-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.shot .grow {
+  display: flex;
+  flex-direction: column;
+}
+.shot b {
+  font-weight: 600;
+  font-size: 14px;
+}
+.shot small {
+  font-size: 12px;
   color: var(--text-2);
+}
+
+/* Bottom tab bar */
+.tabs {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 60px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.tabs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.tabs button:hover {
+  color: var(--text);
+}
+.tabs button[aria-current='page'] {
+  color: var(--accent);
+  font-weight: 600;
 }
 </style>

@@ -143,36 +143,34 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
 
 <template>
   <div class="layout">
-    <nav aria-label="بخش‌های تنظیمات">
-      <div class="brand">
-        <img src="/icons/48.png" width="40" height="40" alt="" />
-        <div>
-          <strong>وب‌پاد</strong>
-          <span class="badge">{{ versionFa }}</span>
-          <small>جعبه‌ابزار فارسی مرورگر</small>
-        </div>
+    <header class="appbar">
+      <div class="appbar-in">
+        <img src="/icons/48.png" width="32" height="32" alt="" />
+        <strong>وب‌پاد</strong>
+        <span class="crumb">تنظیمات</span>
+        <span class="badge neutral">{{ versionFa }}</span>
+        <a class="icon-btn gh" href="https://github.com/da3m0nz/WebPod" target="_blank" rel="noopener" title="کد منبع در گیت‌هاب" aria-label="کد منبع در گیت‌هاب">
+          <Icon name="external" :size="18" />
+        </a>
       </div>
-      <button
-        v-for="s in SECTIONS"
-        :key="s.id"
-        type="button"
-        class="nav-item"
-        :aria-current="current === s.id ? 'page' : undefined"
-        @click="go(s.id)"
-      >
-        <Icon :name="s.icon" />
-        <span>{{ s.label }}</span>
-      </button>
-      <p class="made">از مجموعه‌ی <a href="https://github.com/da3m0nz" target="_blank" rel="noopener">YoRHa Software</a></p>
-    </nav>
+      <nav class="tabs" aria-label="بخش‌های تنظیمات">
+        <button
+          v-for="s in SECTIONS"
+          :key="s.id"
+          type="button"
+          :aria-current="current === s.id ? 'page' : undefined"
+          @click="go(s.id)"
+        >
+          <Icon :name="s.icon" :size="18" />
+          <span>{{ s.label }}</span>
+        </button>
+      </nav>
+    </header>
 
     <main>
       <header class="page-head">
-        <span class="page-icon"><Icon :name="section.icon" :size="22" /></span>
-        <div>
-          <h1>{{ section.label }}</h1>
-          <p>{{ section.lead }}</p>
-        </div>
+        <h1>{{ section.label }}</h1>
+        <p>{{ section.lead }}</p>
       </header>
 
       <!-- RTL -->
@@ -340,108 +338,94 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
 
 <style scoped>
 .layout {
-  display: grid;
-  grid-template-columns: 272px 1fr;
   min-height: 100vh;
 }
-nav {
+.appbar {
   position: sticky;
   top: 0;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 24px 16px;
-  border-inline-end: 1px solid var(--border);
+  z-index: 5;
   background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
-.brand {
+.appbar-in,
+.tabs {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+.appbar-in {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 8px 24px;
+  gap: 10px;
+  height: 60px;
 }
-.brand img {
-  border-radius: 10px;
+.appbar img {
+  border-radius: 8px;
 }
-.brand div {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  column-gap: 8px;
-}
-.brand strong {
-  font-size: 18px;
+.appbar strong {
+  font-size: 17px;
   font-weight: 700;
 }
-.brand .badge {
-  justify-self: start;
+.crumb {
+  color: var(--text-3);
 }
-.brand small {
-  grid-column: 1 / -1;
-  font-size: 12px;
-  color: var(--text-2);
+.crumb::before {
+  content: '/';
+  margin-inline-end: 10px;
 }
-.nav-item {
+.appbar .badge {
+  margin-inline-end: auto;
+}
+.gh {
+  text-decoration: none;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs button {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 42px;
-  padding: 0 12px;
+  gap: 8px;
+  height: 46px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 12px;
+  border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--text-2);
   font: inherit;
-  text-align: start;
+  font-size: 14px;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: color 0.15s, border-color 0.15s;
 }
-.nav-item:hover {
-  background: var(--hover);
+.tabs button:hover {
   color: var(--text);
 }
-.nav-item[aria-current='page'] {
-  background: var(--accent-soft);
-  color: var(--accent-strong);
+.tabs button[aria-current='page'] {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
   font-weight: 600;
-}
-.made {
-  margin: auto 0 0;
-  padding: 0 12px;
-  font-size: 12px;
-  color: var(--text-3);
 }
 
 main {
-  width: 100%;
-  max-width: 800px;
-  padding: 40px 40px 80px;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 32px 24px 80px;
 }
 .page-head {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-.page-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: var(--accent-soft);
-  color: var(--accent-strong);
+  margin-bottom: 20px;
 }
 h1 {
   margin: 0;
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.5;
 }
 .page-head p {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   color: var(--text-2);
 }
 .stack {
@@ -530,22 +514,14 @@ h1 {
   text-decoration: none;
 }
 
-@media (max-width: 760px) {
-  .layout {
-    grid-template-columns: 1fr;
-  }
-  nav {
-    position: static;
-    height: auto;
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-  .brand,
-  .made {
-    display: none;
-  }
+@media (max-width: 640px) {
+  .appbar-in,
+  .tabs,
   main {
-    padding: 24px 16px 64px;
+    padding-inline: 12px;
+  }
+  .crumb {
+    display: none;
   }
 }
 </style>

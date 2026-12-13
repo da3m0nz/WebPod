@@ -8,20 +8,20 @@
 /* ── Tokens ──────────────────────────────────────────────────────────────── */
 
 :root {
-  --bg: #f3f4f1;
+  --bg: #f4f6f8;
   --surface: #ffffff;
-  --surface-2: #f7f8f5;
-  --hover: #eef0eb;
-  --border: #e3e5df;
-  --border-strong: #d3d6ce;
-  --text: #1b1d1a;
-  --text-2: #5f635c;
-  --text-3: #979b93;
+  --surface-2: #f8f9fb;
+  --hover: #f0f2f5;
+  --border: #e4e7eb;
+  --border-strong: #d2d6dc;
+  --text: #1f2328;
+  --text-2: #59616b;
+  --text-3: #9aa1ab;
   --danger: #c2412d;
   --danger-soft: #fbe9e5;
   --shadow: 0 1px 2px rgb(20 28 20 / 0.05), 0 2px 8px rgb(20 28 20 / 0.04);
   --shadow-lift: 0 8px 28px rgb(20 28 20 / 0.12);
-  --radius: 16px;
+  --radius: 14px;
   --radius-sm: 10px;
   --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
   color-scheme: light;
@@ -31,6 +31,8 @@
   --accent-strong: #14613f;
   --accent-soft: #e3f3ea;
   --on-accent: #ffffff;
+  --bar: var(--accent);
+  --on-bar: #ffffff;
 }
 
 [data-accent='blue'] { --accent: #2f6fe0; --accent-strong: #1d4fae; --accent-soft: #e5edfc; }
@@ -41,15 +43,15 @@
 /* Dark: by choice, or by system preference when the theme is "system". */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #111311;
-    --surface: #1a1d1a;
-    --surface-2: #212521;
-    --hover: #282c28;
-    --border: #2b2f2b;
-    --border-strong: #3a3f3a;
-    --text: #eef0ec;
-    --text-2: #a5aaa2;
-    --text-3: #6f746c;
+    --bg: #121417;
+    --surface: #1c1f23;
+    --surface-2: #23272c;
+    --hover: #2a2e34;
+    --border: #2f3339;
+    --border-strong: #3d424a;
+    --text: #eceff2;
+    --text-2: #a7aeb7;
+    --text-3: #6c737c;
     --danger: #f0907c;
     --danger-soft: rgb(240 144 124 / 0.12);
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
@@ -59,6 +61,8 @@
     --accent-strong: #7fd8ae;
     --accent-soft: rgb(72 192 139 / 0.14);
     --on-accent: #0c1a12;
+  --bar: var(--surface);
+  --on-bar: var(--text);
   }
   :root:not([data-theme='light'])[data-accent='blue'] { --accent: #6c9dff; --accent-strong: #a8c4ff; --accent-soft: rgb(108 157 255 / 0.14); }
   :root:not([data-theme='light'])[data-accent='violet'] { --accent: #a98bf5; --accent-strong: #cbb8fa; --accent-soft: rgb(169 139 245 / 0.14); }
@@ -66,15 +70,15 @@
   :root:not([data-theme='light'])[data-accent='rose'] { --accent: #f08aa6; --accent-strong: #f7b6c8; --accent-soft: rgb(240 138 166 / 0.14); }
 }
 :root[data-theme='dark'] {
-  --bg: #111311;
-  --surface: #1a1d1a;
-  --surface-2: #212521;
-  --hover: #282c28;
-  --border: #2b2f2b;
-  --border-strong: #3a3f3a;
-  --text: #eef0ec;
-  --text-2: #a5aaa2;
-  --text-3: #6f746c;
+  --bg: #121417;
+  --surface: #1c1f23;
+  --surface-2: #23272c;
+  --hover: #2a2e34;
+  --border: #2f3339;
+  --border-strong: #3d424a;
+  --text: #eceff2;
+  --text-2: #a7aeb7;
+  --text-3: #6c737c;
   --danger: #f0907c;
   --danger-soft: rgb(240 144 124 / 0.12);
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
@@ -84,6 +88,8 @@
   --accent-strong: #7fd8ae;
   --accent-soft: rgb(72 192 139 / 0.14);
   --on-accent: #0c1a12;
+  --bar: var(--surface);
+  --on-bar: var(--text);
 }
 :root[data-theme='dark'][data-accent='blue'] { --accent: #6c9dff; --accent-strong: #a8c4ff; --accent-soft: rgb(108 157 255 / 0.14); }
 :root[data-theme='dark'][data-accent='violet'] { --accent: #a98bf5; --accent-strong: #cbb8fa; --accent-soft: rgb(169 139 245 / 0.14); }
