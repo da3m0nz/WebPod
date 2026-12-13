@@ -32,7 +32,7 @@
   --danger-soft: rgb(194 65 45 / 0.1);
   --shadow: 0 1px 0 var(--edge) inset, 0 8px 24px -16px rgb(15 23 42 / 0.25);
   --shadow-lift: 0 16px 36px -14px rgb(15 23 42 / 0.28);
-  --glow: 0.16;
+  --glow: 0.32;
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235a6472' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: light;
   --radius: 16px;
@@ -41,24 +41,27 @@
   --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent);
 
   /*
-   * One flat accent (#70ACFF by default; see [data-accent]), used only for what
-   * is on or chosen: switches, the main button, the current tab, selections.
-   * Icons and surfaces stay neutral.
+   * One accent (#70ACFF by default; see [data-accent]), used only for what is
+   * on or chosen: switches, the main button, the current tab, selections.
+   * Icons and surfaces stay neutral. Gradients are kept at about a quarter of
+   * their old strength: fills lean 25% toward a second hue (--hue-2), and the
+   * background glow and card edges are faint.
    */
   --accent: #70acff; --accent-strong: #2563c9; --on-accent: #0a2540;
-  --accent-2: var(--accent);
+  --hue-2: #9b8cff;
+  --accent-2: color-mix(in srgb, var(--accent) 65%, var(--hue-2));
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
-  --grad: var(--accent);
+  --grad: linear-gradient(135deg, var(--accent), var(--accent-2));
   --mesh-a: color-mix(in srgb, var(--accent) calc(var(--glow) * 100%), transparent);
-  --mesh-b: color-mix(in srgb, var(--text-3) calc(var(--glow) * 60%), transparent);
-  --mesh-c: transparent;
+  --mesh-b: color-mix(in srgb, var(--hue-2) calc(var(--glow) * 100%), transparent);
+  --mesh-c: rgb(244 114 182 / 0.12);
   --bar: var(--surface);
   --on-bar: var(--text);
 }
-[data-accent='blue'] { --accent: #70acff; --accent-strong: #2563c9; --on-accent: #0a2540; }
-[data-accent='green'] { --accent: #5cc995; --accent-strong: #16784b; --on-accent: #052e1c; }
-[data-accent='violet'] { --accent: #a891fb; --accent-strong: #6243d1; --on-accent: #1e1048; }
-[data-accent='rose'] { --accent: #f590b5; --accent-strong: #b8326a; --on-accent: #3d0a1e; }
+[data-accent='blue'] { --hue-2: #9b8cff; --accent: #70acff; --accent-strong: #2563c9; --on-accent: #0a2540; }
+[data-accent='green'] { --hue-2: #38bdf8; --accent: #5cc995; --accent-strong: #16784b; --on-accent: #052e1c; }
+[data-accent='violet'] { --hue-2: #f472b6; --accent: #a891fb; --accent-strong: #6243d1; --on-accent: #1e1048; }
+[data-accent='rose'] { --hue-2: #fb923c; --accent: #f590b5; --accent-strong: #b8326a; --on-accent: #3d0a1e; }
 
 /* Dark: by choice, or by system preference when the theme is "system". */
 @media (prefers-color-scheme: dark) {
@@ -81,7 +84,8 @@
     --danger-soft: rgb(240 144 124 / 0.12);
     --shadow: 0 1px 0 var(--edge) inset, 0 12px 30px -16px rgb(0 0 0 / 0.7);
     --shadow-lift: 0 18px 40px -12px rgb(0 0 0 / 0.7);
-    --glow: 0.12;
+    --glow: 0.16;
+    --mesh-c: rgb(190 24 93 / 0.08);
     --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a7b0bc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     color-scheme: dark;
     --accent-strong: #a9cdff;
@@ -110,7 +114,8 @@
   --danger-soft: rgb(240 144 124 / 0.12);
   --shadow: 0 1px 0 var(--edge) inset, 0 12px 30px -16px rgb(0 0 0 / 0.7);
   --shadow-lift: 0 18px 40px -12px rgb(0 0 0 / 0.7);
-  --glow: 0.12;
+  --glow: 0.16;
+  --mesh-c: rgb(190 24 93 / 0.08);
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a7b0bc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: dark;
   --accent-strong: #a9cdff;
@@ -143,7 +148,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* A faint glow of the accent behind the page. */
+/* A faint aurora of the accent colours behind the page. */
 body::before {
   content: '';
   position: fixed;
@@ -344,7 +349,7 @@ input[type='range']::-moz-range-thumb {
 
 /*
  * Glass with a lit edge: the border is a gradient, brightest where light
- * would catch the top corner.
+ * would catch the top corner and faintly tinted by the accent at the other.
  */
 .card,
 .glass {
@@ -357,7 +362,7 @@ input[type='range']::-moz-range-thumb {
         var(--edge-light),
         var(--border) 35%,
         var(--border) 65%,
-        var(--border-strong)
+        color-mix(in srgb, var(--accent) 10%, var(--border-strong))
       )
       border-box;
   box-shadow: var(--shadow);
