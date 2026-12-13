@@ -7,7 +7,6 @@ import { ACCENTS, captureStore, fontStore, rtlStore, translateStore, uiStore, ty
 import Field from '../components/Field.vue';
 import FontPicker from '../components/FontPicker.vue';
 import HostList from '../components/HostList.vue';
-import { halftone } from '../art';
 import Icon, { type IconName } from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
 import LivePreview from '../components/LivePreview.vue';
@@ -52,8 +51,6 @@ addEventListener('hashchange', () => {
   if (isSection(id)) current.value = id;
 });
 
-/** Header art: a halftone fading from the far corner. */
-const HALFTONE = halftone('head', 280, 140, 6, (x, y) => 0.7 - Math.hypot(x, y) * 1.25);
 
 /** Built-in sites, grouped for the chips. */
 const SITE_GROUPS = (Object.keys(GROUPS) as SiteGroup[]).map((g) => ({
@@ -172,8 +169,7 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
     </header>
 
     <main>
-      <header class="page-head glass" :style="{ '--art': HALFTONE }">
-        <span class="halftone" aria-hidden="true" />
+      <header class="page-head glass">
         <span class="icon"><Icon :name="section.icon" :size="22" /></span>
         <div>
           <h1>{{ section.label }}</h1>
@@ -435,16 +431,6 @@ main {
   margin-bottom: 20px;
   padding: 24px;
   overflow: hidden;
-}
-/* Halftone in the accent gradient, from the far corner (the end side in RTL). */
-.halftone {
-  position: absolute;
-  inset: 0 auto 0 0;
-  z-index: -1;
-  width: 280px;
-  background: var(--grad);
-  mask: var(--art) left top / 280px 140px no-repeat;
-  opacity: 0.35;
 }
 .icon {
   flex: none;

@@ -8,8 +8,8 @@
 /* ── Tokens ──────────────────────────────────────────────────────────────── */
 /*
  * Glass over an aurora: translucent surfaces (blurred where they sit on the
- * page background), a soft mesh of the accent colours behind everything and a
- * halftone dot texture. Text keeps 4.5:1 contrast on every surface; with
+ * page background) with a lit edge, and a soft mesh of the accent colours
+ * behind everything. Text keeps 4.5:1 contrast on every surface; with
  * "reduce transparency" the surfaces turn solid.
  */
 
@@ -22,6 +22,7 @@
   --border: rgb(15 40 40 / 0.09);
   --border-strong: rgb(15 40 40 / 0.16);
   --edge: rgb(255 255 255 / 0.75);
+  --edge-light: rgb(255 255 255 / 0.95);
   --text: #11201d;
   --text-2: #4b5d5a;
   --text-3: #8a9a97;
@@ -29,7 +30,6 @@
   --danger-soft: rgb(194 65 45 / 0.1);
   --shadow: 0 1px 0 var(--edge) inset, 0 10px 30px -14px rgb(16 48 44 / 0.28);
   --shadow-lift: 0 18px 40px -12px rgb(16 48 44 / 0.35);
-  --dot: rgb(15 60 55 / 0.16);
   --mesh-c: rgb(167 139 250 / 0.45);
   --glow: 0.62;
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234b5d5a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -65,6 +65,7 @@
     --border: rgb(255 255 255 / 0.08);
     --border-strong: rgb(255 255 255 / 0.15);
     --edge: rgb(255 255 255 / 0.07);
+  --edge-light: rgb(255 255 255 / 0.22);
     --text: #e8f1ef;
     --text-2: #9fb0ad;
     --text-3: #64746f;
@@ -72,8 +73,7 @@
     --danger-soft: rgb(240 144 124 / 0.12);
     --shadow: 0 1px 0 var(--edge) inset, 0 12px 34px -14px rgb(0 0 0 / 0.7);
     --shadow-lift: 0 18px 44px -10px rgb(0 0 0 / 0.75);
-    --dot: rgb(160 255 220 / 0.07);
-    --mesh-c: rgb(124 58 237 / 0.22);
+      --mesh-c: rgb(124 58 237 / 0.22);
     --glow: 0.3;
     --on-accent: #04130d;
     --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239fb0ad' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -94,6 +94,7 @@
   --border: rgb(255 255 255 / 0.08);
   --border-strong: rgb(255 255 255 / 0.15);
   --edge: rgb(255 255 255 / 0.07);
+  --edge-light: rgb(255 255 255 / 0.22);
   --text: #e8f1ef;
   --text-2: #9fb0ad;
   --text-3: #64746f;
@@ -101,7 +102,6 @@
   --danger-soft: rgb(240 144 124 / 0.12);
   --shadow: 0 1px 0 var(--edge) inset, 0 12px 34px -14px rgb(0 0 0 / 0.7);
   --shadow-lift: 0 18px 44px -10px rgb(0 0 0 / 0.75);
-  --dot: rgb(160 255 220 / 0.07);
   --mesh-c: rgb(124 58 237 / 0.22);
   --glow: 0.3;
   --on-accent: #04130d;
@@ -138,26 +138,17 @@ body {
 }
 
 /* The aurora: a blurred mesh of the accent colours, fixed behind the page. */
-body::before,
-body::after {
+body::before {
   content: '';
   position: fixed;
   z-index: -1;
   pointer-events: none;
-}
-body::before {
   inset: -15%;
   background:
     radial-gradient(42% 38% at 86% 8%, var(--mesh-a), transparent 72%),
     radial-gradient(38% 34% at 8% 34%, var(--mesh-b), transparent 72%),
     radial-gradient(44% 40% at 62% 100%, var(--mesh-c), transparent 72%);
   filter: blur(30px);
-}
-/* A fine dot screen over it, strongest at the top. */
-body::after {
-  inset: 0;
-  background: radial-gradient(circle, var(--dot) 1px, transparent 1.5px) 0 0 / 8px 8px;
-  mask-image: linear-gradient(to bottom, #000, transparent 70%);
 }
 
 a {
@@ -346,11 +337,24 @@ input[type='range']::-moz-range-thumb {
 
 /* ── Surfaces ────────────────────────────────────────────────────────────── */
 
+/*
+ * Glass with a lit edge: the border is a gradient, brightest where light
+ * would catch the top corner and tinted by the accent at the opposite one.
+ */
 .card,
 .glass {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius);
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(
+        150deg,
+        var(--edge-light),
+        var(--border) 35%,
+        var(--border) 65%,
+        color-mix(in srgb, var(--accent) 40%, transparent)
+      )
+      border-box;
   box-shadow: var(--shadow);
   backdrop-filter: var(--blur);
 }
