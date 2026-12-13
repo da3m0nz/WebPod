@@ -41,6 +41,12 @@ const translateHere = computed({
 });
 const rtlActive = computed(() => !!rtl.value?.enabled && rtlHere.value);
 
+/** The big switch. With right-to-left off everywhere, turning it on also turns that back on. */
+function setHere(on: boolean) {
+  if (on && rtl.value && !rtl.value.enabled) rtl.value.enabled = true;
+  rtlHere.value = on;
+}
+
 const tab = ref<chrome.tabs.Tab | null>(null);
 const url = computed(() => tab.value?.url ?? '');
 const pattern = computed(() => patternFromUrl(url.value));
@@ -246,7 +252,6 @@ async function openOptions() {
       <strong>وب‌پاد</strong>
       <span class="ver">{{ version }}</span>
       <ThemeToggle />
-      <PowerToggle v-model="rtl.enabled" label="راست‌چین در همه‌ی سایت‌ها" />
     </header>
 
     <main>
@@ -257,15 +262,15 @@ async function openOptions() {
             class="big"
             large
             :model-value="rtlActive"
-            :disabled="!pattern || !rtl.enabled"
+            :disabled="!pattern"
             label="راست‌چین در این سایت"
-            @update:model-value="rtlHere = $event"
+            @update:model-value="setHere"
           />
           <template v-if="pattern">
             <strong class="host" dir="ltr">{{ host }}</strong>
             <span class="state">
               {{
-                !rtl.enabled ? 'راست‌چین در همه‌ی سایت‌ها خاموش است'
+                !rtl.enabled ? 'راست‌چین در همه‌ی سایت‌ها خاموش است؛ با این کلید دوباره روشن می‌شود'
                 : rtlActive ? 'راست‌چین در این سایت روشن است'
                 : pageAuto ? 'این صفحه خودش راست‌چین است'
                 : 'راست‌چین در این سایت خاموش است'
