@@ -176,3 +176,66 @@ export async function dictionary(word: string, source: string, target: string): 
     return [];
   }
 }
+
+// ── Text in an image (screenshot editor) ────────────────────────────────────
+
+export interface ImageText {
+  original: string;
+  translation: string;
+  source: string;
+  target: string;
+}
+
+const imagePrompt = (target: string) =>
+  [
+    'Read all the text in this image, in reading order, keeping line breaks between separate lines or blocks.',
+    `Then translate it into language "${target}". Write natural, fluent text; keep numbers, names, code and URLs as they are.`,
+    'Reply with JSON only: {"source": "<ISO code of the original language>", "original": "<the text as read>", "translation": "<the translation>"}.',
+    'If there is no text, reply {"source": "", "original": "", "translation": ""}.',
+  ].join('\n');
+
+function parseImage(raw: string, target: string): ImageText {
+  try {
+    const p = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) as Partial<ImageText>;
+    return { original: String(p.original ?? ''), translation: String(p.translation ?? ''), source: String(p.source ?? ''), target };
+  } catch {
+    throw new Error('پاسخ مدل هوش مصنوعی قابل خواندن نبود.');
+  }
+}
+
+/** Read and translate the text in an image with the user's Gemini or OpenAI-compatible key. */
+export async function translateImage(dataUrl: string, target?: string): Promise<ImageText> {
+  const s = await translateStore.load();
+  const to = target ?? s.target;
+  const [, mime = 'image/png', b64 = ''] = dataUrl.match(/^data:([^;]+);base64,(.*)$/) ?? [];
+  if (!b64) throw new Error('تصویر خوانده نشد.');
+  const useGemini = s.provider === 'gemini' ? !!s.geminiKey : s.provider === 'openai' ? !s.openaiKey && !!s.geminiKey : !!s.geminiKey;
+  if (useGemini) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(s.geminiModel)}:generateContent`;
+    const data = await http<{ candidates?: { content?: { parts?: { text?: string }[] } }[] }>(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.geminiKey },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mime, data: b64 } }, { text: imagePrompt(to) }] }],
+        generationConfig: { temperature: 0.2, responseMimeType: 'application/json' },
+      }),
+    });
+    return parseImage(data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '', to);
+  }
+  if (s.openaiKey) {
+    const data = await http<{ choices?: { message?: { content?: string } }[] }>(`${s.openaiUrl.replace(/\/+$/, '')}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.openaiKey}` },
+      body: JSON.stringify({
+        model: s.openaiModel,
+        temperature: 0.2,
+        messages: [
+          { role: 'system', content: 'You read text in images and translate it. You reply with JSON only.' },
+          { role: 'user', content: [{ type: 'text', text: imagePrompt(to) }, { type: 'image_url', image_url: { url: dataUrl } }] },
+        ],
+      }),
+    });
+    return parseImage(data.choices?.[0]?.message?.content ?? '', to);
+  }
+  throw new Error('برای ترجمه‌ی متن تصویر، کلید Gemini یا OpenAI را در تنظیمات ترجمه وارد کنید.');
+}

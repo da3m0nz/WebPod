@@ -65,15 +65,42 @@ export interface FontSettings {
   inputs: boolean;
   /** Hostnames where the font is not applied. */
   excluded: string[];
+  /** Glyph size of the font in percent (CSS size-adjust); layout stays the site's. */
+  size: number;
+  /** Per-hostname font and size that replace the ones above on that site. */
+  sites: Record<string, SiteFont>;
 }
 
-export const fontStore = defineStore<FontSettings>('fonts', (r) => ({
-  enabled: bool(r.enabled, true),
-  font: fontChoice(r.font),
-  persianOnly: bool(r.persianOnly, false),
-  inputs: bool(r.inputs, true),
-  excluded: strings(r.excluded),
-}));
+export interface SiteFont {
+  font: FontChoice;
+  size: number;
+}
+
+const fontSize = (v: unknown) => num(v, 80, 150, 100);
+
+export const fontStore = defineStore<FontSettings>('fonts', (r) => {
+  const sites: Record<string, SiteFont> = {};
+  if (r.sites && typeof r.sites === 'object') {
+    for (const [host, v] of Object.entries(r.sites).slice(0, 300)) {
+      if (v && typeof v === 'object' && host.length < 200) {
+        const o = v as Record<string, unknown>;
+        sites[host] = { font: fontChoice(o.font), size: fontSize(o.size) };
+      }
+    }
+  }
+  return {
+    enabled: bool(r.enabled, true),
+    font: fontChoice(r.font),
+    persianOnly: bool(r.persianOnly, false),
+    inputs: bool(r.inputs, true),
+    excluded: strings(r.excluded),
+    size: fontSize(r.size),
+    sites,
+  };
+});
+
+/** The font and size that apply on one site. */
+export const fontFor = (s: FontSettings, host: string): SiteFont => s.sites[host] ?? { font: s.font, size: s.size };
 
 // ── Translation ─────────────────────────────────────────────────────────────
 
@@ -94,6 +121,10 @@ export interface TranslateSettings {
   shiftTrigger: boolean;
   /** Hostnames where selection translation is off. */
   excluded: string[];
+  /** Double-click a word to see its meaning. */
+  dblclick: boolean;
+  /** Language that text written in a text field is translated into. */
+  fieldTarget: string;
   geminiKey: string;
   geminiModel: string;
   openaiKey: string;
@@ -110,6 +141,8 @@ export const translateStore = defineStore<TranslateSettings>('translate', (r) =>
   selectionIcon: bool(r.selectionIcon, true),
   shiftTrigger: bool(r.shiftTrigger, true),
   excluded: strings(r.excluded),
+  dblclick: bool(r.dblclick, true),
+  fieldTarget: text(r.fieldTarget, 'en', 12) || 'en',
   geminiKey: text(r.geminiKey, '', 200).trim(),
   geminiModel: text(r.geminiModel, 'gemini-2.5-flash', 80).trim() || 'gemini-2.5-flash',
   openaiKey: text(r.openaiKey, '', 300).trim(),
@@ -207,4 +240,22 @@ export const usageStore = defineStore<UsageSettings>('usage', (r) => {
     deepseekKey: text(r.deepseekKey, '', 200).trim(),
     openrouterKey: text(r.openrouterKey, '', 300).trim(),
   };
+});
+
+// ── Parts of pages the user picked for right-to-left ────────────────────────
+
+export interface PickSettings {
+  /** Hostname → CSS selectors of the parts set right to left. */
+  sites: Record<string, string[]>;
+}
+
+export const pickStore = defineStore<PickSettings>('pick', (r) => {
+  const sites: Record<string, string[]> = {};
+  if (r.sites && typeof r.sites === 'object') {
+    for (const [host, v] of Object.entries(r.sites).slice(0, 300)) {
+      const list = strings(v, 50).filter((x) => x.length < 280);
+      if (list.length && host.length < 200) sites[host] = list;
+    }
+  }
+  return { sites };
 });

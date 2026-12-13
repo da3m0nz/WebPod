@@ -70,13 +70,13 @@ export const PERSIAN_RANGE = 'U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F
  * @font-face rules for one bundled font under a private family name. Browsers fetch a
  * face only when text actually uses it, so declaring every weight is free.
  */
-export function fontFaceCss(name: FontChoice, family: string, url: (path: string) => string, range?: string): string {
+export function fontFaceCss(name: FontChoice, family: string, url: (path: string) => string, range?: string, size = 100): string {
   if (!(name in FONTS)) return ''; // uploaded fonts are added with CustomFace
   return FONTS[name as FontName].files
     .map(
       (f) =>
         `@font-face{font-family:"${family}";src:url("${url(`fonts/${f.file}`)}") format("woff2");` +
-        `font-weight:${f.weight};font-display:swap;${range ? `unicode-range:${range};` : ''}}`,
+        `font-weight:${f.weight};font-display:swap;${range ? `unicode-range:${range};` : ''}${size !== 100 ? `size-adjust:${size}%;` : ''}}`,
     )
     .join('\n');
 }

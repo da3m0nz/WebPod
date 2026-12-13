@@ -16,5 +16,11 @@
   },
   "cmdFixText": {
     "message": "مرتب کردن نوشته‌ی فارسی در کادر متن"
+  },
+  "cmdTranslateField": {
+    "message": "ترجمه‌ی نوشته‌ی کادر متن"
+  },
+  "cmdPickRtl": {
+    "message": "راست‌چین کردن یک بخش از صفحه"
   }
 }

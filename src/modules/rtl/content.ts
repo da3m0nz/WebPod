@@ -1,7 +1,7 @@
 import { notify } from '@/shared/browser';
 import { CustomFace, isCustomFont } from '@/shared/custom-fonts';
 import type { Request } from '@/shared/messages';
-import { rtlStore, type RtlSettings } from '@/shared/settings';
+import { fontStore, rtlStore, type FontSettings, type RtlSettings } from '@/shared/settings';
 import { setCleanCopy } from './copy';
 import { RtlEngine } from './engine';
 import { CHAT_FAMILY } from './styles';
@@ -21,7 +21,12 @@ if (!guard.__webpodRtl) {
     s.enabled && (site ? s.sites[site] !== false : urlMatchesPatterns(location.href, s.customSites));
 
   const custom = new CustomFace(CHAT_FAMILY);
-  const apply = (s: RtlSettings) => {
+  // A font chosen for this site in the font settings also applies to right-to-left text.
+  let siteFont: FontSettings['sites'][string] | undefined;
+  let last: RtlSettings | null = null;
+  const apply = (raw: RtlSettings) => {
+    last = raw;
+    const s = siteFont ? { ...raw, font: siteFont.font } : raw;
     const on = isOn(s);
     engine.apply(s, on);
     void custom.use(on && s.fontEnabled && isCustomFont(s.font) ? s.font : null);
@@ -29,6 +34,17 @@ if (!guard.__webpodRtl) {
     notify({ type: 'rtl:state', active: on } satisfies Request<'rtl:state'>);
   };
 
-  void rtlStore.load().then(apply);
+  const host = location.hostname;
+  const onFonts = (f: FontSettings) => {
+    const next = f.sites[host];
+    if (next?.font === siteFont?.font) return;
+    siteFont = next;
+    if (last) apply(last);
+  };
+  void fontStore.load().then((f) => {
+    siteFont = f.sites[host];
+    return rtlStore.load();
+  }).then(apply);
+  fontStore.watch(onFonts);
   rtlStore.watch(apply);
 }

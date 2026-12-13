@@ -81,8 +81,8 @@ export class CustomFace {
     private readonly fonts: FontFaceSet = document.fonts,
   ) {}
 
-  async use(id: CustomFontId | null, unicodeRange?: string): Promise<void> {
-    const key = id ? `${id}|${unicodeRange ?? ''}` : null;
+  async use(id: CustomFontId | null, unicodeRange?: string, size = 100): Promise<void> {
+    const key = id ? `${id}|${unicodeRange ?? ''}|${size}` : null;
     if (key === this.current) return;
     this.current = key;
     if (this.face) this.fonts.delete(this.face);
@@ -90,7 +90,12 @@ export class CustomFace {
     if (!id) return;
     const data = await customFontData(id);
     if (!data || this.current !== key) return;
-    const face = new FontFace(this.family, data, { weight: '100 900', display: 'swap', ...(unicodeRange ? { unicodeRange } : {}) });
+    const face = new FontFace(this.family, data, {
+      weight: '100 900',
+      display: 'swap',
+      ...(unicodeRange ? { unicodeRange } : {}),
+      ...(size !== 100 ? { sizeAdjust: `${size}%` } : {}),
+    } as FontFaceDescriptors);
     this.fonts.add(face);
     this.face = face;
   }

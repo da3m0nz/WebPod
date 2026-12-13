@@ -1,7 +1,7 @@
 import { ext } from '@/shared/browser';
 import { CustomFace, isCustomFont } from '@/shared/custom-fonts';
 import { fontFaceCss, PERSIAN_RANGE } from '@/shared/fonts';
-import { fontStore, type FontSettings } from '@/shared/settings';
+import { fontFor, fontStore, type FontSettings } from '@/shared/settings';
 
 /**
  * Persian font on every site — pure CSS, no DOM walking.
@@ -24,8 +24,9 @@ const ICONS = [
 /** Code, math and preformatted text keep their own fonts (descendants too). */
 const KEEP_TREE = 'pre, code, kbd, samp, tt, var, svg, math, .katex, .MathJax, mjx-container, .monaco-editor, .CodeMirror, .cm-editor, .ace_editor';
 
-function buildCss(s: FontSettings): string {
-  const faces = fontFaceCss(s.font, FAMILY, (p) => ext.runtime.getURL(p), s.persianOnly ? PERSIAN_RANGE : undefined);
+function buildCss(s: FontSettings, host: string): string {
+  const { font, size } = fontFor(s, host);
+  const faces = fontFaceCss(font, FAMILY, (p) => ext.runtime.getURL(p), s.persianOnly ? PERSIAN_RANGE : undefined, size);
   // With persianOnly, Latin characters fall through to the next family. The
   // site's own font can't be named here, so use the platform UI font.
   const stack = s.persianOnly ? `"${FAMILY}", system-ui, sans-serif` : `"${FAMILY}", sans-serif`;
@@ -66,9 +67,10 @@ if (!guard.__webpodFonts && location.protocol !== 'chrome-extension:') {
   const custom = new CustomFace(FAMILY);
   const apply = (s: FontSettings) => {
     const on = s.enabled && !s.excluded.includes(host);
-    if (on) attach(buildCss(s));
+    if (on) attach(buildCss(s, host));
     else detach();
-    void custom.use(on && isCustomFont(s.font) ? s.font : null, s.persianOnly ? PERSIAN_RANGE : undefined);
+    const { font, size } = fontFor(s, host);
+    void custom.use(on && isCustomFont(font) ? font : null, s.persianOnly ? PERSIAN_RANGE : undefined, size);
   };
 
   void fontStore.load().then(apply);

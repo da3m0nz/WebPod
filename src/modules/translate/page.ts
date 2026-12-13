@@ -58,12 +58,13 @@ export class PageTranslator {
     return this.active;
   }
 
-  start(target: string): void {
+  /** Translate the page, or only the part under `root`. */
+  start(target: string, root: Element = document.body): void {
     if (this.active) return;
     this.active = true;
     this.target = target;
-    this.collect(document.body);
-    this.mutations.observe(document.body, { childList: true, subtree: true });
+    this.collect(root);
+    this.mutations.observe(root, { childList: true, subtree: true });
   }
 
   stop(): void {

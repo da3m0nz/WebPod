@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { assetUrl } from '@/shared/browser';
 import { getCapture } from '@/shared/idb';
+import { call } from '@/shared/rpc';
 import { captureStore } from '@/shared/settings';
 import Icon, { type IconName } from '../components/Icon.vue';
 import { box, render, TEXT_FONT, type Point, type Shape, type Tool } from './draw';
@@ -192,6 +193,35 @@ async function copy() {
   }
 }
 
+// ── text in the image: read and translate with the user's AI key ──────────
+const ocr = ref<{ busy: boolean; original: string; translation: string; error: string } | null>(null);
+const MAX_SIDE = 2000;
+
+async function translateImageText() {
+  if (!canvas.value) return;
+  commitText();
+  paint();
+  ocr.value = { busy: true, original: '', translation: '', error: '' };
+  try {
+    // Large screenshots are scaled down: smaller upload, same legibility for the model.
+    const src = canvas.value;
+    const scale = Math.min(1, MAX_SIDE / Math.max(src.width, src.height));
+    const small = document.createElement('canvas');
+    small.width = Math.round(src.width * scale);
+    small.height = Math.round(src.height * scale);
+    small.getContext('2d')!.drawImage(src, 0, 0, small.width, small.height);
+    const res = await call('image:translate', { dataUrl: small.toDataURL('image/jpeg', 0.88) });
+    ocr.value = { busy: false, original: res.original, translation: res.translation, error: res.original ? '' : 'متنی در تصویر پیدا نشد.' };
+  } catch (err) {
+    ocr.value = { busy: false, original: '', translation: '', error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+async function copyText(text: string) {
+  await navigator.clipboard.writeText(text);
+  flash('متن کپی شد');
+}
+
 function onKey(e: KeyboardEvent) {
   if (textBox.value) return;
   const mod = e.ctrlKey || e.metaKey;
@@ -296,6 +326,9 @@ onUnmounted(() => removeEventListener('keydown', onKey));
           <button class="btn primary" type="button" @click="applyCrop"><Icon name="check" :size="16" />اعمال برش</button>
         </template>
         <template v-else>
+          <button class="btn" type="button" title="خواندن و ترجمه‌ی متن داخل تصویر با Gemini یا OpenAI" :disabled="ocr?.busy" @click="translateImageText">
+            <Icon name="translate" :size="16" />{{ ocr?.busy ? 'در حال خواندن…' : 'ترجمه‌ی متن تصویر' }}
+          </button>
           <button class="btn" type="button" title="Ctrl + C" @click="copy"><Icon name="copy" :size="16" />کپی</button>
           <button class="btn primary" type="button" title="Ctrl + S" @click="download"><Icon name="download" :size="16" />دانلود</button>
         </template>
@@ -327,6 +360,24 @@ onUnmounted(() => removeEventListener('keydown', onKey));
         />
       </div>
     </main>
+    <aside v-if="ocr" class="ocr glass" aria-live="polite">
+      <div class="ocr-head">
+        <strong><Icon name="translate" :size="16" />متن تصویر</strong>
+        <button class="icon-btn" type="button" aria-label="بستن" title="بستن" @click="ocr = null"><Icon name="x" :size="16" /></button>
+      </div>
+      <p v-if="ocr.busy" class="muted">در حال خواندن و ترجمه…</p>
+      <p v-else-if="ocr.error" class="err">{{ ocr.error }}</p>
+      <template v-else>
+        <section>
+          <div class="ocr-row"><small>ترجمه</small><button class="btn sm" type="button" @click="copyText(ocr.translation)"><Icon name="copy" :size="14" />کپی</button></div>
+          <p dir="auto">{{ ocr.translation }}</p>
+        </section>
+        <section>
+          <div class="ocr-row"><small>متن اصلی</small><button class="btn sm" type="button" @click="copyText(ocr.original)"><Icon name="copy" :size="14" />کپی</button></div>
+          <p dir="auto" class="orig">{{ ocr.original }}</p>
+        </section>
+      </template>
+    </aside>
     <div v-if="toast" class="toast" role="status">{{ toast }}</div>
   </div>
 </template>
@@ -482,6 +533,54 @@ canvas:not(.cursor-text) {
   line-height: 1.4;
   outline: none;
   resize: none;
+}
+.ocr {
+  position: fixed;
+  inset-block-start: 88px;
+  inset-inline-start: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100vh - 112px);
+  padding: 14px 16px;
+  overflow: auto;
+  border-radius: 14px;
+  box-shadow: var(--shadow-lift);
+  line-height: 1.8;
+}
+.ocr-head,
+.ocr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ocr-head strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.ocr-head svg {
+  color: var(--accent);
+}
+.ocr small {
+  color: var(--text-2);
+}
+.ocr p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+  font-size: 14px;
+}
+.ocr .orig {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.ocr .err {
+  color: var(--danger);
+  font-size: 13px;
 }
 .toast {
   position: fixed;

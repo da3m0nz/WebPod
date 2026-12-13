@@ -26,6 +26,8 @@ const CONTENT = {
   jalali: 'modules/jalali/content.ts',
   usage: 'modules/usage/content.ts', // AI sites only
   chat: 'modules/chat/inject.ts', // injected on demand
+  pick: 'modules/pick/inject.ts', // injected on demand
+  picked: 'modules/pick/content.ts',
 };
 const PAGES = ['popup', 'options', 'editor', 'print'];
 

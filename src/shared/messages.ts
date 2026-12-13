@@ -17,6 +17,10 @@ export interface Requests {
   /** Ask open AI tabs and the API-key services for fresh numbers. */
   'usage:refresh': { req: Record<string, never>; res: void };
   'chat:export': { req: { tabId: number; format: ChatFormat }; res: void };
+  /** Pick a part of the page, to set it right to left or to translate it. */
+  pick: { req: { tabId: number; mode: 'rtl' | 'translate' }; res: void };
+  /** Read and translate the text in an image (screenshot editor). */
+  'image:translate': { req: { dataUrl: string; target?: string }; res: { original: string; translation: string; source: string; target: string } };
 }
 
 export type ChatFormat = 'md' | 'doc' | 'pdf';
@@ -27,5 +31,7 @@ export type Reply<K extends RequestType> = { ok: true; data: Requests[K]['res'] 
 
 /** Commands the background sends to a tab's content scripts. */
 export type TabCommand = { type: 'translate:selection' } | { type: 'translate:page' } | { type: 'translate:restore' }
+  | { type: 'translate:field' }
+  | { type: 'translate:element' }
   | { type: 'usage:refresh' }
   | { type: 'fixer:run'; mode: 'tidy' | 'layout' };

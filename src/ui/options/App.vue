@@ -4,9 +4,10 @@ import { GROUPS, SITES, type SiteGroup } from '@/modules/rtl/sites';
 import { ext } from '@/shared/browser';
 import { removeCustomFont, type CustomFontId } from '@/shared/custom-fonts';
 import {
-  ACCENTS, captureStore, fixerStore, fontStore, jalaliStore, rtlStore, translateStore, uiStore, usageStore, type Accent, type ProviderId,
+  ACCENTS, captureStore, fixerStore, fontStore, jalaliStore, pickStore, rtlStore, translateStore, uiStore, usageStore, type Accent, type ProviderId,
 } from '@/shared/settings';
 import { SERVICE_IDS, SERVICES, UNSUPPORTED } from '@/modules/usage/parse';
+import { FONT_NAMES, FONTS, type FontChoice } from '@/shared/fonts';
 import Field from '../components/Field.vue';
 import FontPicker from '../components/FontPicker.vue';
 import HostList from '../components/HostList.vue';
@@ -29,6 +30,29 @@ const ui = useStore(uiStore);
 const fixer = useStore(fixerStore);
 const jalali = useStore(jalaliStore);
 const usage = useStore(usageStore);
+const picks = useStore(pickStore);
+
+/** Per-site fonts: edit or remove one entry. */
+function setSiteFont(host: string, patch: Partial<{ font: FontChoice; size: number }>) {
+  const s = fonts.value;
+  if (s?.sites[host]) s.sites = { ...s.sites, [host]: { ...s.sites[host]!, ...patch } };
+}
+function removeSiteFont(host: string) {
+  const s = fonts.value;
+  if (!s) return;
+  const sites = { ...s.sites };
+  delete sites[host];
+  s.sites = sites;
+}
+function removePicked(host: string, selector?: string) {
+  const s = picks.value;
+  if (!s) return;
+  const sites = { ...s.sites };
+  const rest = selector ? (sites[host] ?? []).filter((x) => x !== selector) : [];
+  if (rest.length) sites[host] = rest;
+  else delete sites[host];
+  s.sites = sites;
+}
 
 type SectionId = 'rtl' | 'fonts' | 'translate' | 'capture' | 'persian' | 'usage' | 'appearance' | 'about';
 const SECTIONS: readonly { id: SectionId; label: string; tab?: string; icon: IconName; lead: string }[] = [
@@ -150,6 +174,8 @@ const SHORTCUTS = [
   { keys: ['Alt', 'Shift', 'S'], label: 'اسکرین‌شات از یک ناحیه', icon: 'region' },
   { keys: ['Alt', 'Shift', 'T'], label: 'ترجمه‌ی صفحه', icon: 'translate' },
   { keys: ['Alt', 'Shift', 'F'], label: 'مرتب کردن نوشته‌ی فارسی', icon: 'fix' },
+  { keys: [], label: 'ترجمه‌ی نوشته‌ی کادر متن', icon: 'translate' },
+  { keys: [], label: 'راست‌چین کردن یک بخش از صفحه', icon: 'pick' },
 ] satisfies { keys: string[]; label: string; icon: IconName }[];
 /** Key services are read by the background, which needs the API host's permission once. */
 const KEY_HOSTS = { deepseek: 'https://api.deepseek.com/*', openrouter: 'https://openrouter.ai/*' } as const;
@@ -217,6 +243,18 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
           <HostList v-model="customSites" :normalize="sitePattern" placeholder="https://example.com" empty="هنوز سایتی اضافه نکرده‌اید." />
         </Panel>
 
+        <Panel v-if="picks" title="بخش‌های راست‌چین‌شده با دست" icon="pick" hint="در هر سایتی، راست‌کلیک ← «راست‌چین کردن یک بخش از صفحه»، یا از پنجره‌ی افزونه. بخش انتخاب‌شده در بازدیدهای بعد هم راست‌چین می‌ماند.">
+          <ul v-if="Object.keys(picks.sites).length" class="files">
+            <li v-for="(list, host) in picks.sites" :key="host">
+              <Icon name="globe" :size="16" />
+              <span class="name" dir="ltr">{{ host }}</span>
+              <span class="muted">{{ fa(list.length) }} بخش</span>
+              <button type="button" class="btn sm danger" @click="removePicked(String(host))"><Icon name="trash" :size="16" />حذف</button>
+            </li>
+          </ul>
+          <p v-else class="muted pad">هنوز بخشی انتخاب نکرده‌اید.</p>
+        </Panel>
+
         <LivePreview :s="rtl" />
 
         <Panel v-model="rtl.fontEnabled" title="قلم" icon="type" hint="قلم فارسی روی متن راست‌چین‌شده. اگر قلم خود سایت را ترجیح می‌دهید، خاموشش کنید.">
@@ -245,6 +283,25 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
           <FontPicker v-model="fonts.font" />
           <Switch v-model="fonts.persianOnly" icon="text" label="فقط حروف فارسی" hint="حروف انگلیسی با قلم سیستم نمایش داده می‌شوند." />
           <Switch v-model="fonts.inputs" icon="input" label="کادرهای نوشتن هم تغییر کنند" />
+          <Field label="اندازه‌ی قلم" icon="size" hint="فقط حروف بزرگ‌تر یا کوچک‌تر می‌شوند؛ چیدمان سایت دست نمی‌خورد.">
+            <Range v-model="fonts.size" label="اندازه‌ی قلم" :min="80" :max="150" :step="5" :format="(v) => `${fa(v)}٪`" />
+          </Field>
+        </Panel>
+
+        <Panel title="قلم جدا برای هر سایت" icon="pin" hint="از پنجره‌ی افزونه، روی هر سایت «قلم و اندازه‌ی جدا برای این سایت» را روشن کنید. روی سایت‌های راست‌چین، همین قلم برای متن راست‌چین هم به کار می‌رود.">
+          <ul v-if="Object.keys(fonts.sites).length" class="files">
+            <li v-for="(f, host) in fonts.sites" :key="host" class="site-font">
+              <Icon name="globe" :size="16" />
+              <span class="name" dir="ltr">{{ host }}</span>
+              <select :value="f.font" :aria-label="`قلم ${host}`" @change="setSiteFont(String(host), { font: ($event.target as HTMLSelectElement).value as FontChoice })">
+                <option v-for="n in FONT_NAMES" :key="n" :value="n">{{ FONTS[n].label }}</option>
+                <option v-for="c in customFonts" :key="c.id" :value="c.id">{{ c.name }}</option>
+              </select>
+              <Range :model-value="f.size" :label="`اندازه‌ی قلم ${host}`" :min="80" :max="150" :step="5" :format="(v) => `${fa(v)}٪`" @update:model-value="setSiteFont(String(host), { size: $event })" />
+              <button type="button" class="btn sm danger" :aria-label="`حذف ${host}`" @click="removeSiteFont(String(host))"><Icon name="trash" :size="16" /></button>
+            </li>
+          </ul>
+          <p v-else class="muted pad">هنوز سایتی تنظیم جدا ندارد.</p>
         </Panel>
 
         <Panel title="قلم‌های شما" icon="upload" hint="قلم woff2، woff، ttf یا otf تا ۴ مگابایت. پرونده فقط در همین مرورگر نگه داشته می‌شود.">
@@ -269,6 +326,11 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
         <Panel v-model="tr.enabled" icon="cursor" title="ترجمه‌ی متن انتخاب‌شده" hint="برای ترجمه‌ی کل صفحه از پنجره‌ی افزونه، منوی راست‌کلیک یا Alt + Shift + T استفاده کنید.">
           <Switch v-model="tr.selectionIcon" icon="select" label="دکمه‌ی ترجمه کنار متن انتخاب‌شده" />
           <Switch v-model="tr.shiftTrigger" icon="keyboard" label="ترجمه با فشردن Shift بعد از انتخاب" />
+          <Switch v-model="tr.dblclick" icon="dict" label="معنی واژه با دو بار کلیک" hint="روی یک واژه دو بار کلیک کنید تا ترجمه و معنی‌هایش بیاید." />
+        </Panel>
+
+        <Panel title="ترجمه‌ی نوشته پیش از فرستادن" icon="input" hint="فارسی بنویسید، روی کادر راست‌کلیک کنید و «ترجمه‌ی نوشته‌ی این کادر» را بزنید؛ متن همان‌جا ترجمه می‌شود. اگر نوشته از قبل به این زبان باشد، به زبان مقصد برمی‌گردد. با Ctrl + Z برمی‌گردد.">
+          <Field label="ترجمه به" icon="flag"><LangSelect v-model="tr.fieldTarget" /></Field>
         </Panel>
 
         <Panel title="زبان‌ها" icon="translate">
@@ -314,7 +376,8 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
         <Panel title="میان‌برها" icon="keyboard">
           <div v-for="s in SHORTCUTS" :key="s.label" class="shortcut">
             <span class="sc-label"><Icon :name="s.icon" :size="18" />{{ s.label }}</span>
-            <span class="keys"><template v-for="(k, i) in s.keys" :key="k"><span v-if="i" class="plus">+</span><kbd>{{ k }}</kbd></template></span>
+            <span v-if="!s.keys.length" class="muted">بدون میان‌بر؛ با دکمه‌ی پایین تعیین کنید</span>
+            <span v-else class="keys"><template v-for="(k, i) in s.keys" :key="k"><span v-if="i" class="plus">+</span><kbd>{{ k }}</kbd></template></span>
           </div>
           <div class="shortcut"><button class="btn sm" type="button" @click="openShortcuts"><Icon name="keyboard" :size="16" />تغییر میان‌برها</button></div>
         </Panel>
@@ -557,6 +620,12 @@ h1 {
 }
 .sample svg {
   color: var(--accent);
+}
+.site-font {
+  flex-wrap: wrap;
+}
+.site-font select {
+  width: 150px;
 }
 .shortcut {
   display: flex;

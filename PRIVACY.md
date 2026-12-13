@@ -27,6 +27,8 @@ Only when you ask for a translation, the text to translate is sent to the transl
 
 These services' own privacy policies apply to that text.
 
+If you press "Translate the text in the image" in the screenshot editor, that screenshot (scaled down) is sent to the AI service whose key you entered (Gemini or the OpenAI-compatible address) to read and translate its text.
+
 If you enter a DeepSeek or OpenRouter key for the usage meter, WebPod sends it only to that service (api.deepseek.com, openrouter.ai) to read your balance. Nothing else is sent anywhere.
 
 ## Permissions

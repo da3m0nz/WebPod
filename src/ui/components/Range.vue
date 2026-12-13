@@ -22,7 +22,9 @@ const shown = computed(() => (props.format ? props.format(model.value) : model.v
   gap: 12px;
 }
 input {
+  flex: 0 1 200px;
   width: 200px;
+  min-width: 0;
 }
 output {
   min-width: 44px;

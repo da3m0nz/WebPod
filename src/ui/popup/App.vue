@@ -4,10 +4,11 @@ import { patternFromUrl, siteKeyFor } from '@/modules/rtl/sites';
 import { ext } from '@/shared/browser';
 import type { CaptureMode, ChatFormat, TabCommand } from '@/shared/messages';
 import { call } from '@/shared/rpc';
-import { fontStore, jalaliStore, rtlStore, translateStore } from '@/shared/settings';
+import { fontFor, fontStore, jalaliStore, pickStore, rtlStore, translateStore } from '@/shared/settings';
 import { FONT_NAMES, FONTS } from '@/shared/fonts';
 import Icon from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
+import Range from '../components/Range.vue';
 import UsagePane from '../components/UsagePane.vue';
 import { useCustomFonts } from '../useCustomFonts';
 import { useStore } from '../useStore';
@@ -16,6 +17,7 @@ const rtl = useStore(rtlStore);
 const fonts = useStore(fontStore);
 const tr = useStore(translateStore);
 const jalali = useStore(jalaliStore);
+const picks = useStore(pickStore);
 const customFonts = useCustomFonts();
 const version = ext.runtime.getManifest().version.split('.').map((n) => Number(n).toLocaleString('fa')).join('٫');
 
@@ -80,6 +82,50 @@ const fontHere = computed({
     s.excluded = on ? s.excluded.filter((h) => h !== host.value) : [...s.excluded, host.value];
   },
 });
+
+/** A font and size of its own for this site (font settings), or the shared one. */
+const ownFont = computed({
+  get: () => !!fonts.value && !!host.value && !!fonts.value.sites[host.value],
+  set: (on: boolean) => {
+    const s = fonts.value;
+    if (!s || !host.value) return;
+    const sites = { ...s.sites };
+    if (on) sites[host.value] = fontFor(s, host.value);
+    else delete sites[host.value];
+    s.sites = sites;
+  },
+});
+const fontModel = computed({
+  get: () => (fonts.value ? fontFor(fonts.value, host.value).font : 'Vazirmatn'),
+  set: (font) => {
+    const s = fonts.value;
+    if (!s) return;
+    if (ownFont.value) s.sites = { ...s.sites, [host.value]: { ...s.sites[host.value]!, font } };
+    else s.font = font;
+  },
+});
+const sizeModel = computed({
+  get: () => (fonts.value ? fontFor(fonts.value, host.value).size : 100),
+  set: (size: number) => {
+    const s = fonts.value;
+    if (s && ownFont.value) s.sites = { ...s.sites, [host.value]: { ...s.sites[host.value]!, size } };
+  },
+});
+
+/** Parts of this site set right to left by hand. */
+const pickedHere = computed(() => picks.value?.sites[host.value]?.length ?? 0);
+function clearPicked() {
+  const s = picks.value;
+  if (!s) return;
+  const sites = { ...s.sites };
+  delete sites[host.value];
+  s.sites = sites;
+}
+async function pick(mode: 'rtl' | 'translate') {
+  if (!tab.value?.id) return;
+  await call('pick', { tabId: tab.value.id, mode });
+  window.close();
+}
 
 const jalaliHere = computed({
   get: () => !!jalali.value?.enabled && !jalali.value.excluded.includes(host.value),
@@ -165,7 +211,7 @@ async function openOptions() {
 </script>
 
 <template>
-  <div v-if="rtl && fonts && tr && jalali" class="app">
+  <div v-if="rtl && fonts && tr && jalali && picks" class="app">
     <header class="bar">
       <img src="/icons/32.png" width="26" height="26" alt="" />
       <strong>وب‌پاد</strong>
@@ -231,17 +277,40 @@ async function openOptions() {
         <section v-if="pattern" class="list">
           <label class="item">
             <Icon name="palette" :size="18" />
-            <span class="grow">قلم سایت‌ها</span>
-            <select v-model="fonts.font" aria-label="قلم سایت‌ها" :disabled="!fonts.enabled">
+            <span class="grow">{{ ownFont ? 'قلم این سایت' : 'قلم سایت‌ها' }}</span>
+            <select v-model="fontModel" :aria-label="ownFont ? 'قلم این سایت' : 'قلم سایت‌ها'" :disabled="!fonts.enabled">
               <option v-for="f in FONT_NAMES" :key="f" :value="f">{{ FONTS[f].label }}</option>
               <option v-for="f in customFonts" :key="f.id" :value="f.id">{{ f.name }}</option>
             </select>
           </label>
+          <label class="item">
+            <Icon name="pin" :size="18" />
+            <span class="grow">قلم و اندازه‌ی جدا برای این سایت</span>
+            <input v-model="ownFont" class="toggle" type="checkbox" role="switch" :disabled="!fonts.enabled" />
+          </label>
+          <div v-if="ownFont" class="item">
+            <Icon name="size" :size="18" />
+            <span class="grow">اندازه</span>
+            <Range v-model="sizeModel" label="اندازه‌ی قلم این سایت" :min="80" :max="150" :step="5" :format="(v) => `${v.toLocaleString('fa')}٪`" />
+          </div>
           <button type="button" class="item" @click="toTab({ type: 'translate:page' })">
             <Icon name="translate" :size="18" />
             <span class="grow">ترجمه‌ی کل صفحه</span>
             <kbd>Alt + Shift + T</kbd>
           </button>
+          <button type="button" class="item" @click="pick('translate')">
+            <Icon name="pick" :size="18" />
+            <span class="grow">ترجمه‌ی یک بخش از صفحه</span>
+          </button>
+          <button type="button" class="item" @click="pick('rtl')">
+            <Icon name="rtl" :size="18" />
+            <span class="grow">راست‌چین کردن یک بخش</span>
+          </button>
+          <div v-if="pickedHere" class="item">
+            <Icon name="check" :size="18" />
+            <span class="grow">{{ pickedHere.toLocaleString('fa') }} بخش راست‌چین‌شده</span>
+            <button type="button" class="fmt" @click="clearPicked"><Icon name="trash" :size="16" />پاک کردن</button>
+          </div>
           <div v-if="isChat" class="item">
             <Icon name="export" :size="18" />
             <span class="grow">خروجی گفتگو</span>
@@ -522,6 +591,10 @@ button.item:hover {
 }
 .grow {
   flex: 1;
+}
+.item :deep(.range) {
+  flex: none;
+  width: 176px;
 }
 .item select {
   height: 32px;

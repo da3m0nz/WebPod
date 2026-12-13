@@ -1,4 +1,5 @@
 import { ext } from '@/shared/browser';
+import { focusedField, insertText, takeText } from '@/shared/field';
 import { languageName } from '@/shared/languages';
 import type { TabCommand } from '@/shared/messages';
 import { call } from '@/shared/rpc';
@@ -135,6 +136,48 @@ if (!guard.__webpodTranslate && window.top === window) {
     showPill(`این صفحه به ${languageName(settings.target)} ترجمه می‌شود`, true);
   }
 
+  /** Translate a part of the page the user picked (marked by the picker). */
+  function translateElement() {
+    const el = document.querySelector('[data-wp-pick-target]');
+    el?.removeAttribute('data-wp-pick-target');
+    if (!el) return;
+    page.stop();
+    page.onError = (msg) => showPill(msg, true);
+    page.start(settings.target, el);
+    showPill(`این بخش به ${languageName(settings.target)} ترجمه می‌شود`, true);
+  }
+
+  /**
+   * Translate what is written in the focused text field, in place, before it
+   * is sent: into the "write in" language, or back into the reading language
+   * when the text is already in it.
+   */
+  async function translateField() {
+    const field = focusedField();
+    if (!field) return showPill('اول روی یک کادر متن کلیک کنید.', false);
+    const text = takeText(field);
+    if (!text.trim()) return showPill('کادر متن خالی است.', false);
+    showPill('در حال ترجمه‌ی نوشته…', false);
+    try {
+      let res = await call('translate', { texts: [text], source: 'auto', target: settings.fieldTarget });
+      if (res.source.split('-')[0] === settings.fieldTarget.split('-')[0] && settings.target !== settings.fieldTarget) {
+        res = await call('translate', { texts: [text], source: 'auto', target: settings.target });
+      }
+      const result = res.texts[0];
+      if (!result) return;
+      // Select the same text again if the selection moved while waiting.
+      if (takeText(field) !== text) {
+        pill?.remove();
+        return showPill('متن کادر عوض شد؛ دوباره امتحان کنید.', false);
+      }
+      insertText(result);
+      showPill(`نوشته به ${languageName(res.target)} ترجمه شد. با Ctrl + Z برمی‌گردد.`, false);
+      setTimeout(() => pill?.remove(), 4000);
+    } catch (err) {
+      showPill(err instanceof Error ? err.message : String(err), false);
+    }
+  }
+
   function restorePage() {
     page.stop();
     pill?.remove();
@@ -164,6 +207,21 @@ if (!guard.__webpodTranslate && window.top === window) {
       if (isOwnUi(e.target)) return;
       hideIcon();
       hideBubble();
+    },
+    true,
+  );
+
+  // Double-click a word: its meaning right away.
+  document.addEventListener(
+    'dblclick',
+    (e) => {
+      if (!enabledHere() || !settings.dblclick || isOwnUi(e.target)) return;
+      setTimeout(() => {
+        const info = selectionInfo();
+        if (!info || !/^\p{L}[\p{L}'’-]*$/u.test(info.text) || info.text.length > 40) return;
+        hideIcon();
+        void translateSelection(info.text, info.rect);
+      }, 0);
     },
     true,
   );
@@ -206,6 +264,10 @@ if (!guard.__webpodTranslate && window.top === window) {
       translatePage();
     } else if (msg.type === 'translate:restore') {
       restorePage();
+    } else if (msg.type === 'translate:field') {
+      void translateField();
+    } else if (msg.type === 'translate:element') {
+      translateElement();
     }
   });
 
