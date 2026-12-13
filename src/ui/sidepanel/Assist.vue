@@ -6,6 +6,7 @@ import { call } from '@/shared/rpc';
 import { assistStore, translateStore, type SummaryLength } from '@/shared/settings';
 import Icon from '../components/Icon.vue';
 import Segmented from '../components/Segmented.vue';
+import { KEY_GUIDES } from '../keyGuides';
 import { useStore } from '../useStore';
 
 /**
@@ -169,8 +170,17 @@ const openSettings = () => void ext.tabs.create({ url: ext.runtime.getURL('ui/op
 
       <div v-if="!hasKey" class="setup">
         <Icon name="key" :size="20" />
-        <p>برای خلاصه و پرسش، یک کلید هوش مصنوعی لازم است: Gemini (سهمیه‌ی رایگان دارد) یا یک سرویس سازگار با OpenAI.</p>
-        <button class="btn primary" type="button" @click="openSettings"><Icon name="settings" :size="16" />وارد کردن کلید</button>
+        <p>برای خلاصه و پرسش، یک کلید هوش مصنوعی لازم است. ساده‌ترین راه، کلید رایگان Gemini است:</p>
+        <ol>
+          <li>صفحه‌ی Google AI Studio را باز کنید و با حساب گوگل وارد شوید.</li>
+          <li>روی «Create API key» بزنید و کلید را کپی کنید.</li>
+          <li>در تنظیمات وب‌پاد، کارت «دستیار صفحه»، کلید را بچسبانید.</li>
+        </ol>
+        <small>از ایران، Gemini فقط با فیلترشکن کار می‌کند. کلیدهای OpenAI و OpenRouter و DeepSeek هم کار می‌کنند.</small>
+        <div class="setup-acts">
+          <a class="btn" :href="KEY_GUIDES.gemini.url" target="_blank" rel="noreferrer"><Icon name="external" :size="16" />گرفتن کلید Gemini</a>
+          <button class="btn primary" type="button" @click="openSettings"><Icon name="settings" :size="16" />وارد کردن کلید</button>
+        </div>
       </div>
       <p v-else-if="!readable" class="hint">این صفحه را نمی‌شود خواند. روی یک صفحه‌ی وب امتحان کنید.</p>
     </section>
@@ -300,6 +310,30 @@ const openSettings = () => void ext.tabs.create({ url: ext.runtime.getURL('ui/op
   border-radius: var(--r-lg);
   background: var(--surface);
   color: var(--icon);
+}
+.setup ol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-inline-start: 20px;
+  list-style: persian;
+  font-size: var(--fs-md);
+  line-height: var(--lh);
+  color: var(--text-2);
+}
+.setup small {
+  font-size: var(--fs-sm);
+  line-height: var(--lh);
+  color: var(--text-3);
+}
+.setup-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.setup-acts a {
+  text-decoration: none;
 }
 .setup p {
   margin: 0;

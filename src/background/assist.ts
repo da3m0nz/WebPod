@@ -40,6 +40,8 @@ async function post<T>(url: string, headers: Record<string, string>, body: unkno
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
     if (/API key not valid|invalid api key|incorrect api key/i.test(detail)) throw new Error('کلید API نامعتبر است.');
+    if (/location is not supported/i.test(detail)) throw new Error('Gemini از کشور شما در دسترس نیست. با فیلترشکن امتحان کنید.');
+    if (/insufficient|balance|quota|billing/i.test(detail)) throw new Error('اعتبار حساب این سرویس تمام شده یا هنوز اعتباری نخریده‌اید.');
     if (res.status === 404) throw new Error('مدل پیدا نشد. نام مدل را در تنظیمات بررسی کنید.');
     throw new Error(`سرویس هوش مصنوعی خطا داد (${res.status}).`);
   }

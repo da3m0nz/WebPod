@@ -25,7 +25,12 @@ async function http<T>(url: string, init: RequestInit): Promise<T> {
   }
   if (res.status === 429) throw new Error('سرویس ترجمه موقتاً محدود شده است. کمی بعد دوباره امتحان کنید یا سرویس دیگری انتخاب کنید.');
   if (res.status === 401 || res.status === 403) throw new Error('کلید API نامعتبر است یا دسترسی ندارد.');
-  if (!res.ok) throw new Error(`سرویس ترجمه خطا داد (${res.status}).`);
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    if (/API key not valid/i.test(detail)) throw new Error('کلید API نامعتبر است.');
+    if (/location is not supported/i.test(detail)) throw new Error('Gemini از کشور شما در دسترس نیست. با فیلترشکن امتحان کنید.');
+    throw new Error(`سرویس ترجمه خطا داد (${res.status}).`);
+  }
   return (await res.json()) as T;
 }
 

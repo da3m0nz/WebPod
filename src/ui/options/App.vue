@@ -12,6 +12,7 @@ import AddFont from '../components/AddFont.vue';
 import Field from '../components/Field.vue';
 import FontPicker from '../components/FontPicker.vue';
 import HostList from '../components/HostList.vue';
+import KeyGuide from '../components/KeyGuide.vue';
 import Icon, { type IconName } from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
 import LivePreview from '../components/LivePreview.vue';
@@ -204,6 +205,24 @@ async function prepareBuiltIn() {
 const providerChoices = computed(() =>
   (Object.entries(PROVIDER_LABELS) as [ProviderId, string][]).filter(([id]) => id !== 'browser' || !!builtIn || tr.value?.provider === 'browser'),
 );
+/** Ready settings for common OpenAI-compatible services; the address needs its permission once. */
+const OPENAI_PRESETS = [
+  { label: 'OpenAI', url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+  { label: 'OpenRouter', url: 'https://openrouter.ai/api/v1', model: 'google/gemini-2.5-flash' },
+  { label: 'DeepSeek', url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+] as const;
+function usePreset(p: (typeof OPENAI_PRESETS)[number]) {
+  if (!tr.value) return;
+  tr.value.openaiUrl = p.url;
+  tr.value.openaiModel = p.model;
+  void grantOpenai();
+}
+/** The key guide for the OpenAI-compatible address in use. */
+const openaiGuide = computed(() => {
+  const url = tr.value?.openaiUrl ?? '';
+  return url.includes('openrouter.ai') ? 'openrouter' : url.includes('deepseek.com') ? 'deepseek' : 'openai';
+});
+
 async function grantOpenai() {
   if (!tr.value) return;
   try {
@@ -446,11 +465,13 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
             </Field>
           </template>
           <template v-if="tr.provider === 'deepl'">
-            <Field label="کلید API" icon="key" hint="از deepl.com/your-account/keys بگیرید. پیش از استفاده بررسی کنید DeepL زبان مقصد شما را دارد."><input v-model.lazy="tr.deeplKey" type="password" dir="ltr" autocomplete="off" /></Field>
+            <Field label="کلید API" icon="key" hint="پیش از استفاده بررسی کنید DeepL زبان مقصد شما را دارد."><input v-model.lazy="tr.deeplKey" type="password" dir="ltr" autocomplete="off" /></Field>
+            <KeyGuide id="deepl" />
             <Field label="دسترسی به DeepL" icon="unlock" :hint="deeplAccess || 'یک بار لازم است.'"><button class="btn" type="button" @click="grantDeepl"><Icon name="unlock" :size="16" />اجازه دادن</button></Field>
           </template>
           <template v-if="tr.provider === 'gemini'">
-            <Field label="کلید API" icon="key" hint="از aistudio.google.com بگیرید."><input v-model.lazy="tr.geminiKey" type="password" dir="ltr" autocomplete="off" /></Field>
+            <Field label="کلید API" icon="key" hint="رایگان، از Google AI Studio."><input v-model.lazy="tr.geminiKey" type="password" dir="ltr" autocomplete="off" /></Field>
+            <KeyGuide id="gemini" />
             <Field label="مدل" icon="cpu"><input v-model.lazy="tr.geminiModel" type="text" dir="ltr" /></Field>
           </template>
           <template v-if="tr.provider === 'openai'">
@@ -458,13 +479,18 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
             <Field label="کلید API" icon="key"><input v-model.lazy="tr.openaiKey" type="password" dir="ltr" autocomplete="off" /></Field>
             <Field label="مدل" icon="cpu"><input v-model.lazy="tr.openaiModel" type="text" dir="ltr" /></Field>
             <Field label="دسترسی به این نشانی" icon="unlock" :hint="openaiAccess || 'یک بار لازم است.'"><button class="btn" type="button" @click="grantOpenai"><Icon name="unlock" :size="16" />اجازه دادن</button></Field>
+            <KeyGuide :id="openaiGuide">
+              <span class="presets">سرویس آماده:</span>
+              <button v-for="p in OPENAI_PRESETS" :key="p.label" class="btn sm" type="button" @click="usePreset(p)">{{ p.label }}</button>
+            </KeyGuide>
           </template>
         </Panel>
 
         <Panel v-if="assist" title="دستیار صفحه" icon="article" hint="خلاصه‌ی صفحه و پرسش درباره‌ی آن، در پنل کناری. با کلید خود شما کار می‌کند و متن صفحه فقط وقتی خودتان بخواهید فرستاده می‌شود.">
           <template #action><Segmented v-model="assist.provider" label="سرویس دستیار" :options="ASSIST_OPTIONS" /></template>
           <template v-if="assist.provider === 'gemini'">
-            <Field label="کلید Gemini" icon="key" hint="رایگان از aistudio.google.com بگیرید. همان کلید ترجمه است."><input v-model.lazy="tr.geminiKey" type="password" dir="ltr" autocomplete="off" /></Field>
+            <Field label="کلید Gemini" icon="key" hint="رایگان، از Google AI Studio. همان کلید ترجمه است."><input v-model.lazy="tr.geminiKey" type="password" dir="ltr" autocomplete="off" /></Field>
+            <KeyGuide id="gemini" />
             <Field label="مدل" icon="cpu"><input v-model.lazy="tr.geminiModel" type="text" dir="ltr" /></Field>
           </template>
           <template v-else>
@@ -472,6 +498,10 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
             <Field label="کلید API" icon="key" hint="همان کلید ترجمه است."><input v-model.lazy="tr.openaiKey" type="password" dir="ltr" autocomplete="off" /></Field>
             <Field label="مدل" icon="cpu"><input v-model.lazy="tr.openaiModel" type="text" dir="ltr" /></Field>
             <Field label="دسترسی به این نشانی" icon="unlock" :hint="openaiAccess || 'یک بار لازم است.'"><button class="btn" type="button" @click="grantOpenai"><Icon name="unlock" :size="16" />اجازه دادن</button></Field>
+            <KeyGuide :id="openaiGuide">
+              <span class="presets">سرویس آماده:</span>
+              <button v-for="p in OPENAI_PRESETS" :key="p.label" class="btn sm" type="button" @click="usePreset(p)">{{ p.label }}</button>
+            </KeyGuide>
           </template>
         </Panel>
 
@@ -552,14 +582,16 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
           <Switch v-model="usage.notifyReset" icon="refresh" label="خبر دادن وقتی سهمیه دوباره پر شد" />
         </Panel>
         <Panel title="سرویس‌های با کلید API" icon="key" hint="کلید فقط روی همین مرورگر می‌ماند و فقط برای خواندن موجودی به همان سرویس فرستاده می‌شود.">
-          <Field label="DeepSeek" icon="key" :hint="keyAccess.deepseek || 'کلید را از platform.deepseek.com بگیرید.'">
+          <Field label="DeepSeek" icon="key" :hint="keyAccess.deepseek || 'بعد از وارد کردن کلید، «اجازه» را بزنید.'">
             <input v-model.lazy="usage.deepseekKey" type="password" dir="ltr" autocomplete="off" aria-label="کلید DeepSeek" />
             <button class="btn sm" type="button" :disabled="!usage.deepseekKey" @click="grantKey('deepseek')"><Icon name="unlock" :size="16" />اجازه</button>
           </Field>
-          <Field label="OpenRouter" icon="key" :hint="keyAccess.openrouter || 'کلید را از openrouter.ai/keys بگیرید.'">
+          <KeyGuide id="deepseek" />
+          <Field label="OpenRouter" icon="key" :hint="keyAccess.openrouter || 'بعد از وارد کردن کلید، «اجازه» را بزنید.'">
             <input v-model.lazy="usage.openrouterKey" type="password" dir="ltr" autocomplete="off" aria-label="کلید OpenRouter" />
             <button class="btn sm" type="button" :disabled="!usage.openrouterKey" @click="grantKey('openrouter')"><Icon name="unlock" :size="16" />اجازه</button>
           </Field>
+          <KeyGuide id="openrouter" />
         </Panel>
         <Panel title="سرویس‌هایی که نمی‌شود سنجید" icon="info">
           <Field v-for="u in UNSUPPORTED" :key="u.label" :label="u.label" :hint="u.why" icon="warning" />
@@ -872,5 +904,11 @@ h1 {
   padding: 16px;
   color: var(--text-3);
   font-size: var(--fs-md);
+}
+.presets {
+  align-self: center;
+  margin-inline-start: 6px;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
 }
 </style>
