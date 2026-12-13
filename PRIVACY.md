@@ -13,6 +13,7 @@ WebPod runs in your browser. It has no server, no account, no analytics and no t
 - **Screenshots** are kept in the extension's local storage (the 10 most recent) until you download or copy them.
 - **AI usage numbers:** on claude.ai, chatgpt.com, grok.com and cursor.com, WebPod asks the site for your own usage with your existing sign-in, the same request the site's usage page makes, and stores the numbers in extension storage. They are never sent anywhere else.
 - **Chat export** reads the open conversation only when you press export, and saves the file on your device.
+- **Page assistant:** when you ask for a summary of a page or ask a question about it, the page's main text, its title and address, and your question go to the AI service you chose in the settings (Google Gemini or the OpenAI-compatible address you entered), with your own key. Nothing is sent until you ask, and the conversation is not stored: it is gone when the side panel closes.
 - **Prompts** you save are kept in extension storage. Putting one into a page writes it into that page's text box only when you click it; if there is no box, it is copied to your clipboard instead.
 - **Find in page** and the **rial to toman** label read the page's text on your device only, and change nothing on the page.
 - **Clipboard:** with clean copy on, WebPod rewrites what *you* copy on the sites where right-to-left is on into clean HTML. It never reads your clipboard.

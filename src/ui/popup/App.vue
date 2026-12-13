@@ -171,6 +171,12 @@ async function pick(mode: 'rtl' | 'translate') {
   window.close();
 }
 
+/** The page assistant in the side panel, asked for a summary of this page. */
+function summarize() {
+  void ext.storage.session.set({ assistRequest: { action: 'summary', at: Date.now() } });
+  openSidePanel();
+}
+
 async function find() {
   if (!tab.value?.id) return;
   try {
@@ -355,6 +361,10 @@ async function openOptions() {
             <span class="grow">اندازه</span>
             <Range v-model="sizeModel" label="اندازه‌ی قلم این سایت" :min="80" :max="150" :step="5" :format="(v) => `${v.toLocaleString('fa')}٪`" />
           </div>
+          <button type="button" class="item" @click="summarize">
+            <Icon name="article" :size="18" />
+            <span class="grow">خلاصه و پرسش از این صفحه</span>
+          </button>
           <button type="button" class="item" @click="find">
             <Icon name="search" :size="18" />
             <span class="grow">جست‌وجوی فارسی در صفحه</span>
@@ -428,7 +438,7 @@ async function openOptions() {
         <p v-else class="hint">Ctrl + Enter برای ترجمه</p>
         <button type="button" class="shot" @click="openSidePanel">
           <span class="shot-icon"><Icon name="sidebar" :size="22" /></span>
-          <span class="grow"><b>پنل کناری ترجمه</b><small>کنار صفحه باز می‌ماند، با تاریخچه‌ی ترجمه‌ها</small></span>
+          <span class="grow"><b>پنل کناری</b><small>ترجمه با تاریخچه، و خلاصه و پرسش از صفحه</small></span>
         </button>
       </section>
 

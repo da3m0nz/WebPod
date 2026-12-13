@@ -16,6 +16,16 @@ adapted from Hamsoo.
 - License: AGPL-3.0-or-later
 - Source: https://github.com/NaxonM/hamsoo
 
+## Readability
+
+The page assistant (`src/modules/assist/read.ts`) bundles Mozilla's
+Readability to find a page's main text. It is injected only when the user
+asks for a summary or a question.
+
+- Copyright © 2010 Arc90 Inc and Mozilla contributors
+- License: Apache-2.0 (`licenses/READABILITY-APACHE-2.0.txt`)
+- Source: https://github.com/mozilla/readability
+
 ## FontARA
 
 Font assets and their provenance records in `public/fonts/` are taken from

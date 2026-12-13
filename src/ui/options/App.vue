@@ -4,7 +4,7 @@ import { ALL_SITES, GROUPS, SITES, type SiteGroup } from '@/modules/rtl/sites';
 import { ext } from '@/shared/browser';
 import { removeCustomFont, type CustomFontId } from '@/shared/custom-fonts';
 import {
-  ACCENTS, captureStore, promptStore, fixerStore, fontStore, jalaliStore, moneyStore, pickStore, rtlStore, translateStore, uiStore, usageStore, type Accent, type ProviderId,
+  ACCENTS, assistStore, captureStore, promptStore, fixerStore, fontStore, jalaliStore, moneyStore, pickStore, rtlStore, translateStore, uiStore, usageStore, type Accent, type ProviderId,
 } from '@/shared/settings';
 import { SERVICE_IDS, SERVICES, UNSUPPORTED } from '@/modules/usage/parse';
 import { FONT_NAMES, FONTS, type FontChoice } from '@/shared/fonts';
@@ -33,6 +33,11 @@ const fixer = useStore(fixerStore);
 const jalali = useStore(jalaliStore);
 const money = useStore(moneyStore);
 const promptSet = useStore(promptStore);
+const assist = useStore(assistStore);
+const ASSIST_OPTIONS = [
+  { value: 'gemini', label: 'Gemini' },
+  { value: 'openai', label: 'سازگار با OpenAI' },
+] as const;
 const newId = () => Math.random().toString(36).slice(2, 10);
 function addPrompt() {
   promptSet.value?.prompts.unshift({ id: newId(), title: '', text: '' });
@@ -258,6 +263,7 @@ const SHORTCUTS = [
   { keys: [], label: 'ترجمه‌ی نوشته‌ی کادر متن', icon: 'translate' },
   { keys: [], label: 'راست‌چین کردن یک بخش از صفحه', icon: 'pick' },
   { keys: [], label: 'جست‌وجوی فارسی در صفحه', icon: 'search' },
+  { keys: [], label: 'خلاصه و پرسش از این صفحه', icon: 'article' },
 ] satisfies { keys: string[]; label: string; icon: IconName }[];
 /** Key services are read by the background, which needs the API host's permission once. */
 const KEY_HOSTS = { deepseek: 'https://api.deepseek.com/*', openrouter: 'https://openrouter.ai/*' } as const;
@@ -450,6 +456,20 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
           <template v-if="tr.provider === 'openai'">
             <Field label="نشانی API" icon="link" hint="برای OpenRouter، DeepSeek، Ollama و… نشانی آن را بگذارید."><input v-model.lazy="tr.openaiUrl" type="url" dir="ltr" /></Field>
             <Field label="کلید API" icon="key"><input v-model.lazy="tr.openaiKey" type="password" dir="ltr" autocomplete="off" /></Field>
+            <Field label="مدل" icon="cpu"><input v-model.lazy="tr.openaiModel" type="text" dir="ltr" /></Field>
+            <Field label="دسترسی به این نشانی" icon="unlock" :hint="openaiAccess || 'یک بار لازم است.'"><button class="btn" type="button" @click="grantOpenai"><Icon name="unlock" :size="16" />اجازه دادن</button></Field>
+          </template>
+        </Panel>
+
+        <Panel v-if="assist" title="دستیار صفحه" icon="article" hint="خلاصه‌ی صفحه و پرسش درباره‌ی آن، در پنل کناری. با کلید خود شما کار می‌کند و متن صفحه فقط وقتی خودتان بخواهید فرستاده می‌شود.">
+          <template #action><Segmented v-model="assist.provider" label="سرویس دستیار" :options="ASSIST_OPTIONS" /></template>
+          <template v-if="assist.provider === 'gemini'">
+            <Field label="کلید Gemini" icon="key" hint="رایگان از aistudio.google.com بگیرید. همان کلید ترجمه است."><input v-model.lazy="tr.geminiKey" type="password" dir="ltr" autocomplete="off" /></Field>
+            <Field label="مدل" icon="cpu"><input v-model.lazy="tr.geminiModel" type="text" dir="ltr" /></Field>
+          </template>
+          <template v-else>
+            <Field label="نشانی API" icon="link" hint="برای OpenRouter، DeepSeek، Ollama و… نشانی آن را بگذارید."><input v-model.lazy="tr.openaiUrl" type="url" dir="ltr" /></Field>
+            <Field label="کلید API" icon="key" hint="همان کلید ترجمه است."><input v-model.lazy="tr.openaiKey" type="password" dir="ltr" autocomplete="off" /></Field>
             <Field label="مدل" icon="cpu"><input v-model.lazy="tr.openaiModel" type="text" dir="ltr" /></Field>
             <Field label="دسترسی به این نشانی" icon="unlock" :hint="openaiAccess || 'یک بار لازم است.'"><button class="btn" type="button" @click="grantOpenai"><Icon name="unlock" :size="16" />اجازه دادن</button></Field>
           </template>

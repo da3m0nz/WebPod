@@ -8,6 +8,7 @@ import { ALL_SITES, allMatches } from '@/modules/rtl/sites';
 import { capture } from './capture';
 import { exportChat } from './chat';
 import { openFind } from './find';
+import { ask, summarize } from './assist';
 import { insertPrompt } from './prompt';
 import { pickPart, type PickMode } from './pick';
 import { refreshUsage, saveSnapshot, setupUsage } from './usage';
@@ -102,6 +103,7 @@ const MENUS: chrome.contextMenus.CreateProperties[] = [
   { id: 'translate-field', title: 'ترجمه‌ی نوشته‌ی این کادر', contexts: [chrome.contextMenus.ContextType.EDITABLE] },
   { id: 'pick-translate', title: 'ترجمه‌ی یک بخش از صفحه', contexts: [chrome.contextMenus.ContextType.PAGE] },
   { id: 'pick-rtl', title: 'راست‌چین کردن یک بخش از صفحه', contexts: [chrome.contextMenus.ContextType.PAGE] },
+  { id: 'summarize', title: 'خلاصه و پرسش از این صفحه', contexts: [chrome.contextMenus.ContextType.PAGE] },
   { id: 'find', title: 'جست‌وجوی فارسی در صفحه', contexts: [chrome.contextMenus.ContextType.PAGE, chrome.contextMenus.ContextType.SELECTION] },
   { id: 'fixer-tidy', title: 'مرتب کردن نوشته‌ی فارسی', contexts: [chrome.contextMenus.ContextType.EDITABLE] },
   { id: 'fixer-layout', title: 'تبدیل حروف (sghl ← سلام)', contexts: [chrome.contextMenus.ContextType.EDITABLE] },
@@ -130,6 +132,17 @@ function runCapture(mode: CaptureMode, tabId?: number) {
   capture(mode, tabId).catch((err: unknown) => console.warn('capture failed', err));
 }
 
+/**
+ * Opens the side panel (Firefox: the sidebar) on the page assistant and asks it
+ * for a summary. Must run straight from the click or shortcut.
+ */
+function openAssist(windowId?: number) {
+  const g = globalThis as { browser?: { sidebarAction?: { open(): Promise<void> } } };
+  if (g.browser?.sidebarAction) void g.browser.sidebarAction.open().catch(() => {});
+  else if (windowId !== undefined) void ext.sidePanel?.open({ windowId }).catch(() => {});
+  void ext.storage.session.set({ assistRequest: { action: 'summary', at: Date.now() } });
+}
+
 function runPick(tabId: number, mode: PickMode) {
   pickPart(tabId, mode).catch((err: unknown) => console.warn('pick failed', err));
 }
@@ -143,6 +156,7 @@ ext.contextMenus.onClicked.addListener((info, tab) => {
   else if (info.menuItemId === 'translate-field') void sendTab(tab.id, { type: 'translate:field' });
   else if (info.menuItemId === 'pick-translate') runPick(tab.id, 'translate');
   else if (info.menuItemId === 'pick-rtl') runPick(tab.id, 'rtl');
+  else if (info.menuItemId === 'summarize') openAssist(tab.windowId);
   else if (info.menuItemId === 'find') void openFind(tab.id).catch(() => {});
   else if (info.menuItemId === 'fixer-tidy') void sendTab(tab.id, { type: 'fixer:run', mode: 'tidy' });
   else if (info.menuItemId === 'fixer-layout') void sendTab(tab.id, { type: 'fixer:run', mode: 'layout' });
@@ -162,6 +176,8 @@ ext.commands.onCommand.addListener(async (command, tab) => {
     void sendTab(tab.id, { type: 'translate:field' });
   } else if (command === 'pick-rtl' && tab?.id) {
     runPick(tab.id, 'rtl');
+  } else if (command === 'summarize-page') {
+    openAssist(tab?.windowId);
   } else if (command === 'find-persian' && tab?.id) {
     void openFind(tab.id).catch(() => {});
   } else if (command === 'fix-text' && tab?.id) {
@@ -187,6 +203,8 @@ serve({
   },
   find: (req) => openFind(req.tabId),
   'prompt:insert': (req) => insertPrompt(req.tabId, req.text),
+  'assist:summary': (req) => summarize(req.tabId, req.length),
+  'assist:ask': (req) => ask(req.tabId, req.question, req.history),
   'image:translate': (req) => translateImage(req.dataUrl, req.target),
   'rtl:state': (req, sender) => {
     if (sender.tab?.id !== undefined && sender.frameId === 0) paintTab(sender.tab.id, req.active);

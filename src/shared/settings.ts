@@ -316,3 +316,21 @@ export const pickStore = defineStore<PickSettings>('pick', (r) => {
   }
   return { sites };
 });
+
+// ── Page assistant: summary of and questions about the open page ───────────
+
+export const ASSIST_PROVIDERS = ['gemini', 'openai'] as const;
+export type AssistProvider = (typeof ASSIST_PROVIDERS)[number];
+export const SUMMARY_LENGTHS = ['short', 'medium', 'long'] as const;
+export type SummaryLength = (typeof SUMMARY_LENGTHS)[number];
+
+export interface AssistSettings {
+  /** Which AI service answers; the keys are the translation settings' Gemini and OpenAI keys. */
+  provider: AssistProvider;
+  length: SummaryLength;
+}
+
+export const assistStore = defineStore<AssistSettings>('assist', (r) => ({
+  provider: str(r.provider, ASSIST_PROVIDERS, 'gemini'),
+  length: str(r.length, SUMMARY_LENGTHS, 'medium'),
+}));

@@ -7,9 +7,31 @@ import { call } from '@/shared/rpc';
 import { translateStore } from '@/shared/settings';
 import Icon from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
+import Segmented from '../components/Segmented.vue';
+import Assist from './Assist.vue';
 import { useStore } from '../useStore';
 
-/** Side panel: translation that stays open next to the page, and the history. */
+/** Side panel: the page assistant, and translation that stays open next to the page with its history. */
+
+type View = 'assist' | 'translate';
+const VIEWS: readonly { value: View; label: string; icon: 'article' | 'translate' }[] = [
+  { value: 'assist', label: 'دستیار صفحه', icon: 'article' },
+  { value: 'translate', label: 'ترجمه', icon: 'translate' },
+];
+const view = ref<View>(localStorage.getItem('wp-side-view') === 'assist' ? 'assist' : 'translate');
+const summon = ref(0);
+const pickView = (v: View) => {
+  view.value = v;
+  localStorage.setItem('wp-side-view', v);
+};
+/** A summary asked for from the popup, the page menu or the shortcut (fresh requests only). */
+function takeRequest(req: unknown) {
+  const r = req as { action?: string; at?: number } | undefined;
+  if (r?.action !== 'summary' || !r.at || Date.now() - r.at > 15_000) return;
+  void ext.storage.session.remove('assistRequest');
+  pickView('assist');
+  summon.value++;
+}
 
 interface Entry {
   at: number;
@@ -33,11 +55,13 @@ const toast = ref('');
 const load = async () => (history.value = ((await ext.storage.local.get(KEY))[KEY] as Entry[] | undefined) ?? []);
 const onChange = (c: Record<string, chrome.storage.StorageChange>, area: string) => {
   if (area === 'local' && c[KEY]) history.value = (c[KEY].newValue as Entry[] | undefined) ?? [];
+  if (area === 'session' && c.assistRequest?.newValue) takeRequest(c.assistRequest.newValue);
 };
 let tick = 0;
 onMounted(() => {
   void load();
   ext.storage.onChanged.addListener(onChange);
+  void ext.storage.session.get('assistRequest').then((r) => takeRequest(r.assistRequest));
   tick = window.setInterval(() => (now.value = Date.now()), 60_000);
 });
 onBeforeUnmount(() => {
@@ -90,9 +114,13 @@ const reuse = (e: Entry) => {
   <div v-if="tr" class="side">
     <header class="bar">
       <img src="/icons/32.png" width="24" height="24" alt="" />
-      <strong>ترجمه</strong>
+      <strong>وب‌پاد</strong>
+      <Segmented :model-value="view" label="بخش" :options="VIEWS" class="views" @update:model-value="pickView" />
     </header>
 
+    <Assist v-show="view === 'assist'" :summon="summon" @toast="flash" />
+
+    <template v-if="view === 'translate'">
     <section class="pane">
       <textarea v-model="input" rows="5" dir="auto" placeholder="متن را اینجا بنویسید یا بچسبانید" @keydown.ctrl.enter="translateNow" />
       <div class="line">
@@ -133,6 +161,7 @@ const reuse = (e: Entry) => {
       </ul>
       <p v-else class="hint">{{ query ? 'چیزی پیدا نشد.' : 'هنوز ترجمه‌ای نگه داشته نشده. ترجمه‌هایی که خودتان می‌خواهید فقط در همین مرورگر می‌مانند.' }}</p>
     </section>
+    </template>
     <div v-if="toast" class="toast" role="status">{{ toast }}</div>
   </div>
 </template>
@@ -159,6 +188,9 @@ const reuse = (e: Entry) => {
 }
 .bar strong {
   font-size: var(--fs-lg);
+}
+.views {
+  margin-inline-start: auto;
 }
 .pane {
   display: flex;

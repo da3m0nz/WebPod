@@ -1,5 +1,5 @@
 import type { UsageSnapshot } from '@/modules/usage/parse';
-import type { ProviderId } from './settings';
+import type { ProviderId, SummaryLength } from './settings';
 
 export type CaptureMode = 'region' | 'visible' | 'page';
 
@@ -27,6 +27,10 @@ export interface Requests {
   'prompt:insert': { req: { tabId: number; text: string }; res: { inserted: boolean } };
   /** Open the Persian find bar in a tab. */
   find: { req: { tabId: number }; res: void };
+  /** Page assistant: a summary of the tab's page, from the user's AI key. */
+  'assist:summary': { req: { tabId: number; length?: SummaryLength }; res: { title: string; url: string; text: string } };
+  /** Page assistant: an answer about the tab's page; `history` holds the earlier questions and answers. */
+  'assist:ask': { req: { tabId: number; question: string; history: { role: 'user' | 'model'; text: string }[] }; res: { text: string } };
   /** Read and translate the text in an image (screenshot editor). */
   'image:translate': { req: { dataUrl: string; target?: string }; res: { original: string; translation: string; source: string; target: string } };
 }

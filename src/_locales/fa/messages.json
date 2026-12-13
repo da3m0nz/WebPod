@@ -23,6 +23,9 @@
   "cmdPickRtl": {
     "message": "راست‌چین کردن یک بخش از صفحه"
   },
+  "cmdSummarize": {
+    "message": "خلاصه و پرسش از این صفحه"
+  },
   "cmdFind": {
     "message": "جست‌وجوی فارسی در صفحه"
   }

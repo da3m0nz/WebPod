@@ -30,6 +30,7 @@ const CONTENT = {
   pick: 'modules/pick/inject.ts', // injected on demand
   picked: 'modules/pick/content.ts',
   find: 'modules/find/inject.ts', // injected on demand
+  read: 'modules/assist/read.ts', // injected on demand (page assistant)
 };
 const PAGES = ['popup', 'options', 'editor', 'print', 'sidepanel', 'offscreen', 'welcome'];
 
@@ -110,7 +111,7 @@ if (process.argv.includes('--zip')) {
   const firefox = {
     ...rest,
     permissions: rest.permissions.filter((p) => p !== 'sidePanel' && p !== 'offscreen'),
-    sidebar_action: { default_panel: 'ui/sidepanel/index.html', default_title: 'ترجمه · وب‌پاد', default_icon: 'icons/32.png', open_at_install: false },
+    sidebar_action: { default_panel: 'ui/sidepanel/index.html', default_title: 'وب‌پاد', default_icon: 'icons/32.png', open_at_install: false },
     background: { scripts: ['background.js'], type: 'module' },
     browser_specific_settings: {
       gecko: {
