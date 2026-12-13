@@ -20,6 +20,7 @@ import Range from '../components/Range.vue';
 import Segmented from '../components/Segmented.vue';
 import SiteChips from '../components/SiteChips.vue';
 import Switch from '../components/Switch.vue';
+import ThemeToggle from '../components/ThemeToggle.vue';
 import { useCustomFonts } from '../useCustomFonts';
 import { useStore } from '../useStore';
 
@@ -270,6 +271,7 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
         <strong>وب‌پاد</strong>
         <span class="crumb">تنظیمات</span>
         <span class="badge neutral">{{ versionFa }}</span>
+        <ThemeToggle />
         <a class="icon-btn gh" href="https://github.com/da3m0nz/WebPod" target="_blank" rel="noopener" title="کد منبع در گیت‌هاب" aria-label="کد منبع در گیت‌هاب">
           <Icon name="github" :size="20" />
         </a>

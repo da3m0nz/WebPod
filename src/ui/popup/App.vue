@@ -4,11 +4,12 @@ import { patternFromUrl, siteKeyFor } from '@/modules/rtl/sites';
 import { ext } from '@/shared/browser';
 import type { CaptureMode, ChatFormat, TabCommand } from '@/shared/messages';
 import { call } from '@/shared/rpc';
-import { captureStore, fontFor, fontStore, jalaliStore, pickStore, rtlStore, translateStore, uiStore } from '@/shared/settings';
+import { captureStore, fontFor, fontStore, jalaliStore, pickStore, rtlStore, translateStore } from '@/shared/settings';
 import { FONT_NAMES, FONTS } from '@/shared/fonts';
 import Icon from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
 import Range from '../components/Range.vue';
+import ThemeToggle from '../components/ThemeToggle.vue';
 import UsagePane from '../components/UsagePane.vue';
 import { useCustomFonts } from '../useCustomFonts';
 import { useStore } from '../useStore';
@@ -19,33 +20,6 @@ const tr = useStore(translateStore);
 const jalali = useStore(jalaliStore);
 const picks = useStore(pickStore);
 const cap = useStore(captureStore);
-const ui = useStore(uiStore);
-
-/** Dark right now: chosen, or the system's when the theme follows it. */
-const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
-const sysDark = ref(systemDark.matches);
-systemDark.addEventListener('change', (e) => (sysDark.value = e.matches));
-const isDark = computed(() => (ui.value?.theme === 'system' ? sysDark.value : ui.value?.theme === 'dark'));
-
-/** Flips light and dark with a circle that grows from the button, where the browser can. */
-function toggleTheme(e: MouseEvent) {
-  if (!ui.value) return;
-  const next = isDark.value ? 'light' : 'dark';
-  const flip = () => {
-    ui.value!.theme = next;
-    document.documentElement.dataset.theme = next;
-  };
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
-  if (!doc.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return flip();
-  const { clientX: x, clientY: y } = e;
-  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  doc.startViewTransition(flip).ready.then(() => {
-    document.documentElement.animate(
-      { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-      { duration: 450, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' },
-    );
-  }, () => {});
-}
 
 /** Replays a short animation on a power button after each press. */
 const bump = ref({ hero: false, bar: false });
@@ -276,17 +250,7 @@ async function openOptions() {
       <img src="/icons/32.png" width="26" height="26" alt="" />
       <strong>وب‌پاد</strong>
       <span class="ver">{{ version }}</span>
-      <button
-        class="bar-btn theme-btn"
-        type="button"
-        :class="{ dark: isDark }"
-        :title="isDark ? 'تم روشن' : 'تم تیره'"
-        :aria-label="isDark ? 'رفتن به تم روشن' : 'رفتن به تم تیره'"
-        @click="toggleTheme"
-      >
-        <span class="sun"><Icon name="sun" :size="18" /></span>
-        <span class="moon"><Icon name="moon" :size="18" /></span>
-      </button>
+      <ThemeToggle />
       <button
         class="bar-btn bar-power"
         :class="{ bumped: bump.bar }"
@@ -534,36 +498,6 @@ async function openOptions() {
 }
 .bar-btn:active {
   transform: scale(0.92);
-}
-
-/* Theme button: the sun sets and the moon rises, and back. */
-.theme-btn {
-  position: relative;
-  overflow: hidden;
-  color: var(--text-2);
-}
-.theme-btn > span {
-  position: absolute;
-  display: grid;
-  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s;
-}
-.theme-btn .moon {
-  opacity: 0;
-  transform: translateY(18px) rotate(-90deg) scale(0.5);
-}
-.theme-btn.dark .sun {
-  opacity: 0;
-  transform: translateY(-18px) rotate(90deg) scale(0.5);
-}
-.theme-btn.dark .moon {
-  opacity: 1;
-  transform: none;
-}
-.theme-btn:not(.dark):hover .sun {
-  transform: rotate(45deg);
-}
-.theme-btn.dark:hover .moon {
-  transform: rotate(-15deg);
 }
 
 /* Small power button: a turn and a pop on each press. */
