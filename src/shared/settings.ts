@@ -204,12 +204,15 @@ export interface FixerSettings {
   arabicLetters: boolean;
   /** Write «می» and «نمی» with a half-space while typing. */
   autoZwnj: boolean;
+  /** Persian and Arabic digits become 0–9 in number, phone and code fields. */
+  latinDigits: boolean;
 }
 
 export const fixerStore = defineStore<FixerSettings>('fixer', (r) => ({
   enabled: bool(r.enabled, true),
   arabicLetters: bool(r.arabicLetters, true),
   autoZwnj: bool(r.autoZwnj, false),
+  latinDigits: bool(r.latinDigits, true),
 }));
 
 // ── Jalali dates ────────────────────────────────────────────────────────────
@@ -223,6 +226,46 @@ export interface JalaliSettings {
 export const jalaliStore = defineStore<JalaliSettings>('jalali', (r) => ({
   enabled: bool(r.enabled, true),
   excluded: strings(r.excluded),
+}));
+
+// ── Rials and tomans ────────────────────────────────────────────────────────
+
+export interface MoneySettings {
+  /** Show prices in rials as tomans on hover. */
+  enabled: boolean;
+}
+
+export const moneyStore = defineStore<MoneySettings>('money', (r) => ({
+  enabled: bool(r.enabled, true),
+}));
+
+// ── Prompt library ──────────────────────────────────────────────────────────
+
+export interface Prompt {
+  id: string;
+  title: string;
+  text: string;
+}
+
+export interface PromptSettings {
+  prompts: Prompt[];
+}
+
+/** A few to start with; the user edits or removes them in settings. */
+const STARTER_PROMPTS: Prompt[] = [
+  { id: 'summary', title: 'خلاصه', text: 'متن زیر را به فارسی روان و در چند بند کوتاه خلاصه کن و نکته‌های اصلی را فهرست کن:\n\n' },
+  { id: 'fa', title: 'ترجمه‌ی روان', text: 'متن زیر را به فارسی روان و طبیعی ترجمه کن؛ اصطلاحات فنی را به انگلیسی در پرانتز نگه دار:\n\n' },
+  { id: 'formal', title: 'بازنویسی رسمی', text: 'این متن را رسمی، مؤدبانه و کوتاه بازنویسی کن، بدون تغییر معنا:\n\n' },
+  { id: 'explain', title: 'ساده توضیح بده', text: 'این موضوع را ساده و با یک مثال توضیح بده، طوری که کسی بدون پیش‌زمینه بفهمد:\n\n' },
+];
+
+export const promptStore = defineStore<PromptSettings>('prompts', (r) => ({
+  prompts: Array.isArray(r.prompts)
+    ? r.prompts
+        .filter((p): p is Prompt => !!p && typeof p === 'object' && typeof (p as Prompt).id === 'string')
+        .slice(0, 200)
+        .map((p) => ({ id: p.id, title: text(p.title, '', 80), text: text(p.text, '', 8000) }))
+    : STARTER_PROMPTS,
 }));
 
 // ── AI usage meter ──────────────────────────────────────────────────────────

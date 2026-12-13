@@ -4,7 +4,7 @@ import { ALL_SITES, GROUPS, SITES, type SiteGroup } from '@/modules/rtl/sites';
 import { ext } from '@/shared/browser';
 import { removeCustomFont, type CustomFontId } from '@/shared/custom-fonts';
 import {
-  ACCENTS, captureStore, fixerStore, fontStore, jalaliStore, pickStore, rtlStore, translateStore, uiStore, usageStore, type Accent, type ProviderId,
+  ACCENTS, captureStore, promptStore, fixerStore, fontStore, jalaliStore, moneyStore, pickStore, rtlStore, translateStore, uiStore, usageStore, type Accent, type ProviderId,
 } from '@/shared/settings';
 import { SERVICE_IDS, SERVICES, UNSUPPORTED } from '@/modules/usage/parse';
 import { FONT_NAMES, FONTS, type FontChoice } from '@/shared/fonts';
@@ -31,6 +31,16 @@ const cap = useStore(captureStore);
 const ui = useStore(uiStore);
 const fixer = useStore(fixerStore);
 const jalali = useStore(jalaliStore);
+const money = useStore(moneyStore);
+const promptSet = useStore(promptStore);
+const newId = () => Math.random().toString(36).slice(2, 10);
+function addPrompt() {
+  promptSet.value?.prompts.unshift({ id: newId(), title: '', text: '' });
+}
+function removePrompt(id: string) {
+  if (!promptSet.value) return;
+  promptSet.value.prompts = promptSet.value.prompts.filter((p) => p.id !== id);
+}
 const usage = useStore(usageStore);
 const picks = useStore(pickStore);
 
@@ -56,7 +66,7 @@ function removePicked(host: string, selector?: string) {
   s.sites = sites;
 }
 
-type SectionId = 'rtl' | 'fonts' | 'translate' | 'capture' | 'persian' | 'usage' | 'appearance' | 'about';
+type SectionId = 'rtl' | 'fonts' | 'translate' | 'capture' | 'persian' | 'prompts' | 'usage' | 'appearance' | 'about';
 const SECTIONS: readonly { id: SectionId; label: string; tab?: string; icon: IconName; lead: string }[] = [
   {
     id: 'rtl',
@@ -69,6 +79,7 @@ const SECTIONS: readonly { id: SectionId; label: string; tab?: string; icon: Ico
   { id: 'translate', label: 'ترجمه', icon: 'translate', lead: 'متنی را انتخاب کنید و روی دکمه‌ی وب‌پاد بزنید یا Shift را فشار دهید.' },
   { id: 'capture', label: 'اسکرین‌شات', icon: 'camera', lead: 'از پنجره‌ی افزونه، منوی راست‌کلیک یا میان‌بر، تصویر بگیرید و همان‌جا ویرایش کنید.' },
   { id: 'persian', label: 'ابزار فارسی', icon: 'fix', lead: 'نوشته‌ی فارسی درست در کادرهای متن، و تاریخ‌های میلادی سایت‌ها به شمسی.' },
+  { id: 'prompts', label: 'پرامپت‌ها', tab: 'پرامپت', icon: 'chats2', lead: 'پرامپت‌هایی که زیاد می‌نویسید را نگه دارید و از پنجره‌ی افزونه، با یک کلیک در کادر نوشتن هر سایتی بگذارید.' },
   { id: 'usage', label: 'مصرف هوش مصنوعی', tab: 'مصرف', icon: 'gauge', lead: 'چقدر از سهمیه‌ی هر سرویس مانده و کی ریست می‌شود؛ نزدیک سقف خبرتان می‌کنیم.' },
   { id: 'appearance', label: 'ظاهر', icon: 'palette', lead: 'رنگ و حالت روشن یا تیره‌ی صفحه‌های وب‌پاد را انتخاب کنید.' },
   { id: 'about', label: 'درباره', icon: 'info', lead: 'جعبه‌ابزار فارسی مرورگر، رایگان و متن‌باز.' },
@@ -246,6 +257,7 @@ const SHORTCUTS = [
   { keys: ['Alt', 'Shift', 'F'], label: 'مرتب کردن نوشته‌ی فارسی', icon: 'fix' },
   { keys: [], label: 'ترجمه‌ی نوشته‌ی کادر متن', icon: 'translate' },
   { keys: [], label: 'راست‌چین کردن یک بخش از صفحه', icon: 'pick' },
+  { keys: [], label: 'جست‌وجوی فارسی در صفحه', icon: 'search' },
 ] satisfies { keys: string[]; label: string; icon: IconName }[];
 /** Key services are read by the background, which needs the API host's permission once. */
 const KEY_HOSTS = { deepseek: 'https://api.deepseek.com/*', openrouter: 'https://openrouter.ai/*' } as const;
@@ -479,10 +491,11 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
       </div>
 
       <!-- Persian tools -->
-      <div v-if="current === 'persian' && fixer && jalali" class="stack">
+      <div v-if="current === 'persian' && fixer && jalali && money" class="stack">
         <Panel v-model="fixer.enabled" icon="fix" title="نوشته‌ی فارسی" hint="میان‌بر Alt + Shift + F یا راست‌کلیک روی کادر متن: نیم‌فاصله، «ی» و «ک» فارسی، ویرگول و علامت سؤال فارسی؛ و اگر با صفحه‌کلید انگلیسی نوشته باشید (sghl)، تبدیل به «سلام».">
           <Switch v-model="fixer.arabicLetters" icon="text" label="«ي» و «ك» عربی، هنگام نوشتن فارسی شوند" />
           <Switch v-model="fixer.autoZwnj" icon="input" label="نیم‌فاصله‌ی خودکار بعد از «می» و «نمی»" hint="با زدن فاصله بعد از «می» در ابتدای کلمه، نیم‌فاصله گذاشته می‌شود." />
+          <Switch v-model="fixer.latinDigits" icon="hash" label="رقم انگلیسی در کادرهای عددی" hint="در کادر شماره‌ی موبایل، کد تأیید، شماره‌ی کارت و مانند این‌ها، رقم فارسی هنگام نوشتن یا چسباندن انگلیسی می‌شود؛ بسیاری از سایت‌ها ۰۹۱۲ را قبول نمی‌کنند." />
         </Panel>
         <Panel v-model="jalali.enabled" icon="calendar" title="تاریخ شمسی" hint="تاریخ‌هایی مثل Dec 13, 2026 یا 2026-12-13 در همه‌ی سایت‌ها شمسی نشان داده می‌شوند. نشانگر موس روی تاریخ، اصل آن را نشان می‌دهد.">
           <div class="sample"><span dir="ltr">Dec 13, 2026</span><Icon name="arrowLeft" :size="16" /><span>۲۲ آذر ۱۴۰۵</span></div>
@@ -490,9 +503,24 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
         <Panel title="سایت‌های مستثنی از تاریخ شمسی" icon="ban">
           <HostList v-model="jalali.excluded" empty="فهرست خالی است." />
         </Panel>
+        <Panel v-model="money.enabled" icon="coins" title="ریال و تومان" hint="نشانگر موس را روی قیمتی به ریال نگه دارید تا معادلش به تومان، و برای مبلغ‌های بزرگ به حروف (مثل ۱۲٫۵ میلیون تومان)، نشان داده شود. چیزی در صفحه عوض نمی‌شود." />
       </div>
 
       <!-- AI usage -->
+      <div v-if="current === 'prompts' && promptSet" class="stack">
+        <Panel title="پرامپت‌های من" icon="chats2" :hint="`${promptSet.prompts.length.toLocaleString('fa')} پرامپت. هر تغییری همان لحظه ذخیره می‌شود.`">
+          <template #action>
+            <button type="button" class="btn primary" @click="addPrompt"><Icon name="plus" :size="16" />پرامپت تازه</button>
+          </template>
+          <div v-for="p in promptSet.prompts" :key="p.id" class="prompt-row">
+            <input v-model="p.title" type="text" dir="auto" maxlength="80" placeholder="نام، مثلاً «خلاصه»" aria-label="نام پرامپت" />
+            <textarea v-model="p.text" rows="3" dir="auto" maxlength="8000" placeholder="متن پرامپت" aria-label="متن پرامپت" />
+            <button type="button" class="icon-btn" title="حذف" aria-label="حذف این پرامپت" @click="removePrompt(p.id)"><Icon name="trash" :size="18" /></button>
+          </div>
+          <p v-if="!promptSet.prompts.length" class="empty">هنوز پرامپتی ندارید. با «پرامپت تازه» یکی بسازید.</p>
+        </Panel>
+      </div>
+
       <div v-if="current === 'usage' && usage" class="stack">
         <Panel v-model="usage.enabled" icon="gauge" title="سنجش مصرف" hint="عددها از حساب خودتان، وقتی سایت سرویس در یکی از زبانه‌ها باز است، خوانده می‌شوند و از مرورگر بیرون نمی‌روند. نتیجه در پنجره‌ی افزونه، بخش «مصرف».">
           <Switch v-for="id in WEB_SERVICES" :key="id" :model-value="serviceOn(id)" icon="sparkle" :label="SERVICES[id].label" :hint="SERVICES[id].note" @update:model-value="setService(id, $event)" />
@@ -800,5 +828,29 @@ h1 {
   .crumb {
     display: none;
   }
+}
+.prompt-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.prompt-row input {
+  grid-column: 1;
+}
+.prompt-row textarea {
+  grid-column: 1;
+  min-height: 76px;
+}
+.prompt-row .icon-btn {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+}
+.empty {
+  margin: 0;
+  padding: 16px;
+  color: var(--text-3);
+  font-size: var(--fs-md);
 }
 </style>

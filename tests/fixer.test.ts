@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fixArabic, layoutDirection, smartFix, swapLayout, tidy, ZWNJ } from '@/modules/fixer/text';
+import { fixArabic, layoutDirection, smartFix, swapLayout, tidy, ZWNJ, latinDigits, wantsDigits } from '@/modules/fixer/text';
 
 const Z = ZWNJ;
 
@@ -30,5 +30,29 @@ describe('Persian text fixer', () => {
     expect(swapLayout('sghl o,fd')).toBe('سلام خوبی');
     expect(swapLayout('سمخ')).toBe('slo');
     expect(smartFix('ld v,l')).toBe(`می${Z}روم`);
+  });
+});
+
+describe('digits in number fields', () => {
+  const input = (attrs: Record<string, string>) => {
+    const el = document.createElement('input');
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  };
+
+  it('turns Persian and Arabic digits into 0–9', () => {
+    expect(latinDigits('۰۹۱۲ ٣٤٥ abc')).toBe('0912 345 abc');
+  });
+
+  it('knows which fields want digits', () => {
+    expect(wantsDigits(input({ type: 'tel' }))).toBe(true);
+    expect(wantsDigits(input({ type: 'number' }))).toBe(true);
+    expect(wantsDigits(input({ inputmode: 'numeric' }))).toBe(true);
+    expect(wantsDigits(input({ autocomplete: 'one-time-code' }))).toBe(true);
+    expect(wantsDigits(input({ pattern: '[0-9]{11}' }))).toBe(true);
+    expect(wantsDigits(input({ placeholder: 'شماره موبایل' }))).toBe(true);
+    expect(wantsDigits(input({ name: 'otp_code' }))).toBe(true);
+    expect(wantsDigits(input({ type: 'text', name: 'q', placeholder: 'جست‌وجو' }))).toBe(false);
+    expect(wantsDigits(document.createElement('textarea'))).toBe(false);
   });
 });

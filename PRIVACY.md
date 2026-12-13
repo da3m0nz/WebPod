@@ -13,6 +13,8 @@ WebPod runs in your browser. It has no server, no account, no analytics and no t
 - **Screenshots** are kept in the extension's local storage (the 10 most recent) until you download or copy them.
 - **AI usage numbers:** on claude.ai, chatgpt.com, grok.com and cursor.com, WebPod asks the site for your own usage with your existing sign-in, the same request the site's usage page makes, and stores the numbers in extension storage. They are never sent anywhere else.
 - **Chat export** reads the open conversation only when you press export, and saves the file on your device.
+- **Prompts** you save are kept in extension storage. Putting one into a page writes it into that page's text box only when you click it; if there is no box, it is copied to your clipboard instead.
+- **Find in page** and the **rial to toman** label read the page's text on your device only, and change nothing on the page.
 - **Clipboard:** with clean copy on, WebPod rewrites what *you* copy on the sites where right-to-left is on into clean HTML. It never reads your clipboard.
 
 ## What is sent, and where
@@ -38,12 +40,12 @@ If you enter a DeepSeek or OpenRouter key for the usage meter, WebPod sends it o
 
 - `storage` — settings.
 - `unlimitedStorage` — room for fonts you upload.
-- `activeTab`, `scripting` — screenshots of the tab you choose, and the RTL fix on sites you add.
+- `activeTab`, `scripting` — screenshots of the tab you choose, the RTL fix on sites you add, Persian find and putting a prompt into the page, only when you ask.
 - `contextMenus` — right-click entries for translation and screenshots.
 - `downloads` — saving screenshots and exported chats.
 - `sidePanel`, `offscreen` (Chrome) — the translation side panel, and a hidden page that runs the browser's built-in translator.
 - `alarms`, `notifications` — refreshing the usage meter every 15 minutes and telling you when a limit is near or has reset.
-- Access to all sites — the Persian font, text-selection translation, the Persian writing fixer and Jalali dates work on every page; the right-to-left fix runs on the built-in sites (and any you add). "Every site" mode asks once for access to all sites so the right-to-left fix can run everywhere; it reads pages only on your device and sends nothing.
+- Access to all sites — the Persian font, text-selection translation, the Persian writing fixer (including Latin digits in number fields), Jalali dates and the rial to toman label work on every page; the right-to-left fix runs on the built-in sites (and any you add). "Every site" mode asks once for access to all sites so the right-to-left fix can run everywhere; it reads pages only on your device and sends nothing.
 - Fonts are handed to pages as bytes from the extension, not as file addresses, so the extension's files are not open to websites.
 - Access to the translation services listed above.
 

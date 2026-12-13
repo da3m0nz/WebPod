@@ -112,6 +112,15 @@
     },
     {
       "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/money.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
         "https://claude.ai/*",
         "https://chatgpt.com/*",
         "https://grok.com/*",
@@ -154,6 +163,9 @@
     },
     "pick-rtl": {
       "description": "__MSG_cmdPickRtl__"
+    },
+    "find-persian": {
+      "description": "__MSG_cmdFind__"
     }
   },
   "side_panel": {

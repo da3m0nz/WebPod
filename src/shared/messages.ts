@@ -23,6 +23,10 @@ export interface Requests {
   'chat:export': { req: { tabId: number; format: ChatFormat }; res: void };
   /** Pick a part of the page, to set it right to left or to translate it. */
   pick: { req: { tabId: number; mode: 'rtl' | 'translate' }; res: void };
+  /** Put a saved prompt into the tab's text box; `inserted` is false when no box was found. */
+  'prompt:insert': { req: { tabId: number; text: string }; res: { inserted: boolean } };
+  /** Open the Persian find bar in a tab. */
+  find: { req: { tabId: number }; res: void };
   /** Read and translate the text in an image (screenshot editor). */
   'image:translate': { req: { dataUrl: string; target?: string }; res: { original: string; translation: string; source: string; target: string } };
 }

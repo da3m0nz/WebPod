@@ -75,6 +75,14 @@ Turn on **every site** and Persian text is fixed anywhere: pages without Persian
 
 **Persian writing fixer.** While you type, Arabic ي and ك become Persian ی and ک, and «می» can get its half-space on its own. Press Alt + Shift + F (or right-click a text field) to tidy a field: half-spaces before «ها» and «تر», Persian comma and question mark, spacing around punctuation. Typed on the wrong keyboard layout? «sghl» turns into «سلام», and back.
 
+**Persian find in page.** The browser's own find misses Persian written with Arabic ي and ك, half-spaces or short vowels. WebPod's find bar (right-click, the popup or a shortcut you choose) treats ي/ی, ك/ک, Persian and Latin digits, spaces and half-spaces alike, so «می خواهم» finds «می‌خواهم». Matches are painted without changing the page.
+
+**Digits in forms.** In phone, card, code and other number fields, Persian digits become 0–9 as you type or paste, since many sites refuse ۰۹۱۲.
+
+**Rials and tomans.** Rest the mouse on a price in rials to see it in tomans, and big amounts in words (۱۲٫۵ میلیون تومان).
+
+**Prompt library.** Keep the prompts you write often and put one into the text box of ChatGPT, Claude or any site with one click from the popup. Edit them in the settings; they stay in the browser.
+
 **Jalali dates.** Gregorian dates on any site (Dec 13, 2026, 13 December 2026, 2026-12-13, GitHub's Dec 13) are shown in the Persian calendar, 22 Azar 1405; hover to see the original. Off per site from the popup.
 
 **AI chat export.** Save a conversation from ChatGPT, Claude, Gemini, DeepSeek, Grok, Perplexity or Le Chat as Markdown, Word or PDF, with the right direction for every paragraph and code kept left to right.
@@ -85,7 +93,9 @@ Turn on **every site** and Persian text is fixed anywhere: pages without Persian
 - The numbers come from your own signed-in session on each site, read in the browser while the site is open in a tab; they are not sent anywhere. These sites' usage endpoints are not public APIs and can change.
 - Not possible yet: Gemini and Antigravity (no published numbers; Antigravity and Gemini CLI are desktop apps), Grok inside X, GitHub Copilot.
 
-**Shortcuts:** right-to-left Alt + Shift + R · region screenshot Alt + Shift + S · translate page Alt + Shift + T · fix Persian text Alt + Shift + F
+**Shortcuts:** right-to-left Alt + Shift + R · region screenshot Alt + Shift + S · translate page Alt + Shift + T · fix Persian text Alt + Shift + F · Persian find: choose your own in the browser's shortcut settings.
+
+A short **welcome page** opens after installing: what WebPod does, pinning it, the "every site" choice and the shortcuts.
 
 ## Build from source
 
@@ -164,10 +174,15 @@ WebPod is free software under the [GNU Affero General Public License v3.0 or lat
 - ‏**ترجمه:** دکمه‌ی ترجمه کنار متن انتخاب‌شده یا کلید Shift، ترجمه‌ی کل صفحه یا **فقط یک بخش** از آن، و ترجمه‌ی سریع در پنجره‌ی افزونه. با **دو بار کلیک** روی یک واژه، معنی‌اش می‌آید. **نوشته‌ی خودتان را پیش از فرستادن ترجمه کنید:** فارسی بنویسید، روی کادر راست‌کلیک کنید و انگلیسی بفرستید. **پنل کناری** ترجمه کنار صفحه باز می‌ماند و **تاریخچه‌ی** جستجوپذیر ترجمه‌ها را دارد که فقط در همین مرورگر می‌ماند. گوگل، مایکروسافت و **ترجمه‌ی داخلی مرورگر** (کروم ۱۳۸ به بعد، روی همین رایانه و بدون اینترنت) رایگان‌اند؛ DeepL، Gemini و سرویس‌های سازگار با OpenAI با کلید خودتان.
 - ‏**اسکرین‌شات:** ناحیه‌ی دلخواه، بخش دیده‌شده یا کل صفحه، با ویرایشگر فلش، کادر، خط، قلم، متن فارسی، محو کردن و برش؛ ذخیره به PNG، JPG یا **PDF**. با **تأخیر ۳، ۵ یا ۱۰ ثانیه** می‌توانید اول منویی را باز کنید. **متن داخل تصویر** هم با کلید Gemini یا OpenAI خوانده و ترجمه می‌شود.
 - ‏**نوشته‌ی فارسی درست:** هنگام نوشتن، «ي» و «ك» عربی به «ی» و «ک» فارسی تبدیل می‌شوند و «می» می‌تواند خودکار نیم‌فاصله بگیرد. با Alt + Shift + F یا راست‌کلیک روی کادر متن، نیم‌فاصله‌ی «ها» و «تر»، ویرگول و علامت سؤال فارسی و فاصله‌ی نشانه‌ها درست می‌شود. اگر با صفحه‌کلید انگلیسی نوشته باشید، «sghl» به «سلام» تبدیل می‌شود و برعکس.
+- ‏**جست‌وجوی فارسی در صفحه:** جست‌وجوی خود مرورگر متنی را که با «ي» و «ك» عربی، نیم‌فاصله یا اعراب نوشته شده پیدا نمی‌کند. نوار جست‌وجوی وب‌پاد (از راست‌کلیک، پنجره‌ی افزونه یا میان‌بری که خودتان انتخاب کنید) «ي» و «ی»، «ك» و «ک»، رقم فارسی و انگلیسی، فاصله و نیم‌فاصله را یکی می‌داند؛ «می خواهم» هم «می‌خواهم» را پیدا می‌کند. چیزی در صفحه عوض نمی‌شود.
+- ‏**رقم درست در فرم‌ها:** در کادر شماره‌ی موبایل، کارت، کد تأیید و دیگر کادرهای عددی، رقم فارسی هنگام نوشتن یا چسباندن انگلیسی می‌شود؛ بسیاری از سایت‌ها ۰۹۱۲ را قبول نمی‌کنند.
+- ‏**ریال و تومان:** نشانگر موس را روی قیمتی به ریال نگه دارید تا معادلش به تومان، و مبلغ‌های بزرگ به حروف (۱۲٫۵ میلیون تومان)، نشان داده شود.
+- ‏**کتابخانه‌ی پرامپت:** پرامپت‌هایی که زیاد می‌نویسید را نگه دارید و از پنجره‌ی افزونه، با یک کلیک در کادر نوشتن ChatGPT، Claude یا هر سایتی بگذارید. ویرایششان در تنظیمات است و فقط در مرورگر می‌مانند.
 - ‏**تاریخ شمسی:** تاریخ‌های میلادی همه‌ی سایت‌ها (مثل Dec 13, 2026 یا 2026-12-13 در گیت‌هاب و جیمیل) شمسی نشان داده می‌شوند: ۲۲ آذر ۱۴۰۵. با نگه داشتن موس روی تاریخ، اصل آن دیده می‌شود.
 - ‏**خروجی گفتگوی هوش مصنوعی:** گفتگو در ChatGPT، Claude، Gemini، DeepSeek، Grok، Perplexity و Le Chat به Markdown، Word یا PDF، با جهت درست هر پاراگراف.
 - ‏**میزان مصرف هوش مصنوعی:** چقدر از هر سهمیه مصرف شده، چقدر مانده و کی دوباره پر می‌شود، با خبر نزدیک سقف (پیش‌فرض ۸۰٪) و هنگام پر شدن دوباره. Claude و Claude Code، ChatGPT و Codex، Grok، Cursor، و موجودی API در DeepSeek و OpenRouter. عددها از حساب خودتان در همان سایت خوانده می‌شوند و جایی فرستاده نمی‌شوند. Gemini، Antigravity، Grok در X و GitHub Copilot عدد مصرف را در دسترس نمی‌گذارند.
-- ‏**میان‌برها:** راست‌چین Alt + Shift + R، اسکرین‌شات ناحیه Alt + Shift + S، ترجمه‌ی صفحه Alt + Shift + T، مرتب کردن نوشته‌ی فارسی Alt + Shift + F.
+- ‏**میان‌برها:** راست‌چین Alt + Shift + R، اسکرین‌شات ناحیه Alt + Shift + S، ترجمه‌ی صفحه Alt + Shift + T، مرتب کردن نوشته‌ی فارسی Alt + Shift + F؛ میان‌بر جست‌وجوی فارسی را خودتان در تنظیمات میان‌برهای مرورگر انتخاب کنید.
+- ‏**صفحه‌ی خوش‌آمد:** بعد از نصب، یک صفحه‌ی کوتاه سه‌مرحله‌ای باز می‌شود: وب‌پاد چه می‌کند، سنجاق کردن، راست‌چین در همه‌ی سایت‌ها و میان‌برها.
 
 ### ‏ساخت از کد
 

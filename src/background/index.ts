@@ -7,6 +7,8 @@ import { rtlStore, type RtlSettings } from '@/shared/settings';
 import { ALL_SITES, allMatches } from '@/modules/rtl/sites';
 import { capture } from './capture';
 import { exportChat } from './chat';
+import { openFind } from './find';
+import { insertPrompt } from './prompt';
 import { pickPart, type PickMode } from './pick';
 import { refreshUsage, saveSnapshot, setupUsage } from './usage';
 import { dictionary, translate, translateImage } from './translate';
@@ -100,6 +102,7 @@ const MENUS: chrome.contextMenus.CreateProperties[] = [
   { id: 'translate-field', title: 'ترجمه‌ی نوشته‌ی این کادر', contexts: [chrome.contextMenus.ContextType.EDITABLE] },
   { id: 'pick-translate', title: 'ترجمه‌ی یک بخش از صفحه', contexts: [chrome.contextMenus.ContextType.PAGE] },
   { id: 'pick-rtl', title: 'راست‌چین کردن یک بخش از صفحه', contexts: [chrome.contextMenus.ContextType.PAGE] },
+  { id: 'find', title: 'جست‌وجوی فارسی در صفحه', contexts: [chrome.contextMenus.ContextType.PAGE, chrome.contextMenus.ContextType.SELECTION] },
   { id: 'fixer-tidy', title: 'مرتب کردن نوشته‌ی فارسی', contexts: [chrome.contextMenus.ContextType.EDITABLE] },
   { id: 'fixer-layout', title: 'تبدیل حروف (sghl ← سلام)', contexts: [chrome.contextMenus.ContextType.EDITABLE] },
 ];
@@ -117,7 +120,7 @@ async function onInstallOrStart() {
 
 ext.runtime.onInstalled.addListener((details) => {
   void onInstallOrStart();
-  if (details.reason === 'install') void ext.runtime.openOptionsPage();
+  if (details.reason === 'install') void ext.tabs.create({ url: ext.runtime.getURL('ui/welcome/index.html') });
 });
 ext.runtime.onStartup.addListener(() => void onInstallOrStart());
 
@@ -140,6 +143,7 @@ ext.contextMenus.onClicked.addListener((info, tab) => {
   else if (info.menuItemId === 'translate-field') void sendTab(tab.id, { type: 'translate:field' });
   else if (info.menuItemId === 'pick-translate') runPick(tab.id, 'translate');
   else if (info.menuItemId === 'pick-rtl') runPick(tab.id, 'rtl');
+  else if (info.menuItemId === 'find') void openFind(tab.id).catch(() => {});
   else if (info.menuItemId === 'fixer-tidy') void sendTab(tab.id, { type: 'fixer:run', mode: 'tidy' });
   else if (info.menuItemId === 'fixer-layout') void sendTab(tab.id, { type: 'fixer:run', mode: 'layout' });
 });
@@ -158,6 +162,8 @@ ext.commands.onCommand.addListener(async (command, tab) => {
     void sendTab(tab.id, { type: 'translate:field' });
   } else if (command === 'pick-rtl' && tab?.id) {
     runPick(tab.id, 'rtl');
+  } else if (command === 'find-persian' && tab?.id) {
+    void openFind(tab.id).catch(() => {});
   } else if (command === 'fix-text' && tab?.id) {
     void sendTab(tab.id, { type: 'fixer:run', mode: 'tidy' });
   }
@@ -179,6 +185,8 @@ serve({
     // Reply at once: the popup closes while the user picks.
     runPick(req.tabId, req.mode);
   },
+  find: (req) => openFind(req.tabId),
+  'prompt:insert': (req) => insertPrompt(req.tabId, req.text),
   'image:translate': (req) => translateImage(req.dataUrl, req.target),
   'rtl:state': (req, sender) => {
     if (sender.tab?.id !== undefined && sender.frameId === 0) paintTab(sender.tab.id, req.active);

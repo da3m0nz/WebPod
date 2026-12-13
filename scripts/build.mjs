@@ -24,12 +24,14 @@ const CONTENT = {
   capture: 'modules/capture/inject.ts', // injected on demand
   fixer: 'modules/fixer/content.ts',
   jalali: 'modules/jalali/content.ts',
+  money: 'modules/money/content.ts',
   usage: 'modules/usage/content.ts', // AI sites only
   chat: 'modules/chat/inject.ts', // injected on demand
   pick: 'modules/pick/inject.ts', // injected on demand
   picked: 'modules/pick/content.ts',
+  find: 'modules/find/inject.ts', // injected on demand
 };
-const PAGES = ['popup', 'options', 'editor', 'print', 'sidepanel', 'offscreen'];
+const PAGES = ['popup', 'options', 'editor', 'print', 'sidepanel', 'offscreen', 'welcome'];
 
 const shared = {
   configFile: false,

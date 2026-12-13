@@ -4,7 +4,7 @@ import { patternFromUrl, siteKeyFor } from '@/modules/rtl/sites';
 import { ext } from '@/shared/browser';
 import type { CaptureMode, ChatFormat, TabCommand } from '@/shared/messages';
 import { call } from '@/shared/rpc';
-import { captureStore, fontFor, fontStore, jalaliStore, pickStore, rtlStore, translateStore } from '@/shared/settings';
+import { captureStore, fontFor, fontStore, jalaliStore, pickStore, promptStore, rtlStore, translateStore, type Prompt } from '@/shared/settings';
 import { FONT_NAMES, FONTS } from '@/shared/fonts';
 import Icon from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
@@ -21,12 +21,29 @@ const tr = useStore(translateStore);
 const jalali = useStore(jalaliStore);
 const picks = useStore(pickStore);
 const cap = useStore(captureStore);
+const promptList = useStore(promptStore);
+const promptQuery = ref('');
+const prompts = computed(() => {
+  const q = promptQuery.value.trim();
+  const all = promptList.value?.prompts ?? [];
+  return q ? all.filter((p) => p.title.includes(q) || p.text.includes(q)) : all;
+});
+const promptNote = ref('');
+
+/** Into the page's text box; when there is none, onto the clipboard. */
+async function usePrompt(p: Prompt) {
+  promptNote.value = '';
+  const res = tab.value?.id && pattern.value ? await call('prompt:insert', { tabId: tab.value.id, text: p.text }).catch(() => null) : null;
+  if (res?.inserted) return window.close();
+  await navigator.clipboard.writeText(p.text).catch(() => {});
+  promptNote.value = `«${p.title}» کپی شد؛ در کادر نوشتن بچسبانید.`;
+}
 
 const DELAYS = [0, 3, 5, 10];
 const customFonts = useCustomFonts();
 const version = ext.runtime.getManifest().version.split('.').map((n) => Number(n).toLocaleString('fa')).join('٫');
 
-type Tab = 'home' | 'translate' | 'capture' | 'usage';
+type Tab = 'home' | 'translate' | 'capture' | 'prompts' | 'usage';
 const view = ref<Tab>('home');
 
 /** Selection translation on this site (the per-site exclusion list). */
@@ -154,6 +171,16 @@ async function pick(mode: 'rtl' | 'translate') {
   window.close();
 }
 
+async function find() {
+  if (!tab.value?.id) return;
+  try {
+    await call('find', { tabId: tab.value.id });
+    window.close();
+  } catch (e) {
+    notice.value = e instanceof Error ? e.message : String(e);
+  }
+}
+
 const jalaliHere = computed({
   get: () => !!jalali.value?.enabled && !jalali.value.excluded.includes(host.value),
   set: (on: boolean) => {
@@ -235,6 +262,12 @@ function openSidePanel() {
 }
 
 /** Open settings in a tab, falling back to a plain tab where openOptionsPage fails, then close the popup. */
+/** Settings at one section. */
+async function openOptionsAt(section: string) {
+  await ext.tabs.create({ url: ext.runtime.getURL(`ui/options/index.html#${section}`) });
+  window.close();
+}
+
 async function openOptions() {
   try {
     await ext.runtime.openOptionsPage();
@@ -322,6 +355,10 @@ async function openOptions() {
             <span class="grow">اندازه</span>
             <Range v-model="sizeModel" label="اندازه‌ی قلم این سایت" :min="80" :max="150" :step="5" :format="(v) => `${v.toLocaleString('fa')}٪`" />
           </div>
+          <button type="button" class="item" @click="find">
+            <Icon name="search" :size="18" />
+            <span class="grow">جست‌وجوی فارسی در صفحه</span>
+          </button>
           <button type="button" class="item" @click="toTab({ type: 'translate:page' })">
             <Icon name="translate" :size="18" />
             <span class="grow">ترجمه‌ی کل صفحه</span>
@@ -354,6 +391,22 @@ async function openOptions() {
       </template>
 
       <UsagePane v-if="view === 'usage'" />
+
+      <!-- Prompts -->
+      <section v-if="view === 'prompts'" class="pane">
+        <h2><Icon name="chats2" :size="18" />پرامپت‌ها</h2>
+        <input v-if="(promptList?.prompts.length ?? 0) > 5" v-model="promptQuery" type="text" dir="auto" placeholder="جست‌وجو در پرامپت‌ها" aria-label="جست‌وجو در پرامپت‌ها" />
+        <div v-if="prompts.length" class="list">
+          <button v-for="p in prompts" :key="p.id" type="button" class="item prompt" @click="usePrompt(p)">
+            <span class="grow">{{ p.title || 'بی‌نام' }}<small>{{ p.text.trim().split('\n')[0] }}</small></span>
+            <Icon name="arrowLeft" :size="16" />
+          </button>
+        </div>
+        <p v-else class="hint">{{ promptQuery ? 'چیزی پیدا نشد.' : 'هنوز پرامپتی ندارید.' }}</p>
+        <p v-if="promptNote" class="notice" role="status">{{ promptNote }}</p>
+        <p class="hint">روی یکی بزنید تا در کادر نوشتن همین صفحه قرار بگیرد.</p>
+        <button type="button" class="btn" @click="openOptionsAt('prompts')"><Icon name="pen" :size="16" />افزودن و ویرایش</button>
+      </section>
 
       <!-- Translate -->
       <section v-if="view === 'translate'" class="pane">
@@ -417,6 +470,9 @@ async function openOptions() {
       </button>
       <button type="button" :aria-current="view === 'capture' ? 'page' : undefined" @click="view = 'capture'">
         <Icon name="camera" :size="20" :fill="view === 'capture'" /><span>اسکرین‌شات</span>
+      </button>
+      <button type="button" :aria-current="view === 'prompts' ? 'page' : undefined" @click="view = 'prompts'">
+        <Icon name="chats2" :size="20" :fill="view === 'prompts'" /><span>پرامپت</span>
       </button>
       <button type="button" :aria-current="view === 'usage' ? 'page' : undefined" @click="view = 'usage'">
         <Icon name="gauge" :size="20" :fill="view === 'usage'" /><span>مصرف</span>
@@ -605,6 +661,24 @@ button.item:hover {
 .grow {
   flex: 1;
 }
+.pane .list {
+  margin: 0;
+}
+.prompt {
+  min-height: 56px;
+  padding-block: 8px;
+}
+.prompt .grow {
+  min-width: 0;
+}
+.prompt small {
+  display: block;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .item :deep(.range) {
   flex: none;
   width: 176px;
@@ -773,7 +847,7 @@ h2 {
 .tabs {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   height: 62px;
   border-top: 1px solid var(--border);
   background: var(--surface-2);

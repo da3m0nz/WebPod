@@ -83,3 +83,28 @@ export function swapLayout(s: string, to = layoutDirection(s)): string {
 export function smartFix(s: string): string {
   return layoutDirection(s) === 'fa' ? tidy(swapLayout(s, 'fa')) : tidy(s);
 }
+
+/** Persian (۰–۹) and Arabic (٠–٩) digits as 0–9. */
+export const latinDigits = (s: string): string =>
+  s.replace(/[\u06f0-\u06f9\u0660-\u0669]/g, (d) => String((d.charCodeAt(0) & 0xf) % 10));
+
+const NUMERIC_TYPE = /^(number|tel)$/i;
+const NUMERIC_MODE = /^(numeric|decimal|tel)$/i;
+const NUMERIC_AUTOCOMPLETE = /one-time-code|tel|cc-number|cc-csc|cc-exp|postal-code|bday/i;
+/** Names and labels of fields that want digits (English and Persian). */
+const NUMERIC_NAME =
+  /otp|code|phone|mobile|cell|tel|card|cvv|cvc|zip|postal|pin|national|melli|amount|price|شماره|موبایل|همراه|تلفن|کد|کارت|مبلغ|قیمت/i;
+
+/** A field meant for digits: a number or phone input, or one whose hints ask for digits. */
+export function wantsDigits(el: {
+  tagName: string; type?: string; inputMode?: string; autocomplete?: string; pattern?: string;
+  name?: string; id?: string; placeholder?: string; getAttribute(n: string): string | null;
+}): boolean {
+  if (el.tagName !== 'INPUT') return false;
+  if (NUMERIC_TYPE.test(el.type ?? '')) return true;
+  if (NUMERIC_MODE.test(el.inputMode || el.getAttribute('inputmode') || '')) return true;
+  if (NUMERIC_AUTOCOMPLETE.test(el.autocomplete || el.getAttribute('autocomplete') || '')) return true;
+  if (/\\d|\[0-9/.test(el.pattern || el.getAttribute('pattern') || '')) return true;
+  const hints = [el.name, el.id, el.placeholder, el.getAttribute('aria-label')].filter(Boolean).join(' ');
+  return NUMERIC_NAME.test(hints);
+}
