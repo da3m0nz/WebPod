@@ -1,6 +1,6 @@
 import type { RtlSettings } from '@/shared/settings';
 import { closesInRTL, isMixedBlock, isRTLBlock, LATIN_RE, RTL_RE } from '@/shared/text';
-import { BLOCKS, BOX, CHROME, DIR, EDITABLE, MARK } from './attrs';
+import { ALIGN, BLOCKS, BOX, CHROME, DIR, EDITABLE, MARK } from './attrs';
 import { hasCodeAttrs, looksLikeCode } from './code';
 import { localizeDigits, restoreDigits } from './digits';
 import { isolateRuns, unwrapRuns } from './runs';
@@ -31,8 +31,22 @@ function signature(text: string): string {
   return `${text.length}:${(h >>> 0).toString(36)}`;
 }
 
+/**
+ * Marks force `text-align: start`. Centered text (a README title, a centered
+ * caption) stays centered: its alignment is read once, before the first mark.
+ */
 function setMark(el: Element, value: string) {
-  if (el.getAttribute(MARK) !== value) el.setAttribute(MARK, value);
+  if (el.getAttribute(MARK) === value) return;
+  if (!el.hasAttribute(MARK) && isCentered(el)) el.setAttribute(ALIGN, 'center');
+  el.setAttribute(MARK, value);
+}
+
+const isCentered = (el: Element) =>
+  el.getAttribute('align')?.toLowerCase() === 'center' || getComputedStyle(el).textAlign.includes('center');
+
+function clearMark(el: Element) {
+  el.removeAttribute(MARK);
+  el.removeAttribute(ALIGN);
 }
 
 /** Latin-only text may be force-overridden; mixed text must keep bidi or Persian renders backwards. */
@@ -117,7 +131,7 @@ export class RtlEngine {
     unwrapRuns(root, 'tree');
     for (const el of root.querySelectorAll(`[${DIR}]`)) this.restoreEditableDir(el);
     for (const el of root.querySelectorAll(`[${MARK}], [${BOX}]`)) {
-      el.removeAttribute(MARK);
+      clearMark(el);
       el.removeAttribute(BOX);
     }
   }
@@ -202,7 +216,7 @@ export class RtlEngine {
     if (editable) {
       if (!s.inputDir) {
         this.restoreEditableDir(el);
-        el.removeAttribute(MARK);
+        clearMark(el);
         return;
       }
       this.applyEditableDir(el);
@@ -212,7 +226,7 @@ export class RtlEngine {
     if (!editable && (el.closest(CHROME) || isLayoutRow(el))) {
       unwrapRuns(el);
       restoreDigits(el);
-      el.removeAttribute(MARK);
+      clearMark(el);
       return;
     }
     const hasText = text.trim() !== '';
@@ -236,7 +250,7 @@ export class RtlEngine {
     // punctuation jumps to the wrong end. A bilingual line on an LTR page is
     // marked too, so its Persian run gets the typography.
     if (hasText && (inRTLContext(el) || isMixedBlock(text))) setMark(el, ltrMark(text));
-    else el.removeAttribute(MARK);
+    else clearMark(el);
     if (wasRTL) this.reclassifyInside(el);
   }
 
@@ -248,7 +262,7 @@ export class RtlEngine {
     const codey = looksLikeCode(text) || hasCodeAttrs(el);
     if (isRTLBlock(text) && !codey) setMark(el, 'rtl');
     else if (block || (text.trim() && inRTLContext(el))) setMark(el, ltrMark(text));
-    else el.removeAttribute(MARK);
+    else clearMark(el);
   }
 
   /**

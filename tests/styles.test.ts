@@ -48,3 +48,13 @@ describe('direction and font rules', () => {
     expect(css).not.toContain('url(');
   });
 });
+
+describe('centered text rule', () => {
+  it('beats the start alignment of marks and justify', () => {
+    const css = buildCss({ ...rtlStore.normalize({}), justify: true }, null);
+    const rule = css.split('\n').find((r) => r.includes('data-wp-align'))!;
+    document.body.innerHTML = '<h1 data-wp="rtl" data-wp-align="center">x</h1>';
+    expect(document.querySelector('h1')!.matches(rule.slice(0, rule.indexOf('{')))).toBe(true);
+    expect(rule).toContain('text-align:center!important');
+  });
+});

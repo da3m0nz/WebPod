@@ -1,5 +1,5 @@
 import { firstStrong, isRTLBlock, LATIN_RE, RTL_RE } from '@/shared/text';
-import { BOX, COPY_FLAG, EDITABLE, MARK } from './attrs';
+import { ALIGN, BOX, COPY_FLAG, EDITABLE, MARK } from './attrs';
 
 /**
  * Clean copy: when a selection contains Persian, replace the clipboard's HTML
@@ -46,6 +46,7 @@ export function cleanFragment(root: DocumentFragment | HTMLElement): void {
   for (const el of root.querySelectorAll<HTMLElement>('*')) {
     const dir = BLOCK_TAGS.has(el.tagName) && !INHERIT_TAGS.has(el.tagName) ? dirOf(el) : null;
     const run = el.getAttribute('dir') === 'ltr' && !BLOCK_TAGS.has(el.tagName);
+    const centered = el.getAttribute(ALIGN) === 'center' || el.getAttribute('align') === 'center';
     for (const attr of [...el.attributes]) {
       if (!KEEP_ATTRS.has(attr.name)) el.removeAttribute(attr.name);
     }
@@ -58,6 +59,7 @@ export function cleanFragment(root: DocumentFragment | HTMLElement): void {
       el.style.fontFamily = MONO;
     } else if (dir) {
       setDir(el, dir, el.tagName !== 'UL' && el.tagName !== 'OL' && el.tagName !== 'TABLE');
+      if (centered) el.style.textAlign = 'center';
     } else if (run) {
       el.setAttribute('dir', 'ltr'); // a Latin run inside RTL prose
     }

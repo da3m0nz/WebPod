@@ -75,3 +75,21 @@ describe('RtlEngine tables', () => {
     engine.apply(normalizeRtl({}), false);
   });
 });
+
+describe('centered text', () => {
+  it('stays centered when marked, and the marker goes on teardown', async () => {
+    const { RtlEngine } = await import('@/modules/rtl/engine');
+    const { rtlStore } = await import('@/shared/settings');
+    document.body.innerHTML =
+      '<h1 id="t" align="center">وب‌پاد: وب برای فارسی</h1><div style="text-align:center"><p id="c">متن وسط‌چین زیر تیتر</p></div><p id="n">متن معمولی</p>';
+    const engine = new RtlEngine('github');
+    const s = rtlStore.normalize({});
+    engine.apply(s, true);
+    expect(document.getElementById('t')!.getAttribute('data-wp')).toBe('rtl');
+    expect(document.getElementById('t')!.getAttribute('data-wp-align')).toBe('center');
+    expect(document.getElementById('c')!.getAttribute('data-wp-align')).toBe('center');
+    expect(document.getElementById('n')!.hasAttribute('data-wp-align')).toBe(false);
+    engine.apply(s, false);
+    expect(document.querySelectorAll('[data-wp-align]').length).toBe(0);
+  });
+});

@@ -1,6 +1,6 @@
 import { ICONS, KEEP_TREE } from '@/shared/fonts';
 import type { RtlSettings } from '@/shared/settings';
-import { BOX, DIR, MARK, RUN } from './attrs';
+import { ALIGN, BOX, DIR, MARK, RUN } from './attrs';
 
 const R = `[${MARK}="rtl"]`;
 const MIXED = `[${MARK}="ltr-mixed"]`;
@@ -46,6 +46,8 @@ export function buildCss(s: RtlSettings, site: string | null): string {
     `${MIXED},[${RUN}]{direction:ltr!important;text-align:start!important;unicode-bidi:isolate!important}`,
     `[${BOX}="rtl"]{direction:rtl!important}`,
     `${R} pre,${R} code[${MARK}^="ltr"]{unicode-bidi:isolate}`,
+    // More specific than the rules above and than "justify", so centered text stays centered.
+    `[${MARK}][${ALIGN}="center"]{text-align:center!important}`,
     // Text boxes: every line picks its own direction, so a Persian line sits
     // right and an English line left in the same box. After the mark rules,
     // and more specific, so it wins over them.
