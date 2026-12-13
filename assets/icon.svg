@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="28" fill="#0a0a0a"/>
-  <rect x="30" y="38" width="68" height="52" rx="14" fill="#fafafa"/>
-  <rect x="44" y="58" width="40" height="8" rx="4" fill="#0a0a0a"/>
-  <rect x="56" y="90" width="16" height="12" rx="3" fill="#fafafa"/>
-</svg>
+<svg width="1024" height="1024" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><title>WebPod</title><rect width="128" height="128" rx="29" fill="#70ACFF"/><g fill="#1F1E1C"><path d="M20 46Q20 33 33 33H46C49 33 49 31 48 28C43 7 78 7 73 28C72 31 72 33 75 33H87Q99 33 99 45V55C99 58 101 58 104 57C124 52 124 86 104 81C101 80 99 80 99 83V94Q99 107 86 107H33Q20 107 20 94Z"/><g transform="translate(60 70) rotate(-7) scale(1.1)" fill="#FFF9E9"><path d="M-23 -2A7.6 7.6 0 1 1 -9 -6Q-8 -4 -11 -4Q-16 -4 -21 -1Q-23 0 -23 -2ZM23 -2A7.6 7.6 0 1 0 9 -6Q8 -4 11 -4Q16 -4 21 -1Q23 0 23 -2ZM-5 7H5A5 5 0 0 1 -5 7Z"/></g></g></svg>
