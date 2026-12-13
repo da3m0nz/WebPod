@@ -66,17 +66,14 @@ export const FONT_NAMES = Object.keys(FONTS) as FontName[];
 /** Arabic-script ranges plus ZWNJ/ZWJ and bidi marks, for "Persian letters only". */
 export const PERSIAN_RANGE = 'U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF';
 
-/**
- * @font-face rules for one bundled font under a private family name. Browsers fetch a
- * face only when text actually uses it, so declaring every weight is free.
- */
-export function fontFaceCss(name: FontChoice, family: string, url: (path: string) => string, range?: string, size = 100): string {
-  if (!(name in FONTS)) return ''; // uploaded fonts are added with CustomFace
-  return FONTS[name as FontName].files
-    .map(
-      (f) =>
-        `@font-face{font-family:"${family}";src:url("${url(`fonts/${f.file}`)}") format("woff2");` +
-        `font-weight:${f.weight};font-display:swap;${range ? `unicode-range:${range};` : ''}${size !== 100 ? `size-adjust:${size}%;` : ''}}`,
-    )
-    .join('\n');
-}
+/** Icon fonts keep their own font. The list follows FontARA's icon exclusions (MIT). */
+export const ICONS = [
+  '[aria-hidden="true"]', '[class*="fa-"]', '.fa', '.fab', '.fad', '.fal', '.far', '.fas', '.fass', '.fasr', '.fat',
+  '.icofont', '[class*="icon"]', '[class*="Icon"]', '[class*="symbol"]', '[class*="Symbol"]', '.glyphicon',
+  '[class*="material-symbol"]', '[class*="material-icon"]', 'mu', '[class*="mu-"]', '.typcn', '[class*="vjs-"]',
+  '.dashicons', '.codicon', '[data-icon]', 'i:empty',
+].join(',');
+
+/** Code, math and preformatted text keep their own fonts (descendants too). */
+export const KEEP_TREE =
+  'pre, code, kbd, samp, tt, var, svg, math, .katex, .MathJax, mjx-container, .monaco-editor, .CodeMirror, .cm-editor, .ace_editor';

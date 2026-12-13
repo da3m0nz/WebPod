@@ -43,7 +43,8 @@ If you enter a DeepSeek or OpenRouter key for the usage meter, WebPod sends it o
 - `downloads` — saving screenshots and exported chats.
 - `sidePanel`, `offscreen` (Chrome) — the translation side panel, and a hidden page that runs the browser's built-in translator.
 - `alarms`, `notifications` — refreshing the usage meter every 15 minutes and telling you when a limit is near or has reset.
-- Access to all sites — the Persian font, text-selection translation, the Persian writing fixer and Jalali dates work on every page; the right-to-left fix runs on the built-in sites (and any you add).
+- Access to all sites — the Persian font, text-selection translation, the Persian writing fixer and Jalali dates work on every page; the right-to-left fix runs on the built-in sites (and any you add). "Every site" mode asks once for access to all sites so the right-to-left fix can run everywhere; it reads pages only on your device and sends nothing.
+- Fonts are handed to pages as bytes from the extension, not as file addresses, so the extension's files are not open to websites.
 - Access to the translation services listed above.
 
 Questions: https://github.com/da3m0nz/WebPod/issues

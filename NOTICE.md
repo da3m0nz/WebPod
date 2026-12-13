@@ -28,6 +28,21 @@ FontARA.
 The list of icon-font selectors excluded from font replacement in
 `src/modules/fonts/content.ts` follows FontARA's (same MIT notice).
 
+## Dynamic RTL
+
+Some ideas in the right-to-left fix follow Dynamic RTL: "every site" mode
+that wakes only when Persian or Arabic text shows up, marking new text
+before the next paint within a time budget, per-line direction in text
+boxes through `unicode-bidi: plaintext`, leaving pages that are right to
+left already alone (its list of right-to-left languages), giving the font to
+inner spans that set their own, building the font from bytes instead of an
+extension URL, and a grey toolbar icon where the fix is off. WebPod's code
+for them is its own.
+
+- Copyright © soroush5
+- License: MIT
+- Source: https://github.com/soroush5/Dynamic-RTL
+
 ## Translate It
 
 WebPod's translation code is its own. The keyless Google and Microsoft

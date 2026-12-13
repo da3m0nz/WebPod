@@ -1,38 +1,25 @@
-import { ext } from '@/shared/browser';
-import { CustomFace, isCustomFont } from '@/shared/custom-fonts';
-import { fontFaceCss, PERSIAN_RANGE } from '@/shared/fonts';
+import { ICONS, KEEP_TREE, PERSIAN_RANGE } from '@/shared/fonts';
+import { PageFace, whenText } from '@/shared/page-face';
+import { RTL_RE } from '@/shared/text';
 import { fontFor, fontStore, type FontSettings } from '@/shared/settings';
 
 /**
- * Persian font on every site — pure CSS, no DOM walking.
+ * Persian font on every site — CSS and a FontFace, no DOM walking.
  *
- * One stylesheet declares the chosen font under a private family name and
- * applies it to all text except code, math and icon fonts. The browser fetches
- * the font file only when text uses it. Exclusion selectors follow FontARA's
- * icon list (MIT).
+ * One stylesheet applies a private family name to all text except code, math
+ * and icon fonts (exclusions follow FontARA's icon list, MIT). The family is a
+ * FontFace built from the font's bytes once the frame shows text that uses it.
  */
 
 const FAMILY = 'WebPod Font';
 
-const ICONS = [
-  '[aria-hidden="true"]', '[class*="fa-"]', '.fa', '.fab', '.fad', '.fal', '.far', '.fas', '.fass', '.fasr', '.fat',
-  '.icofont', '[class*="icon"]', '[class*="Icon"]', '[class*="symbol"]', '[class*="Symbol"]', '.glyphicon',
-  '[class*="material-symbol"]', '[class*="material-icon"]', 'mu', '[class*="mu-"]', '.typcn', '[class*="vjs-"]',
-  '.dashicons', '.codicon', '[data-icon]', 'i:empty',
-].join(',');
-
-/** Code, math and preformatted text keep their own fonts (descendants too). */
-const KEEP_TREE = 'pre, code, kbd, samp, tt, var, svg, math, .katex, .MathJax, mjx-container, .monaco-editor, .CodeMirror, .cm-editor, .ace_editor';
-
-function buildCss(s: FontSettings, host: string): string {
-  const { font, size } = fontFor(s, host);
-  const faces = fontFaceCss(font, FAMILY, (p) => ext.runtime.getURL(p), s.persianOnly ? PERSIAN_RANGE : undefined, size);
+function buildCss(s: FontSettings): string {
   // With persianOnly, Latin characters fall through to the next family. The
   // site's own font can't be named here, so use the platform UI font.
   const stack = s.persianOnly ? `"${FAMILY}", system-ui, sans-serif` : `"${FAMILY}", sans-serif`;
   const inputs = s.inputs ? '' : ', input, textarea, select, [contenteditable]';
   const skip = `:not(${ICONS}${inputs}):not(:is(${KEEP_TREE}), :is(${KEEP_TREE}) *)`;
-  return `${faces}\nhtml body${skip}, html body *${skip} { font-family: ${stack} !important; }`;
+  return `html body${skip}, html body *${skip} { font-family: ${stack} !important; }`;
 }
 
 const guard = globalThis as { __webpodFonts?: boolean };
@@ -64,13 +51,32 @@ if (!guard.__webpodFonts && location.protocol !== 'chrome-extension:') {
   };
 
   const host = location.hostname;
-  const custom = new CustomFace(FAMILY);
+  const face = new PageFace(FAMILY);
+  // The font's bytes come only once the frame shows text that uses it: Persian
+  // letters with "Persian letters only", any letter otherwise. Frames without
+  // text (ads, trackers) never load it.
+  let seen = { persian: false, any: false };
+  let stopWatch: (() => void) | null = null;
+  let last: FontSettings | null = null;
+  const watch = (persian: boolean) => {
+    stopWatch?.();
+    stopWatch = whenText(persian ? RTL_RE : /\p{L}/u, () => {
+      seen = persian ? { ...seen, persian: true } : { persian: true, any: true };
+      if (last) apply(last);
+    });
+  };
   const apply = (s: FontSettings) => {
+    last = s;
     const on = s.enabled && !s.excluded.includes(host);
-    if (on) attach(buildCss(s, host));
+    if (on) attach(buildCss(s));
     else detach();
+    if (on && !(s.persianOnly ? seen.persian : seen.any)) {
+      watch(s.persianOnly); // may apply at once, when the frame already has the text
+      if (s.persianOnly ? seen.persian : seen.any) return;
+    }
+    const ready = s.persianOnly ? seen.persian : seen.any;
     const { font, size } = fontFor(s, host);
-    void custom.use(on && isCustomFont(font) ? font : null, s.persianOnly ? PERSIAN_RANGE : undefined, size);
+    void face.use(on && ready ? font : null, s.persianOnly ? PERSIAN_RANGE : undefined, size);
   };
 
   void fontStore.load().then(apply);

@@ -5,7 +5,10 @@ export type CaptureMode = 'region' | 'visible' | 'page';
 
 /** Messages exchanged between extension contexts. Every request has a typed reply. */
 export interface Requests {
-  'rtl:state': { req: { active: boolean }; res: void };
+  /** The RTL fix's state in a tab; `auto`: the page is right to left already and left alone. */
+  'rtl:state': { req: { active: boolean; auto?: boolean }; res: void };
+  /** A bundled font's files, for a content script to build FontFace objects from bytes. */
+  'font:bytes': { req: { font: string }; res: { faces: { b64: string; weight: string }[] } };
   translate: {
     /** `remember`: a translation the user asked for, kept in the history. */
     req: { texts: string[]; html?: boolean; source?: string; target?: string; provider?: ProviderId; remember?: boolean };
@@ -35,4 +38,5 @@ export type TabCommand = { type: 'translate:selection' } | { type: 'translate:pa
   | { type: 'translate:field' }
   | { type: 'translate:element' }
   | { type: 'usage:refresh' }
+  | { type: 'rtl:query' }
   | { type: 'fixer:run'; mode: 'tidy' | 'layout' };

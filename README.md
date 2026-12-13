@@ -65,7 +65,7 @@ Each release includes a `SHA256SUMS.txt` file. Compare it with:
 - **Messaging and mail:** Telegram Web, WhatsApp Web, Slack, Discord, Gmail, Outlook
 - **Search and work:** Google Search, DuckDuckGo, Trello, Todoist, TickTick, Goodreads
 
-Any other site can be added from the popup or the settings, or just **one part of a page**: right-click → "Set a part of the page right to left", click the part, and it stays right to left on later visits. **Clean copy** keeps direction and structure when you paste into Word or Google Docs, from Ctrl + C or the site's own copy button. Font, size, line height, weight, justified text, Persian digits and automatic direction while typing are all adjustable.
+Turn on **every site** and Persian text is fixed anywhere: pages without Persian are not touched, and sites that are right to left already are left alone unless you turn them on. Text is marked before the page is painted, so it opens right to left with no flash; in text boxes **each line takes its own direction**; the toolbar icon turns grey where the fix is off. Any other site can be added from the popup or the settings, or just **one part of a page**: right-click → "Set a part of the page right to left", click the part, and it stays right to left on later visits. **Clean copy** keeps direction and structure when you paste into Word or Google Docs, from Ctrl + C or the site's own copy button. Font, size, line height, weight, justified text, Persian digits and automatic direction while typing are all adjustable.
 
 **Persian font on every site.** 17 bundled Persian fonts, including Vazirmatn, Estedad, Sahel and Dastkhat, or add your own: **upload a file** (woff2, woff, ttf, otf), **download one from Google Fonts** (Persian-capable families such as Lalezar, Markazi Text, Amiri, Noto Naskh Arabic), or **use a font installed on your computer** (B Nazanin, IRANSans…). A size setting makes the letters larger or smaller without moving the layout, and each site can have **its own font and size**. Code, maths and icons keep their fonts; any site can be excluded.
 
@@ -158,7 +158,7 @@ WebPod is free software under the [GNU Affero General Public License v3.0 or lat
 
 ### ‏امکانات
 
-- ‏**راست‌چین سایت‌ها:** پاراگراف، فهرست و جدول فارسی راست‌چین می‌شود، کلمه‌های انگلیسی سر جایشان می‌مانند و کد چپ‌چین می‌ماند. ۴۳ سایت آماده: چت‌های هوش مصنوعی، گیت‌هاب، گیت‌لب، استک‌اورفلو، پیشخوان وردپرس، ویکی‌پدیا، نوشن، ایکس، یوتیوب، لینکدین، تلگرام وب، واتس‌اپ وب، اسلک، دیسکورد، جیمیل و بیشتر. هر سایت دیگری را هم می‌توانید اضافه کنید، یا فقط **یک بخش از صفحه** را: راست‌کلیک، «راست‌چین کردن یک بخش از صفحه» و کلیک روی همان بخش؛ در بازدیدهای بعد هم راست‌چین می‌ماند.
+- ‏**راست‌چین سایت‌ها:** پاراگراف، فهرست و جدول فارسی راست‌چین می‌شود، کلمه‌های انگلیسی سر جایشان می‌مانند و کد چپ‌چین می‌ماند. ۴۳ سایت آماده: چت‌های هوش مصنوعی، گیت‌هاب، گیت‌لب، استک‌اورفلو، پیشخوان وردپرس، ویکی‌پدیا، نوشن، ایکس، یوتیوب، لینکدین، تلگرام وب، واتس‌اپ وب، اسلک، دیسکورد، جیمیل و بیشتر. با روشن کردن **همه‌ی سایت‌ها**، متن فارسی در هر سایتی درست می‌شود: صفحه‌ای که فارسی ندارد دست نمی‌خورد و سایت‌هایی که خودشان راست‌چین‌اند هم، مگر اینکه خودتان روشنشان کنید. متن پیش از نمایش صفحه علامت می‌خورد، پس صفحه از همان اول راست‌چین باز می‌شود و پرشی دیده نمی‌شود. در کادرهای نوشتن **هر خط جهت خودش را می‌گیرد** و جایی که راست‌چین خاموش است، آیکن افزونه خاکستری می‌شود. هر سایت دیگری را هم می‌توانید اضافه کنید، یا فقط **یک بخش از صفحه** را: راست‌کلیک، «راست‌چین کردن یک بخش از صفحه» و کلیک روی همان بخش؛ در بازدیدهای بعد هم راست‌چین می‌ماند.
 - ‏**کپی سالم:** متن کپی‌شده، با Ctrl + C یا دکمه‌ی کپی خود سایت، در Word و Google Docs جهت و ساختار درست را نگه می‌دارد.
 - ‏**قلم فارسی در همه‌ی سایت‌ها:** ۱۷ قلم آماده، از جمله وزیرمتن، استعداد، ساحل و دستخط، یا قلم خودتان: **بارگذاری پرونده** (woff2، woff، ttf، otf)، **دانلود از Google Fonts** (قلم‌هایی با حروف فارسی مثل لاله‌زار، مرکزی، امیری و نوتو نسخ) یا **قلمی که روی رایانه نصب است** (بی‌نازنین، ایران‌سنس و…). اندازه‌ی حروف بدون به هم ریختن چیدمان سایت تنظیم می‌شود و هر سایت می‌تواند **قلم و اندازه‌ی خودش** را داشته باشد. کد، فرمول و آیکون‌ها دست نمی‌خورند.
 - ‏**ترجمه:** دکمه‌ی ترجمه کنار متن انتخاب‌شده یا کلید Shift، ترجمه‌ی کل صفحه یا **فقط یک بخش** از آن، و ترجمه‌ی سریع در پنجره‌ی افزونه. با **دو بار کلیک** روی یک واژه، معنی‌اش می‌آید. **نوشته‌ی خودتان را پیش از فرستادن ترجمه کنید:** فارسی بنویسید، روی کادر راست‌کلیک کنید و انگلیسی بفرستید. **پنل کناری** ترجمه کنار صفحه باز می‌ماند و **تاریخچه‌ی** جستجوپذیر ترجمه‌ها را دارد که فقط در همین مرورگر می‌ماند. گوگل، مایکروسافت و **ترجمه‌ی داخلی مرورگر** (کروم ۱۳۸ به بعد، روی همین رایانه و بدون اینترنت) رایگان‌اند؛ DeepL، Gemini و سرویس‌های سازگار با OpenAI با کلید خودتان.
@@ -179,7 +179,7 @@ WebPod is free software under the [GNU Affero General Public License v3.0 or lat
 
 ### ‏مجوز
 
-‏وب‌پاد نرم‌افزار آزاد با مجوز AGPL-3.0 یا بالاتر است. موتور راست‌چین از هم‌سو و قلم‌ها از فونت‌آرا آمده‌اند و قلم‌ها مجوز OFL خودشان را دارند. جزئیات در [NOTICE.md](NOTICE.md).
+‏وب‌پاد نرم‌افزار آزاد با مجوز AGPL-3.0 یا بالاتر است. موتور راست‌چین از هم‌سو آمده و چند ایده‌اش از Dynamic RTL، و قلم‌ها از فونت‌آرا آمده‌اند و قلم‌ها مجوز OFL خودشان را دارند. جزئیات در [NOTICE.md](NOTICE.md).
 
 </div>
 

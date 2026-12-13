@@ -60,3 +60,6 @@ export function urlMatchesPatterns(url: string, patterns: readonly string[]): bo
   const own = patternFromUrl(url);
   return own !== null && patterns.includes(own);
 }
+
+/** Host permission for "every site" mode. */
+export const ALL_SITES = '*://*/*';

@@ -53,7 +53,7 @@
       "js": [
         "content/rtl.js"
       ],
-      "run_at": "document_idle"
+      "run_at": "document_start"
     },
     {
       "matches": [],
@@ -122,16 +122,6 @@
         "content/usage.js"
       ],
       "run_at": "document_idle"
-    }
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "fonts/*"
-      ],
-      "matches": [
-        "<all_urls>"
-      ]
     }
   ],
   "commands": {

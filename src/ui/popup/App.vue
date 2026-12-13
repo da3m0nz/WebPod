@@ -45,17 +45,29 @@ const host = computed(() => (pattern.value ? new URL(url.value).hostname : ''));
 const site = computed(() => (host.value ? siteKeyFor(url.value) : null));
 const notice = ref('');
 
+/** The page is right to left already, so the fix leaves it alone (unless its site is turned on). */
+const pageAuto = ref(false);
+
 onMounted(async () => {
   [tab.value = null] = await ext.tabs.query({ active: true, currentWindow: true });
+  if (tab.value?.id === undefined) return;
+  const state = (await ext.tabs.sendMessage(tab.value.id, { type: 'rtl:query' }).catch(() => null)) as { auto?: boolean } | null;
+  pageAuto.value = !!state?.auto;
 });
 
-/** RTL fix for this site: built-in sites toggle in place; any other site needs its host permission first. */
+/**
+ * RTL fix for this site: built-in sites toggle in place. With "every site" on,
+ * other sites toggle through the off list; without it, a site needs its host
+ * permission first.
+ */
 const rtlHere = computed({
   get: () => {
     const s = rtl.value;
-    if (!s) return false;
+    const p = pattern.value;
+    if (!s || !p) return false;
     if (site.value) return s.sites[site.value] !== false;
-    return !!pattern.value && s.customSites.includes(pattern.value);
+    if (s.customSites.includes(p)) return true;
+    return s.everywhere && !s.offSites.includes(p) && !pageAuto.value;
   },
   set: (on: boolean) => {
     const s = rtl.value;
@@ -63,6 +75,10 @@ const rtlHere = computed({
     if (!s) return;
     if (site.value) {
       s.sites = { ...s.sites, [site.value]: on };
+    } else if (p && s.everywhere) {
+      s.offSites = on ? s.offSites.filter((x) => x !== p) : [...s.offSites, p];
+      // A page that is right to left already needs its site turned on by name.
+      s.customSites = on && pageAuto.value ? [...s.customSites, p] : s.customSites.filter((x) => x !== p);
     } else if (p && !on) {
       s.customSites = s.customSites.filter((x) => x !== p);
     } else if (p) {
@@ -255,7 +271,12 @@ async function openOptions() {
           <template v-if="pattern">
             <strong class="host" dir="ltr">{{ host }}</strong>
             <span class="state">
-              {{ !rtl.enabled ? 'راست‌چین در همه‌ی سایت‌ها خاموش است' : rtlActive ? 'راست‌چین در این سایت روشن است' : 'راست‌چین در این سایت خاموش است' }}
+              {{
+                !rtl.enabled ? 'راست‌چین در همه‌ی سایت‌ها خاموش است'
+                : rtlActive ? 'راست‌چین در این سایت روشن است'
+                : pageAuto ? 'این صفحه خودش راست‌چین است'
+                : 'راست‌چین در این سایت خاموش است'
+              }}
             </span>
           </template>
           <template v-else>

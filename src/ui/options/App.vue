@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { GROUPS, SITES, type SiteGroup } from '@/modules/rtl/sites';
+import { ALL_SITES, GROUPS, SITES, type SiteGroup } from '@/modules/rtl/sites';
 import { ext } from '@/shared/browser';
 import { removeCustomFont, type CustomFontId } from '@/shared/custom-fonts';
 import {
@@ -223,6 +223,21 @@ const customSites = computed({
   },
 });
 
+/** "Every site" needs access to all sites; ask inside the click. */
+const everywhere = computed({
+  get: () => !!rtl.value?.everywhere,
+  set: (on: boolean) => {
+    if (!rtl.value) return;
+    if (!on) {
+      rtl.value.everywhere = false;
+      return;
+    }
+    void ext.permissions.request({ origins: [ALL_SITES] }).then((ok) => {
+      if (ok && rtl.value) rtl.value.everywhere = true;
+    });
+  },
+});
+
 const SHORTCUTS = [
   { keys: ['Alt', 'Shift', 'R'], label: 'روشن و خاموش کردن راست‌چین', icon: 'rtl' },
   { keys: ['Alt', 'Shift', 'S'], label: 'اسکرین‌شات از یک ناحیه', icon: 'region' },
@@ -286,15 +301,20 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
       <div v-if="current === 'rtl' && rtl" class="stack">
         <Panel v-model="rtl.enabled" title="راست‌چین" icon="rtl" hint="میان‌بر: Alt + Shift + R">
           <Switch v-model="rtl.cleanCopy" icon="clipboard" label="کپی سالم" hint="متن کپی‌شده، چه با Ctrl + C و چه با دکمه‌ی کپی خود سایت، در Word و Google Docs جهت و ساختار درست را نگه می‌دارد." />
-          <Switch v-model="rtl.inputDir" icon="input" label="جهت خودکار در کادر نوشتن" hint="وقتی فارسی می‌نویسید، کادر پیام راست‌چین می‌شود." />
+          <Switch v-model="rtl.inputDir" icon="input" label="جهت خودکار در کادر نوشتن" hint="هر خط جهت خودش را می‌گیرد: خط فارسی راست و خط انگلیسی چپ." />
+          <Switch v-model="everywhere" icon="globe" label="همه‌ی سایت‌ها" hint="متن فارسی در هر سایتی راست‌چین می‌شود، نه فقط سایت‌های فهرست. صفحه‌ای که فارسی ندارد دست نمی‌خورد و سایت‌هایی که خودشان راست‌چین‌اند هم همین‌طور. مرورگر یک بار اجازه می‌خواهد." />
         </Panel>
 
         <section class="card sites rows" :class="{ off: !rtl.enabled }">
           <SiteChips v-for="g in SITE_GROUPS" :key="g.id" v-model="rtl.sites" :title="g.label" :icon="g.icon" :keys="g.keys" :disabled="!rtl.enabled" />
         </section>
 
-        <Panel title="سایت‌های دیگر" icon="addSite" hint="نشانی هر سایتی را که بخواهید اضافه کنید؛ مرورگر یک بار اجازه می‌خواهد.">
+        <Panel title="سایت‌های دیگر" icon="addSite" :hint="rtl.everywhere ? 'این سایت‌ها حتی اگر خودشان راست‌چین باشند، درست می‌شوند.' : 'نشانی هر سایتی را که بخواهید اضافه کنید؛ مرورگر یک بار اجازه می‌خواهد.'">
           <HostList v-model="customSites" :normalize="sitePattern" placeholder="https://example.com" empty="هنوز سایتی اضافه نکرده‌اید." />
+        </Panel>
+
+        <Panel v-if="rtl.everywhere" title="سایت‌های خاموش" icon="ban" hint="راست‌چین در این سایت‌ها کار نمی‌کند. از پنجره‌ی افزونه هم می‌توانید هر سایت را خاموش کنید.">
+          <HostList v-model="rtl.offSites" :normalize="sitePattern" placeholder="https://example.com" empty="فهرست خالی است." />
         </Panel>
 
         <Panel v-if="picks" title="بخش‌های راست‌چین‌شده با دست" icon="pick" hint="در هر سایتی، راست‌کلیک ← «راست‌چین کردن یک بخش از صفحه»، یا از پنجره‌ی افزونه. بخش انتخاب‌شده در بازدیدهای بعد هم راست‌چین می‌ماند.">

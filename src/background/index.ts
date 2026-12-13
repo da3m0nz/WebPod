@@ -1,7 +1,10 @@
 import { ext } from '@/shared/browser';
 import type { CaptureMode, TabCommand } from '@/shared/messages';
 import { serve } from '@/shared/rpc';
-import { rtlStore } from '@/shared/settings';
+import { toBase64 } from '@/shared/custom-fonts';
+import { FONTS, type FontName } from '@/shared/fonts';
+import { rtlStore, type RtlSettings } from '@/shared/settings';
+import { ALL_SITES, allMatches } from '@/modules/rtl/sites';
 import { capture } from './capture';
 import { exportChat } from './chat';
 import { pickPart, type PickMode } from './pick';
@@ -13,21 +16,79 @@ import { dictionary, translate, translateImage } from './translate';
  * page features live in content scripts.
  */
 
-// ── RTL fix on user-added sites ─────────────────────────────────────────────
+// ── RTL fix on user-added sites, or on every site ───────────────────────────
 
 const CUSTOM_SCRIPT_ID = 'rtl-custom-sites';
+const ALL_SCRIPT_ID = 'rtl-all-sites';
 
-async function syncCustomSites(patterns: string[]): Promise<void> {
-  const granted: string[] = [];
-  for (const p of patterns) if (await ext.permissions.contains({ origins: [p] })) granted.push(p);
-  const existing = await ext.scripting.getRegisteredContentScripts({ ids: [CUSTOM_SCRIPT_ID] });
-  if (existing.length) await ext.scripting.unregisterContentScripts({ ids: [CUSTOM_SCRIPT_ID] });
-  if (granted.length) {
-    await ext.scripting.registerContentScripts([{ id: CUSTOM_SCRIPT_ID, matches: granted, js: ['content/rtl.js'], runAt: 'document_idle' }]);
+
+/**
+ * The built-in sites get content/rtl.js from the manifest. Other sites get it
+ * from a registered script: every site (minus the built-in ones) when
+ * "everywhere" is on and allowed, else the user's own sites.
+ */
+async function syncRtlScripts(s: RtlSettings): Promise<void> {
+  const ids = [CUSTOM_SCRIPT_ID, ALL_SCRIPT_ID];
+  const existing = await ext.scripting.getRegisteredContentScripts({ ids });
+  if (existing.length) await ext.scripting.unregisterContentScripts({ ids: existing.map((x) => x.id) });
+  const base = { js: ['content/rtl.js'], runAt: 'document_start' as const };
+  if (s.everywhere && (await ext.permissions.contains({ origins: [ALL_SITES] }))) {
+    await ext.scripting.registerContentScripts([{ ...base, id: ALL_SCRIPT_ID, matches: [ALL_SITES], excludeMatches: allMatches() }]);
+    return;
   }
+  const granted: string[] = [];
+  for (const p of s.customSites) if (await ext.permissions.contains({ origins: [p] })) granted.push(p);
+  if (granted.length) await ext.scripting.registerContentScripts([{ ...base, id: CUSTOM_SCRIPT_ID, matches: granted }]);
 }
 
-rtlStore.watch((s) => void syncCustomSites(s.customSites).catch(console.warn));
+let rtlSync = Promise.resolve();
+const resyncRtl = (s?: RtlSettings) => {
+  // One at a time: overlapping runs would register the same id twice.
+  rtlSync = rtlSync.then(async () => syncRtlScripts(s ?? (await rtlStore.load()))).catch(console.warn);
+};
+rtlStore.watch((s) => resyncRtl(s));
+ext.permissions.onRemoved.addListener(() => resyncRtl());
+ext.permissions.onAdded.addListener(() => resyncRtl());
+
+// ── toolbar icon: grey on a tab where the RTL fix is off ───────────────────
+
+const iconSet = (prefix: string) => Object.fromEntries([16, 32, 48, 128].map((n) => [n, `icons/${prefix}${n}.png`]));
+const ICON_ON = iconSet('');
+const ICON_OFF = iconSet('off-');
+
+function paintTab(tabId: number, active: boolean) {
+  void ext.action.setIcon({ tabId, path: active ? ICON_ON : ICON_OFF }).catch(() => {});
+  void ext.action.setBadgeText({ tabId, text: active ? '•' : '' }).catch(() => {});
+}
+
+// A new page starts from the normal icon; the page's RTL script reports its own state.
+ext.tabs.onUpdated.addListener((tabId, info) => {
+  if (info.status === 'loading' && info.url) {
+    void ext.action.setIcon({ tabId, path: ICON_ON }).catch(() => {});
+    void ext.action.setBadgeText({ tabId, text: '' }).catch(() => {});
+  }
+});
+
+// ── bundled font bytes for content scripts ──────────────────────────────────
+
+const fontBytes = new Map<string, Promise<{ b64: string; weight: string }[]>>();
+
+function bundledFont(font: string) {
+  if (!Object.hasOwn(FONTS, font)) return Promise.reject(new Error('unknown font'));
+  let p = fontBytes.get(font);
+  if (!p) {
+    p = Promise.all(
+      FONTS[font as FontName].files.map(async (f) => {
+        const res = await fetch(ext.runtime.getURL(`fonts/${f.file}`));
+        if (!res.ok) throw new Error(`font ${f.file}: ${res.status}`);
+        return { b64: toBase64(await res.arrayBuffer()), weight: f.weight };
+      }),
+    );
+    p.catch(() => fontBytes.delete(font));
+    fontBytes.set(font, p);
+  }
+  return p;
+}
 
 // ── menus ───────────────────────────────────────────────────────────────────
 
@@ -51,7 +112,7 @@ function createMenus() {
 
 async function onInstallOrStart() {
   createMenus();
-  await syncCustomSites((await rtlStore.load()).customSites).catch(console.warn);
+  resyncRtl();
 }
 
 ext.runtime.onInstalled.addListener((details) => {
@@ -120,8 +181,9 @@ serve({
   },
   'image:translate': (req) => translateImage(req.dataUrl, req.target),
   'rtl:state': (req, sender) => {
-    if (sender.tab?.id !== undefined) void ext.action.setBadgeText({ tabId: sender.tab.id, text: req.active ? '•' : '' });
+    if (sender.tab?.id !== undefined && sender.frameId === 0) paintTab(sender.tab.id, req.active);
   },
+  'font:bytes': async (req) => ({ faces: await bundledFont(req.font) }),
 });
 
 void ext.action.setBadgeBackgroundColor({ color: '#B65432' });

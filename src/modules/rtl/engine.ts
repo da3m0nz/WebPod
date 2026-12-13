@@ -8,11 +8,16 @@ import { buildCss, CSS_VARS, cssVars, SharedSheet } from './styles';
 
 type Root = Document | ShadowRoot;
 
-const DEBOUNCE_MS = 100;
-/** Streaming answers mutate faster than the debounce; never wait longer than this. */
-const MAX_WAIT_MS = 500;
 /** Past this many dirty subtrees a full rescan is cheaper than deduplicating them. */
 const FULL_SCAN_AT = 24;
+/** Script time allowed per second (about 12% of one core); past it, wait a little. */
+const BUDGET_MS = 120;
+const PAUSE_MS = 300;
+
+/** Runs a callback right before the next paint, so new text shows up already marked. */
+const nextFrame: (cb: () => void) => number =
+  typeof requestAnimationFrame === 'function' ? (cb) => requestAnimationFrame(cb) : (cb) => window.setTimeout(cb, 16);
+const cancelFrame = (id: number) => (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame(id) : clearTimeout(id));
 
 const html = document.documentElement;
 
@@ -42,8 +47,10 @@ export class RtlEngine {
   private active = false;
   private cache = new WeakMap<Element, string>();
   private pending = new Set<Element | ShadowRoot>();
-  private debounce = 0;
-  private maxWait = 0;
+  private frame = 0;
+  private pause = 0;
+  private spent = 0;
+  private windowStart = 0;
   private shadows = new Set<ShadowRoot>();
   private sheet = new SharedSheet();
   private editableDir = new WeakMap<Element, string | null>();
@@ -53,11 +60,11 @@ export class RtlEngine {
       const node = t instanceof Element || t instanceof ShadowRoot ? t : t.parentElement;
       if (node) this.pending.add(node);
     }
-    this.requestFlush(DEBOUNCE_MS);
+    this.requestFlush();
   });
   private onInput = (e: Event) => {
     // Field values are properties and do not always produce mutations.
-    if (e.target instanceof Element && e.target.matches(EDITABLE)) this.schedule(e.target, 30);
+    if (e.target instanceof Element && e.target.matches(EDITABLE)) this.schedule(e.target);
   };
 
   constructor(private readonly site: string | null) {}
@@ -91,9 +98,9 @@ export class RtlEngine {
   /** Full teardown: every attribute, span, digit and font WebPod added is removed. */
   private stop(): void {
     this.active = false;
-    clearTimeout(this.debounce);
-    clearTimeout(this.maxWait);
-    this.debounce = this.maxWait = 0;
+    cancelFrame(this.frame);
+    clearTimeout(this.pause);
+    this.frame = this.pause = 0;
     this.pending.clear();
     this.observer.disconnect();
     document.removeEventListener('input', this.onInput, true);
@@ -117,23 +124,36 @@ export class RtlEngine {
 
   // ── scheduling ───────────────────────────────────────────────────────────
 
-  private schedule(node: Element | ShadowRoot, delay: number): void {
+  private schedule(node: Element | ShadowRoot): void {
     if (!this.active) return;
     this.pending.add(node);
-    this.requestFlush(delay);
+    this.requestFlush();
   }
 
-  private requestFlush(delay: number): void {
-    if (!this.active) return;
-    clearTimeout(this.debounce);
-    this.debounce = window.setTimeout(() => this.flush(), delay);
-    if (!this.maxWait) this.maxWait = window.setTimeout(() => this.flush(), Math.max(delay, MAX_WAIT_MS));
+  /** One flush per frame. A busy page (streaming, a long page still parsing) is held to the budget. */
+  private requestFlush(): void {
+    if (!this.active || this.frame || this.pause) return;
+    this.frame = nextFrame(() => {
+      this.frame = 0;
+      const t0 = performance.now();
+      if (t0 - this.windowStart > 1000) {
+        this.windowStart = t0;
+        this.spent = 0;
+      }
+      this.flush();
+      this.spent += performance.now() - t0;
+      if (this.spent > BUDGET_MS) {
+        this.pause = window.setTimeout(() => {
+          this.pause = 0;
+          this.spent = 0;
+          this.windowStart = performance.now();
+          if (this.pending.size) this.requestFlush();
+        }, PAUSE_MS);
+      }
+    });
   }
 
   private flush(): void {
-    clearTimeout(this.debounce);
-    clearTimeout(this.maxWait);
-    this.debounce = this.maxWait = 0;
     let roots = [...this.pending].filter((r) => r.isConnected);
     this.pending.clear();
     if (!this.active) return;

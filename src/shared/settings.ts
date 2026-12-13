@@ -10,6 +10,10 @@ export interface RtlSettings {
   sites: Record<string, boolean>;
   /** Extra match patterns the user turned the fix on for, e.g. "https://example.com/*". */
   customSites: string[];
+  /** Fix Persian text on every site, not only the listed ones (needs access to all sites). */
+  everywhere: boolean;
+  /** With `everywhere`: sites (match patterns) the user turned off. */
+  offSites: string[];
   font: FontChoice;
   fontEnabled: boolean;
   readabilityEnabled: boolean;
@@ -21,7 +25,7 @@ export interface RtlSettings {
   /** Reading column width in `ch`; 0 means unlimited. */
   measure: number;
   digits: 'off' | 'fa' | 'ar';
-  /** Give text fields dir="auto" so typing Persian lays out correctly. */
+  /** Text fields: dir="auto", and each line of a box takes its own direction. */
   inputDir: boolean;
   /** Rewrite copied Persian text (selection and the sites' copy buttons) into direction-aware HTML. */
   cleanCopy: boolean;
@@ -39,6 +43,8 @@ export const rtlStore = defineStore<RtlSettings>('rtl', (r) => {
     enabled: bool(r.enabled, true),
     sites,
     customSites: strings(r.customSites),
+    everywhere: bool(r.everywhere, false),
+    offSites: strings(r.offSites),
     font: fontChoice(r.font),
     fontEnabled: bool(r.fontEnabled, true),
     readabilityEnabled: bool(r.readabilityEnabled, true),

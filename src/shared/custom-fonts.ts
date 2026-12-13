@@ -45,14 +45,14 @@ export async function listCustomFonts(): Promise<CustomFontInfo[]> {
   return Array.isArray(r[INDEX]) ? (r[INDEX] as CustomFontInfo[]) : [];
 }
 
-function toBase64(buf: ArrayBuffer): string {
+export function toBase64(buf: ArrayBuffer): string {
   const bytes = new Uint8Array(buf);
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
 
-function fromBase64(b64: string): ArrayBuffer {
+export function fromBase64(b64: string): ArrayBuffer {
   const s = atob(b64);
   const bytes = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
@@ -166,41 +166,5 @@ export async function customFontFaces(id: CustomFontId): Promise<FaceSource[]> {
 }
 
 /** Narrow a font's faces to Persian letters: keep the parts that hold them. */
-const narrow = (faces: FaceSource[], range: string): FaceSource[] =>
+export const narrow = (faces: FaceSource[], range: string): FaceSource[] =>
   faces.some((f) => f.range) ? faces.filter((f) => f.range && /U\+06/i.test(f.range)) : faces.map((f) => ({ ...f, range }));
-
-/**
- * Keeps one uploaded font registered in a document under a fixed family name.
- * `use(null)` removes it.
- */
-export class CustomFace {
-  private faces: FontFace[] = [];
-  private current: string | null = null;
-
-  constructor(
-    private readonly family: string,
-    private readonly fonts: FontFaceSet = document.fonts,
-  ) {}
-
-  async use(id: CustomFontId | null, unicodeRange?: string, size = 100): Promise<void> {
-    const key = id ? `${id}|${unicodeRange ?? ''}|${size}` : null;
-    if (key === this.current) return;
-    this.current = key;
-    for (const f of this.faces) this.fonts.delete(f);
-    this.faces = [];
-    if (!id) return;
-    let sources = await customFontFaces(id);
-    if (!sources.length || this.current !== key) return;
-    if (unicodeRange) sources = narrow(sources, unicodeRange);
-    for (const s of sources) {
-      const face = new FontFace(this.family, s.src, {
-        weight: s.weight ?? (typeof s.src === 'string' ? 'normal' : '100 900'),
-        display: 'swap',
-        ...(s.range ? { unicodeRange: s.range } : {}),
-        ...(size !== 100 ? { sizeAdjust: `${size}%` } : {}),
-      } as FontFaceDescriptors);
-      this.fonts.add(face);
-      this.faces.push(face);
-    }
-  }
-}
