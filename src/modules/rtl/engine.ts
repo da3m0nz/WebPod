@@ -1,6 +1,6 @@
 import type { RtlSettings } from '@/shared/settings';
 import { closesInRTL, isMixedBlock, isRTLBlock, LATIN_RE, RTL_RE } from '@/shared/text';
-import { BLOCKS, BOX, DIR, EDITABLE, MARK } from './attrs';
+import { BLOCKS, BOX, CHROME, DIR, EDITABLE, MARK } from './attrs';
 import { hasCodeAttrs, looksLikeCode } from './code';
 import { localizeDigits, restoreDigits } from './digits';
 import { isolateRuns, unwrapRuns } from './runs';
@@ -189,6 +189,12 @@ export class RtlEngine {
     }
 
     const wasRTL = el.getAttribute(MARK) === 'rtl';
+    if (!editable && (el.closest(CHROME) || isLayoutRow(el))) {
+      unwrapRuns(el);
+      restoreDigits(el);
+      el.removeAttribute(MARK);
+      return;
+    }
     const hasText = text.trim() !== '';
 
     if (isRTLBlock(text) || (hasText && closesInRTL(text) && inRTLContext(el))) {
@@ -280,6 +286,13 @@ export class RtlEngine {
     this.editableDir.delete(el);
     el.removeAttribute(DIR);
   }
+}
+
+/** A list item or summary laid out as a flex/grid row is interface, not prose. */
+function isLayoutRow(el: Element): boolean {
+  if (!el.matches('li, summary')) return false;
+  const d = getComputedStyle(el).display;
+  return d.includes('flex') || d.includes('grid');
 }
 
 function collect(root: Root | Element, selector: string): Element[] {

@@ -27,5 +27,16 @@ export function extendBlocks(selectors: string | undefined): void {
 export const EDITABLE =
   'textarea, input[type="text"], input[type="search"], [contenteditable]:not([contenteditable="false"])';
 
+/**
+ * Site chrome: sidebars, menus, top bars, tabs and buttons. Their rows are flex layouts,
+ * and flipping their direction moves icons and hides menu buttons, so only the
+ * page's content is classified. Text fields inside them still get dir="auto".
+ */
+export const CHROME = [
+  'nav', 'aside', 'button', 'menu', '[role="contentinfo"]',
+  '[role="navigation"]', '[role="menu"]', '[role="menubar"]', '[role="menuitem"]', '[role="tablist"]',
+  '[role="tab"]', '[role="toolbar"]', '[role="listbox"]', '[role="option"]', '[role="button"]', '[role="banner"]',
+].join(',');
+
 /** Never rewrite inside these. */
 export const SKIP = `pre, code, ${EDITABLE}, [${RUN}]`;

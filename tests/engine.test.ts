@@ -42,6 +42,18 @@ describe('RtlEngine', () => {
     expect(document.querySelector('ul')!.getAttribute('data-wp-box')).toBe('rtl');
   });
 
+  it('leaves sidebars, menus and flex rows alone', () => {
+    document.body.innerHTML =
+      '<nav><ul><li id="n"><a>نرم‌افزار نصب خودکار</a></li></ul><input id="q" type="text"></nav>' +
+      '<ul><li id="f" style="display:flex"><span>عنوان گفتگو</span><button>…</button></li></ul>' +
+      '<div role="menu"><p id="m">تغییر نام</p></div><p id="c">متن اصلی</p>';
+    engine = new RtlEngine(null);
+    engine.apply(settings, true);
+    for (const id of ['n', 'f', 'm']) expect(document.getElementById(id)!.hasAttribute('data-wp')).toBe(false);
+    expect(document.getElementById('q')!.getAttribute('dir')).toBe('auto');
+    expect(document.getElementById('c')!.getAttribute('data-wp')).toBe('rtl');
+  });
+
   it('gives text fields dir=auto and restores the site value', () => {
     document.body.innerHTML = '<textarea dir="ltr"></textarea>';
     engine = new RtlEngine(null);
