@@ -24,6 +24,7 @@ const model = defineModel<T>({ required: true });
 
 <style scoped>
 .seg {
+  flex: none;
   display: inline-flex;
   gap: 2px;
   padding: 3px;
@@ -42,6 +43,7 @@ button {
   color: var(--text-2);
   font: inherit;
   font-size: 13px;
+  white-space: nowrap;
   cursor: pointer;
 }
 button[aria-checked='true'] {

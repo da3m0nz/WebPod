@@ -37,6 +37,7 @@ defineProps<{ label: string; hint?: string; icon?: IconName; stack?: boolean }>(
 }
 .text {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;

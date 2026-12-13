@@ -227,6 +227,11 @@ textarea {
 ::placeholder {
   color: var(--text-3);
 }
+/* An empty field with dir="auto" falls back to left to right; the Persian
+   placeholder should read from the right until something is typed. */
+[dir='auto']:placeholder-shown {
+  direction: rtl;
+}
 
 input[type='range'] {
   appearance: none;
