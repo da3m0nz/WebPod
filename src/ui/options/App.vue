@@ -7,6 +7,7 @@ import { ACCENTS, captureStore, fontStore, rtlStore, translateStore, uiStore, ty
 import Field from '../components/Field.vue';
 import FontPicker from '../components/FontPicker.vue';
 import HostList from '../components/HostList.vue';
+import { asciiField, glowFrom, halftone } from '../art';
 import Icon, { type IconName } from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
 import LivePreview from '../components/LivePreview.vue';
@@ -50,6 +51,10 @@ addEventListener('hashchange', () => {
   const id = location.hash.slice(1);
   if (isSection(id)) current.value = id;
 });
+
+/** Header art: a halftone fading from the far corner, and an ASCII field beside it. */
+const HALFTONE = halftone('head', 520, 160, 7, (x, y) => 0.95 - Math.hypot(x * 1.15, (y - 0.1) * 0.8) * 1.45);
+const ASCII = asciiField('head', 46, 9, glowFrom(0.08, 0.3, 0.9, 1.6));
 
 /** Built-in sites, grouped for the chips. */
 const SITE_GROUPS = (Object.keys(GROUPS) as SiteGroup[]).map((g) => ({
@@ -168,9 +173,15 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
     </header>
 
     <main>
-      <header class="page-head">
-        <h1>{{ section.label }}</h1>
-        <p>{{ section.lead }}</p>
+      <header class="page-head glass" :style="{ '--art': HALFTONE }">
+        <span class="halftone" aria-hidden="true" />
+        <pre class="ascii" aria-hidden="true">{{ ASCII }}</pre>
+        <span class="icon"><Icon :name="section.icon" :size="22" /></span>
+        <div>
+          <code dir="ltr">webpod://{{ section.id }}</code>
+          <h1>{{ section.label }}</h1>
+          <p>{{ section.lead }}</p>
+        </div>
       </header>
 
       <!-- RTL -->
@@ -344,8 +355,9 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
   position: sticky;
   top: 0;
   z-index: 5;
-  background: var(--surface);
+  background: var(--surface-2);
   border-bottom: 1px solid var(--border);
+  backdrop-filter: var(--blur);
 }
 .appbar-in,
 .tabs {
@@ -361,6 +373,7 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
 }
 .appbar img {
   border-radius: 8px;
+  box-shadow: 0 4px 12px -4px var(--accent);
 }
 .appbar strong {
   font-size: 17px;
@@ -405,8 +418,8 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
   color: var(--text);
 }
 .tabs button[aria-current='page'] {
-  border-bottom-color: var(--accent);
-  color: var(--accent);
+  border-image: var(--grad) 1;
+  color: var(--accent-strong);
   font-weight: 600;
 }
 
@@ -416,7 +429,60 @@ main {
   padding: 32px 24px 80px;
 }
 .page-head {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 132px;
   margin-bottom: 20px;
+  padding: 24px;
+  overflow: hidden;
+}
+/* Halftone in the accent gradient, from the far corner (the end side in RTL). */
+.halftone {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  width: 520px;
+  background: var(--grad);
+  mask: var(--art) left top / 520px 160px no-repeat;
+  opacity: 0.45;
+}
+.ascii {
+  position: absolute;
+  top: 50%;
+  left: 24px;
+  z-index: -1;
+  margin: 0;
+  transform: translateY(-50%);
+  font: 600 11px/12px var(--mono);
+  letter-spacing: 1px;
+  white-space: pre;
+  direction: ltr;
+  background: var(--grad);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  opacity: 0.55;
+  mask-image: linear-gradient(to left, transparent, #000 40%);
+  user-select: none;
+}
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--grad);
+  color: var(--on-accent);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.35) inset, 0 12px 26px -10px var(--accent);
+}
+.page-head code {
+  font: 500 11.5px var(--mono);
+  color: var(--accent-strong);
+  letter-spacing: 0.3px;
 }
 h1 {
   margin: 0;
@@ -425,7 +491,8 @@ h1 {
   line-height: 1.5;
 }
 .page-head p {
-  margin: 4px 0 0;
+  max-width: 52ch;
+  margin: 2px 0 0;
   color: var(--text-2);
 }
 .stack {
@@ -478,7 +545,7 @@ h1 {
   height: 30px;
   border: 0;
   border-radius: 50%;
-  background: var(--accent);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
   cursor: pointer;
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
 }

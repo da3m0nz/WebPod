@@ -45,9 +45,9 @@ button {
   cursor: pointer;
 }
 button[aria-checked='true'] {
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 500;
-  box-shadow: var(--shadow);
+  background: var(--grad);
+  color: var(--on-accent);
+  font-weight: 600;
+  box-shadow: 0 6px 14px -8px var(--accent);
 }
 </style>

@@ -6,6 +6,7 @@ import type { CaptureMode, TabCommand } from '@/shared/messages';
 import { call } from '@/shared/rpc';
 import { fontStore, rtlStore, translateStore } from '@/shared/settings';
 import { FONT_NAMES, FONTS } from '@/shared/fonts';
+import { asciiField, glowFrom, halftone } from '../art';
 import Icon from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
 import { useCustomFonts } from '../useCustomFonts';
@@ -16,6 +17,10 @@ const fonts = useStore(fontStore);
 const tr = useStore(translateStore);
 const customFonts = useCustomFonts();
 const version = ext.runtime.getManifest().version.split('.').map((n) => Number(n).toLocaleString('fa')).join('٫');
+/** Hero art: an ASCII field radiating from the power button, and a halftone halo around it. */
+const ASCII = asciiField('popup', 62, 19, glowFrom(0.5, 0.36, 0.62, 1.9));
+const HALO = halftone('halo', 200, 200, 6, glowFrom(0.5, 0.5, 0.5));
+
 type Tab = 'home' | 'translate' | 'capture';
 const view = ref<Tab>('home');
 
@@ -155,6 +160,8 @@ async function openOptions() {
       <!-- Home -->
       <template v-if="view === 'home'">
         <section class="hero" :class="{ on: rtlActive, blocked: !pattern }">
+          <pre class="ascii" aria-hidden="true">{{ ASCII }}</pre>
+          <span class="halo" aria-hidden="true" :style="{ '--art': HALO }" />
           <button
             class="power"
             type="button"
@@ -274,10 +281,9 @@ async function openOptions() {
   flex-direction: column;
   width: 360px;
   height: 540px;
-  background: var(--bg);
 }
 
-/* Brand bar */
+/* Brand bar: glass over the aurora */
 .bar {
   flex: none;
   display: flex;
@@ -286,12 +292,12 @@ async function openOptions() {
   height: 52px;
   padding-inline: 14px 8px;
   border-bottom: 1px solid var(--border);
-  background: var(--bar);
-  color: var(--on-bar);
+  background: var(--surface-2);
+  backdrop-filter: var(--blur);
 }
 .bar img {
-  border-radius: 7px;
-  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.6);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px -4px var(--accent);
 }
 .bar strong {
   font-size: 16px;
@@ -300,10 +306,10 @@ async function openOptions() {
 .ver {
   margin-inline-end: auto;
   padding: 0 7px;
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: color-mix(in srgb, currentColor 16%, transparent);
-  font-size: 11px;
-  line-height: 20px;
+  color: var(--text-2);
+  font: 500 10.5px/18px var(--mono);
 }
 .bar-btn {
   display: grid;
@@ -311,17 +317,17 @@ async function openOptions() {
   width: 36px;
   height: 36px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 11px;
   background: transparent;
-  color: inherit;
-  opacity: 0.55;
+  color: var(--text-3);
   cursor: pointer;
+  transition: background 0.15s, color 0.15s;
 }
 .bar-btn[aria-pressed='true'] {
-  opacity: 1;
+  color: var(--accent);
 }
 .bar-btn:hover {
-  background: color-mix(in srgb, currentColor 14%, transparent);
+  background: var(--hover);
 }
 
 main {
@@ -329,16 +335,57 @@ main {
   overflow: auto;
 }
 
-/* Hero: one big switch for this site */
+/* Hero: one big switch for this site, lit by ASCII and halftone */
 .hero {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
   padding: 24px 16px 18px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  overflow: hidden;
   text-align: center;
+}
+.ascii {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  margin: 0;
+  padding-top: 2px;
+  text-align: center;
+  font: 600 10px/10.5px var(--mono);
+  letter-spacing: 0.6px;
+  white-space: pre;
+  direction: ltr;
+  background: var(--grad);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  opacity: 0.22;
+  mask-image: radial-gradient(62% 52% at 50% 36%, #000 25%, transparent 72%);
+  transition: opacity 0.3s;
+  user-select: none;
+}
+.hero.on .ascii {
+  opacity: 0.5;
+}
+.halo {
+  position: absolute;
+  top: calc(24px + 52px - 100px);
+  left: calc(50% - 100px);
+  z-index: -1;
+  width: 200px;
+  height: 200px;
+  background: var(--grad);
+  mask: var(--art) center / 100% 100% no-repeat;
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity 0.3s, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hero.on .halo {
+  opacity: 0.55;
+  transform: scale(1);
 }
 .power {
   display: grid;
@@ -346,22 +393,29 @@ main {
   width: 104px;
   height: 104px;
   margin-bottom: 12px;
-  border: 2px solid var(--border-strong);
+  border: 1px solid var(--border-strong);
   border-radius: 50%;
   background: var(--surface);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--shadow);
   color: var(--text-3);
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
+  transition: background 0.25s, color 0.25s, box-shadow 0.25s, transform 0.15s;
 }
 .power:hover:not(:disabled) {
-  border-color: var(--accent);
   color: var(--accent);
+}
+.power:active:not(:disabled) {
+  transform: scale(0.96);
 }
 .hero.on .power {
   border-color: transparent;
-  background: var(--accent);
+  background: var(--grad);
   color: var(--on-accent);
-  box-shadow: 0 0 0 8px var(--accent-soft), 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.35) inset,
+    0 0 0 7px var(--accent-soft),
+    0 14px 34px -8px var(--accent);
 }
 .power:disabled {
   opacity: 0.5;
@@ -393,7 +447,7 @@ main {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  padding: 12px;
+  padding: 0 12px 12px;
 }
 .tile {
   display: flex;
@@ -402,19 +456,24 @@ main {
   gap: 6px;
   padding: 12px 4px 10px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--surface);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--shadow);
   color: var(--text-2);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
+.tile:hover {
+  color: var(--text);
+}
 .tile[aria-pressed='true'] {
-  border-color: transparent;
-  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 13%, var(--surface));
   color: var(--accent-strong);
-  font-weight: 500;
+  font-weight: 600;
 }
 .tile:disabled {
   opacity: 0.5;
@@ -425,8 +484,10 @@ main {
 .list {
   margin: 0 12px 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--surface);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--shadow);
   overflow: hidden;
 }
 .item {
@@ -449,7 +510,7 @@ main {
 }
 .item > svg {
   flex: none;
-  color: var(--text-2);
+  color: var(--accent);
 }
 button.item:hover {
   background: var(--hover);
@@ -459,7 +520,7 @@ button.item:hover {
 }
 .item select {
   height: 32px;
-  width: 128px;
+  width: 132px;
   font-size: 13px;
 }
 
@@ -487,9 +548,10 @@ h2 {
   align-items: flex-start;
   gap: 6px;
   padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--surface);
   border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  backdrop-filter: var(--blur);
 }
 .result p {
   flex: 1;
@@ -520,16 +582,21 @@ h2 {
   gap: 12px;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--surface);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--shadow);
   color: var(--text);
   font: inherit;
   text-align: start;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s, transform 0.15s;
 }
 .shot:hover {
-  border-color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.shot:active {
+  transform: scale(0.99);
 }
 .shot-icon {
   flex: none;
@@ -537,9 +604,10 @@ h2 {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
-  background: var(--accent-soft);
-  color: var(--accent-strong);
+  border-radius: 13px;
+  background: var(--grad);
+  color: var(--on-accent);
+  box-shadow: 0 8px 18px -8px var(--accent);
 }
 .shot .grow {
   display: flex;
@@ -554,16 +622,18 @@ h2 {
   color: var(--text-2);
 }
 
-/* Bottom tab bar */
+/* Bottom tab bar: glass, with a gradient pill on the current tab */
 .tabs {
   flex: none;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  height: 60px;
+  height: 62px;
   border-top: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--surface-2);
+  backdrop-filter: var(--blur);
 }
 .tabs button {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -580,7 +650,16 @@ h2 {
   color: var(--text);
 }
 .tabs button[aria-current='page'] {
-  color: var(--accent);
+  color: var(--accent-strong);
   font-weight: 600;
+}
+.tabs button[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 28px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--grad);
 }
 </style>

@@ -137,7 +137,7 @@ const choices = () => [
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--grad);
   color: var(--on-accent);
 }
 .font[aria-checked='true'] {

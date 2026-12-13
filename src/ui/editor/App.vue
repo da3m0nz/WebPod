@@ -334,9 +334,6 @@ onUnmounted(() => removeEventListener('keydown', onKey));
 <style scoped>
 .editor {
   min-height: 100vh;
-  background: var(--bg);
-  background-image: radial-gradient(var(--border) 1px, transparent 1px);
-  background-size: 20px 20px;
 }
 header {
   position: sticky;
@@ -392,6 +389,7 @@ header {
   border-radius: 14px;
   background: var(--surface);
   box-shadow: var(--shadow);
+  backdrop-filter: var(--blur);
 }
 .group {
   display: flex;
