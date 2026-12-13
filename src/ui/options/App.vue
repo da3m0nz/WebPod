@@ -7,7 +7,7 @@ import { ACCENTS, captureStore, fontStore, rtlStore, translateStore, uiStore, ty
 import Field from '../components/Field.vue';
 import FontPicker from '../components/FontPicker.vue';
 import HostList from '../components/HostList.vue';
-import { asciiField, glowFrom, halftone } from '../art';
+import { halftone } from '../art';
 import Icon, { type IconName } from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
 import LivePreview from '../components/LivePreview.vue';
@@ -52,9 +52,8 @@ addEventListener('hashchange', () => {
   if (isSection(id)) current.value = id;
 });
 
-/** Header art: a halftone fading from the far corner, and an ASCII field beside it. */
+/** Header art: a halftone fading from the far corner. */
 const HALFTONE = halftone('head', 520, 160, 7, (x, y) => 0.95 - Math.hypot(x * 1.15, (y - 0.1) * 0.8) * 1.45);
-const ASCII = asciiField('head', 46, 9, glowFrom(0.08, 0.3, 0.9, 1.6));
 
 /** Built-in sites, grouped for the chips. */
 const SITE_GROUPS = (Object.keys(GROUPS) as SiteGroup[]).map((g) => ({
@@ -175,10 +174,8 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
     <main>
       <header class="page-head glass" :style="{ '--art': HALFTONE }">
         <span class="halftone" aria-hidden="true" />
-        <pre class="ascii" aria-hidden="true">{{ ASCII }}</pre>
         <span class="icon"><Icon :name="section.icon" :size="22" /></span>
         <div>
-          <code dir="ltr">webpod://{{ section.id }}</code>
           <h1>{{ section.label }}</h1>
           <p>{{ section.lead }}</p>
         </div>
@@ -447,26 +444,7 @@ main {
   width: 520px;
   background: var(--grad);
   mask: var(--art) left top / 520px 160px no-repeat;
-  opacity: 0.45;
-}
-.ascii {
-  position: absolute;
-  top: 50%;
-  left: 24px;
-  z-index: -1;
-  margin: 0;
-  transform: translateY(-50%);
-  font: 600 11px/12px var(--mono);
-  letter-spacing: 1px;
-  white-space: pre;
-  direction: ltr;
-  background: var(--grad);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  opacity: 0.55;
-  mask-image: linear-gradient(to left, transparent, #000 40%);
-  user-select: none;
+  opacity: 0.65;
 }
 .icon {
   flex: none;
@@ -478,11 +456,6 @@ main {
   background: var(--grad);
   color: var(--on-accent);
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.35) inset, 0 12px 26px -10px var(--accent);
-}
-.page-head code {
-  font: 500 11.5px var(--mono);
-  color: var(--accent-strong);
-  letter-spacing: 0.3px;
 }
 h1 {
   margin: 0;

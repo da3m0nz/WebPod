@@ -6,7 +6,7 @@ import type { CaptureMode, TabCommand } from '@/shared/messages';
 import { call } from '@/shared/rpc';
 import { fontStore, rtlStore, translateStore } from '@/shared/settings';
 import { FONT_NAMES, FONTS } from '@/shared/fonts';
-import { asciiField, glowFrom, halftone } from '../art';
+import { glowFrom, halftone } from '../art';
 import Icon from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
 import { useCustomFonts } from '../useCustomFonts';
@@ -17,8 +17,7 @@ const fonts = useStore(fontStore);
 const tr = useStore(translateStore);
 const customFonts = useCustomFonts();
 const version = ext.runtime.getManifest().version.split('.').map((n) => Number(n).toLocaleString('fa')).join('٫');
-/** Hero art: an ASCII field radiating from the power button, and a halftone halo around it. */
-const ASCII = asciiField('popup', 62, 19, glowFrom(0.5, 0.36, 0.62, 1.9));
+/** Hero art: a halftone halo around the power button. */
 const HALO = halftone('halo', 200, 200, 6, glowFrom(0.5, 0.5, 0.5));
 
 type Tab = 'home' | 'translate' | 'capture';
@@ -160,7 +159,6 @@ async function openOptions() {
       <!-- Home -->
       <template v-if="view === 'home'">
         <section class="hero" :class="{ on: rtlActive, blocked: !pattern }">
-          <pre class="ascii" aria-hidden="true">{{ ASCII }}</pre>
           <span class="halo" aria-hidden="true" :style="{ '--art': HALO }" />
           <button
             class="power"
@@ -309,7 +307,8 @@ async function openOptions() {
   border: 1px solid var(--border);
   border-radius: 999px;
   color: var(--text-2);
-  font: 500 10.5px/18px var(--mono);
+  font-size: 10.5px;
+  line-height: 18px;
 }
 .bar-btn {
   display: grid;
@@ -335,7 +334,7 @@ main {
   overflow: auto;
 }
 
-/* Hero: one big switch for this site, lit by ASCII and halftone */
+/* Hero: one big switch for this site, with a halftone halo */
 .hero {
   position: relative;
   isolation: isolate;
@@ -346,29 +345,6 @@ main {
   padding: 24px 16px 18px;
   overflow: hidden;
   text-align: center;
-}
-.ascii {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  margin: 0;
-  padding-top: 2px;
-  text-align: center;
-  font: 600 10px/10.5px var(--mono);
-  letter-spacing: 0.6px;
-  white-space: pre;
-  direction: ltr;
-  background: var(--grad);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  opacity: 0.22;
-  mask-image: radial-gradient(62% 52% at 50% 36%, #000 25%, transparent 72%);
-  transition: opacity 0.3s;
-  user-select: none;
-}
-.hero.on .ascii {
-  opacity: 0.5;
 }
 .halo {
   position: absolute;

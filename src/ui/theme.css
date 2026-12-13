@@ -37,7 +37,6 @@
   --radius: 16px;
   --radius-sm: 11px;
   --blur: blur(22px) saturate(170%);
-  --mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
   --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent);
 
   /* Accent (green by default; see [data-accent]) and the gradient made from it. */
