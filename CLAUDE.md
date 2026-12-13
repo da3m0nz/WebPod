@@ -14,7 +14,7 @@ WebPod (وب‌پاد) is a free browser extension that makes the web work in Pe
   2. Write the notes in a new file, `docs/releases/vX.Y.Z.md` (start with `## WebPod X.Y.Z`), then run `tools/rtl.py` on it.
   3. Merge, then push the tag `vX.Y.Z`. `tools/release_notes.sh` (from the brand kit) puts the notes in the shared template.
 - In-app updates: handled by the browser stores; none for hand-loaded copies.
-- Skills (`.claude/skills/`, each with its license): `ui-design` (required), `practical-typography`, `security-best-practices`, `github-actions-templates`. The interface also follows the unslop-ui rules: neutral surfaces in the YoRHa paper and ink colours, one accent (brand blue), black primary buttons, no emoji or gradients, weights 400/500/600, logical CSS properties.
+- Skills (`.claude/skills/`, each with its license): `ui-design` (required), `practical-typography`, `security-best-practices`, `github-actions-templates`. Interface design (inspired by Hamsoo and FontARA): cards with a header and master toggle (`Panel`), site chips, font cards set in their own font, a live preview, segmented controls and line icons (`src/ui/components/Icon.vue`, drawn for WebPod). Tokens live in `src/ui/theme.css`: neutral surfaces, one accent colour (WebPod green by default; blue, violet, amber or rose by choice), light, dark or system theme (`uiStore`), no emoji, logical CSS properties.
 
 ### Code rules
 - **Light first.** Content scripts are plain TypeScript, no framework, no runtime dependencies. Vue is only for extension pages (popup, options, editor). Never load a feature on a page that does not need it.

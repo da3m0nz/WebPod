@@ -2,14 +2,15 @@
 import { onMounted, ref, watch } from 'vue';
 import { assetUrl } from '@/shared/browser';
 import { addCustomFont, FONT_ACCEPT, type CustomFontInfo } from '@/shared/custom-fonts';
-import { FONT_NAMES, FONTS, type FontChoice, type FontName } from '@/shared/fonts';
+import { FONT_NAMES, FONTS, type FontChoice } from '@/shared/fonts';
 import { previewCustomFont, useCustomFonts } from '../useCustomFonts';
+import Icon from './Icon.vue';
 
-defineProps<{ disabled?: boolean }>();
+/** Font cards, each set in its own font, plus uploaded fonts and an upload card. */
+defineProps<{ disabled?: boolean; compact?: boolean }>();
 const model = defineModel<FontChoice>({ required: true });
 const custom = useCustomFonts();
 
-/** Each button previews its own font (local files, regular weight only). */
 const previewFamily = (f: string) => `WebPod Preview ${f}`;
 const loaded = new Set<string>();
 onMounted(() => {
@@ -38,38 +39,34 @@ async function upload() {
   }
 }
 
-const label = (f: FontName) => FONTS[f].label;
+const choices = () => [
+  ...FONT_NAMES.map((f) => ({ id: f as FontChoice, label: FONTS[f].label })),
+  ...custom.value.map((f) => ({ id: f.id as FontChoice, label: f.name })),
+];
 </script>
 
 <template>
-  <div class="picker">
+  <div class="picker" :class="{ compact }">
     <div class="fonts" role="radiogroup" aria-label="انتخاب قلم">
       <button
-        v-for="f in FONT_NAMES"
-        :key="f"
+        v-for="c in choices()"
+        :key="c.id"
         type="button"
         role="radio"
-        :aria-checked="model === f"
+        class="font"
+        :aria-checked="model === c.id"
         :disabled="disabled"
-        :style="{ fontFamily: `'${previewFamily(f)}', Vazirmatn` }"
-        @click="model = f"
+        :style="{ fontFamily: `'${previewFamily(c.id)}', Vazirmatn` }"
+        @click="model = c.id"
       >
-        {{ label(f) }}
+        <span class="name">{{ c.label }}</span>
+        <span class="sample">متن نمونه ۱۲۳</span>
+        <span class="tick"><Icon name="check" :size="14" /></span>
       </button>
-      <button
-        v-for="f in custom"
-        :key="f.id"
-        type="button"
-        role="radio"
-        :aria-checked="model === f.id"
-        :disabled="disabled"
-        :title="f.name"
-        :style="{ fontFamily: `'${previewFamily(f.id)}', Vazirmatn` }"
-        @click="model = f.id"
-      >
-        {{ f.name }}
+      <button type="button" class="font add" :disabled="disabled" @click="input?.click()">
+        <Icon name="upload" :size="18" />
+        <span class="sample">قلم خودتان</span>
       </button>
-      <button type="button" class="add" :disabled="disabled" @click="input?.click()">قلم خودتان…</button>
     </div>
     <input ref="input" type="file" :accept="FONT_ACCEPT" hidden @change="upload" />
     <p v-if="error" class="error" role="alert">{{ error }}</p>
@@ -78,42 +75,92 @@ const label = (f: FontName) => FONTS[f].label;
 
 <style scoped>
 .picker {
-  padding: 4px 8px 8px;
+  padding: 16px;
 }
 .fonts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
 }
-button {
-  height: 32px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 7px;
-  background: var(--chip);
+.compact .fonts {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.font {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface);
   color: var(--text);
-  font-size: 14px;
+  text-align: start;
   cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.font:hover {
+  border-color: var(--text-3);
+}
+.name {
+  font-size: 16px;
+  font-weight: 600;
   overflow: hidden;
+  max-width: 100%;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-button[aria-checked='true'] {
-  background: var(--primary);
-  color: var(--on-primary);
-}
-button.add {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--border);
-  color: var(--text-2);
+.sample {
   font-size: 13px;
+  color: var(--text-2);
 }
-button:disabled {
+.compact .font {
+  min-height: 0;
+  padding: 8px 10px;
+}
+.compact .name {
+  font-size: 14px;
+}
+.compact .sample {
+  display: none;
+}
+.tick {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  display: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.font[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.font[aria-checked='true'] .tick {
+  display: grid;
+}
+.font.add {
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-2);
+}
+.font:disabled {
   opacity: 0.5;
   cursor: default;
 }
 .error {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   color: var(--danger);
   font-size: 12.5px;
 }

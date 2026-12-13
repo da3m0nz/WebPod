@@ -5,13 +5,18 @@ import { ext } from '@/shared/browser';
 import type { CaptureMode, TabCommand } from '@/shared/messages';
 import { call } from '@/shared/rpc';
 import { fontStore, rtlStore, translateStore } from '@/shared/settings';
+import { FONT_NAMES, FONTS } from '@/shared/fonts';
+import Icon from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
-import Switch from '../components/Switch.vue';
+import { useCustomFonts } from '../useCustomFonts';
 import { useStore } from '../useStore';
 
 const rtl = useStore(rtlStore);
 const fonts = useStore(fontStore);
 const tr = useStore(translateStore);
+const customFonts = useCustomFonts();
+const version = ext.runtime.getManifest().version.split('.').map((n) => Number(n).toLocaleString('fa')).join('٫');
+const translateOpen = ref(false);
 
 const tab = ref<chrome.tabs.Tab | null>(null);
 const url = computed(() => tab.value?.url ?? '');
@@ -117,30 +122,87 @@ async function openOptions() {
 
 <template>
   <main v-if="rtl && fonts && tr">
-    <header>
-      <h1>وب‌پاد</h1>
-      <button class="icon-btn" type="button" title="تنظیمات" @click="openOptions">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-          <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
-          <circle cx="16" cy="7" r="2" />
-          <circle cx="8" cy="17" r="2" />
-        </svg>
+    <header class="top">
+      <img src="/icons/48.png" width="36" height="36" alt="" />
+      <div class="title">
+        <h1>وب‌پاد <span class="badge">{{ version }}</span></h1>
+        <p>جعبه‌ابزار فارسی مرورگر</p>
+      </div>
+      <button class="icon-btn" type="button" title="تنظیمات" aria-label="تنظیمات" @click="openOptions">
+        <Icon name="settings" :size="19" />
       </button>
     </header>
 
-    <section v-if="pattern">
-      <p class="host" dir="ltr">{{ host }}</p>
-      <Switch v-model="rtlHere" label="راست‌چین در این سایت" :disabled="!rtl.enabled" />
-      <Switch v-model="fontHere" label="قلم فارسی روی این سایت" :disabled="!fonts.enabled" />
-      <p v-if="notice" class="muted pad">{{ notice }}</p>
-    </section>
-    <section v-else>
-      <p class="muted pad">وب‌پاد روی صفحه‌های داخلی مرورگر کار نمی‌کند.</p>
+    <template v-if="pattern">
+      <section class="site" :class="{ on: rtlHere && rtl.enabled }">
+        <span class="site-icon"><Icon name="globe" :size="18" /></span>
+        <div class="site-text">
+          <strong dir="ltr">{{ host }}</strong>
+          <span>{{ !rtl.enabled ? 'راست‌چین کلاً خاموش است' : rtlHere ? 'راست‌چین در این سایت فعال است' : 'راست‌چین در این سایت خاموش است' }}</span>
+        </div>
+        <button
+          type="button"
+          class="btn sm"
+          :class="rtlHere ? '' : 'primary'"
+          :disabled="!rtl.enabled"
+          @click="rtlHere = !rtlHere"
+        >
+          {{ rtlHere ? 'خاموش کن' : 'روشن کن' }}
+        </button>
+      </section>
+      <p v-if="notice" class="notice">{{ notice }}</p>
+
+      <section class="card rows">
+        <label class="row">
+          <span class="row-icon"><Icon name="rtl" :size="17" /></span>
+          <span class="row-text"><b>راست‌چین</b><small>همه‌ی سایت‌ها · Alt+Shift+R</small></span>
+          <input v-model="rtl.enabled" class="toggle" type="checkbox" role="switch" />
+        </label>
+        <label class="row">
+          <span class="row-icon"><Icon name="type" :size="17" /></span>
+          <span class="row-text"><b>قلم فارسی در این سایت</b><small>{{ fonts.enabled ? 'قلم سایت‌ها روشن است' : 'قلم سایت‌ها خاموش است' }}</small></span>
+          <input v-model="fontHere" class="toggle" type="checkbox" role="switch" :disabled="!fonts.enabled" />
+        </label>
+        <div class="row">
+          <span class="row-icon"><Icon name="palette" :size="17" /></span>
+          <span class="row-text"><b>قلم</b></span>
+          <select v-model="fonts.font" aria-label="قلم سایت‌ها" :disabled="!fonts.enabled">
+            <option v-for="f in FONT_NAMES" :key="f" :value="f">{{ FONTS[f].label }}</option>
+            <option v-for="f in customFonts" :key="f.id" :value="f.id">{{ f.name }}</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="tools">
+        <button type="button" class="tool" @click="toTab({ type: 'translate:page' })">
+          <Icon name="translate" :size="20" /><span>ترجمه‌ی صفحه</span>
+        </button>
+        <button type="button" class="tool" @click="shoot('region')">
+          <Icon name="region" :size="20" /><span>اسکرین‌شات ناحیه</span>
+        </button>
+        <button type="button" class="tool" @click="shoot('visible')">
+          <Icon name="visible" :size="20" /><span>بخش دیده‌شده</span>
+        </button>
+        <button type="button" class="tool" @click="shoot('page')">
+          <Icon name="page" :size="20" /><span>تمام صفحه</span>
+        </button>
+      </section>
+    </template>
+    <section v-else class="site">
+      <span class="site-icon"><Icon name="info" :size="18" /></span>
+      <div class="site-text">
+        <strong>صفحه‌ی داخلی مرورگر</strong>
+        <span>وب‌پاد روی این صفحه کار نمی‌کند.</span>
+      </div>
     </section>
 
-    <section>
-      <h2>ترجمه</h2>
-      <div class="pad stack">
+    <section class="card translate">
+      <button type="button" class="translate-head" :aria-expanded="translateOpen || !pattern" @click="translateOpen = !translateOpen">
+        <span class="row-icon"><Icon name="translate" :size="17" /></span>
+        <b>ترجمه‌ی سریع</b>
+        <Icon v-if="pattern" name="chevron" :size="16" class="chev" />
+      </button>
+      <div v-if="translateOpen || !pattern" class="translate-body">
         <textarea v-model="input" rows="3" dir="auto" placeholder="متن را اینجا بنویسید یا بچسبانید" @keydown.ctrl.enter="translateNow" />
         <div class="line">
           <LangSelect v-model="tr.target" label="زبان مقصد" />
@@ -150,89 +212,206 @@ async function openOptions() {
         </div>
         <div v-if="output" class="result" :class="{ error: failed }">
           <p dir="auto">{{ output }}</p>
-          <button v-if="!failed" class="btn" type="button" @click="copyOutput">{{ copied ? 'کپی شد' : 'کپی' }}</button>
+          <button v-if="!failed" class="icon-btn" type="button" :aria-label="copied ? 'کپی شد' : 'کپی'" :title="copied ? 'کپی شد' : 'کپی'" @click="copyOutput">
+            <Icon :name="copied ? 'check' : 'copy'" :size="16" />
+          </button>
         </div>
-        <button v-if="pattern" class="btn" type="button" @click="toTab({ type: 'translate:page' })">ترجمه‌ی کل این صفحه</button>
       </div>
     </section>
 
-    <section v-if="pattern">
-      <h2>اسکرین‌شات</h2>
-      <div class="pad grid3">
-        <button class="btn" type="button" @click="shoot('region')">ناحیه</button>
-        <button class="btn" type="button" @click="shoot('visible')">قسمت دیده‌شده</button>
-        <button class="btn" type="button" @click="shoot('page')">تمام صفحه</button>
-      </div>
-    </section>
-
-    <footer class="muted">
-      <span>میان‌برها: راست‌چین Alt+Shift+R · ناحیه Alt+Shift+S</span>
+    <footer>
+      از مجموعه‌ی <a href="https://github.com/da3m0nz" target="_blank" rel="noopener">YoRHa Software</a>
     </footer>
   </main>
 </template>
 
 <style scoped>
 main {
-  width: 340px;
-  padding: 10px 8px;
+  width: 360px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
-header {
+.top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 8px 6px;
+  gap: 10px;
+  padding: 2px 2px 4px;
+}
+.top img {
+  border-radius: 9px;
+}
+.title {
+  flex: 1;
 }
 h1 {
-  margin: 0;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-h2 {
-  margin: 0;
-  padding: 0 8px;
-  height: 28px;
   display: flex;
   align-items: center;
-  font-size: 12.5px;
-  font-weight: 400;
+  gap: 6px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.title p {
+  margin: 0;
+  font-size: 12px;
   color: var(--text-2);
 }
-.icon-btn {
+
+.site {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.site.on {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.site-icon {
+  flex: none;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--surface-2);
   color: var(--text-2);
+}
+.site.on .site-icon {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.site-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.site-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  text-align: start;
+}
+.site-text span {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.notice {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--accent-strong);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 12px;
   cursor: pointer;
 }
-.icon-btn:hover {
-  background: var(--hover);
+div.row {
+  cursor: default;
+}
+.row-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.row-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.row-text b {
+  font-weight: 500;
+}
+.row-text small {
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+.row select {
+  height: 34px;
+  width: 140px;
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.tool {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
   color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s, background 0.15s;
 }
-section {
-  padding: 6px 0;
-  border-top: 1px solid var(--border);
+.tool svg {
+  flex: none;
+  color: var(--accent);
 }
-.host {
-  margin: 0;
-  padding: 0 8px 2px;
-  font-size: 12px;
+.tool:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.translate-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.translate-head b {
+  flex: 1;
+  font-weight: 500;
+  text-align: start;
+}
+.chev {
   color: var(--text-3);
-  text-align: end;
+  transform: rotate(-90deg);
+  transition: transform 0.2s;
 }
-.pad {
-  padding: 4px 8px;
-  margin: 0;
+[aria-expanded='true'] .chev {
+  transform: rotate(90deg);
 }
-.stack {
+.translate-body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 0 12px 12px;
 }
 .line {
   display: flex;
@@ -244,10 +423,11 @@ section {
 .result {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--chip);
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
 }
 .result p {
   flex: 1;
@@ -260,19 +440,20 @@ section {
   overflow: auto;
 }
 .result.error p {
-  color: var(--text-2);
+  color: var(--danger);
   font-size: 13px;
 }
-.grid3 {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-.grid3 .btn {
-  padding: 0 6px;
+.result .icon-btn {
+  width: 30px;
+  height: 30px;
 }
 footer {
-  border-top: 1px solid var(--border);
-  padding: 8px 8px 0;
+  padding-top: 2px;
+  font-size: 11.5px;
+  text-align: center;
+  color: var(--text-3);
+}
+footer a {
+  color: var(--text-2);
 }
 </style>

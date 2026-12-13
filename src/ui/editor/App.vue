@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef } from 'vue
 import { assetUrl } from '@/shared/browser';
 import { getCapture } from '@/shared/idb';
 import { captureStore } from '@/shared/settings';
+import Icon, { type IconName } from '../components/Icon.vue';
 import { box, render, TEXT_FONT, type Point, type Shape, type Tool } from './draw';
 
 interface State {
@@ -10,14 +11,14 @@ interface State {
   shapes: Shape[];
 }
 
-const TOOLS: { id: Tool; label: string }[] = [
-  { id: 'arrow', label: 'فلش' },
-  { id: 'rect', label: 'کادر' },
-  { id: 'line', label: 'خط' },
-  { id: 'pen', label: 'قلم' },
-  { id: 'text', label: 'متن' },
-  { id: 'blur', label: 'محو' },
-  { id: 'crop', label: 'برش' },
+const TOOLS: { id: Tool; label: string; icon: IconName }[] = [
+  { id: 'arrow', icon: 'arrow', label: 'فلش' },
+  { id: 'rect', icon: 'rect', label: 'کادر' },
+  { id: 'line', icon: 'line', label: 'خط' },
+  { id: 'pen', icon: 'pen', label: 'قلم' },
+  { id: 'text', icon: 'text', label: 'متن' },
+  { id: 'blur', icon: 'blur', label: 'محو' },
+  { id: 'crop', icon: 'crop', label: 'برش' },
 ];
 const COLORS = ['#b04028', '#e2664c', '#e0a23b', '#4f8a5b', '#3b4fd2', '#1f1e1c', '#ffffff'];
 const SIZES = [2, 4, 8];
@@ -238,51 +239,65 @@ onUnmounted(() => removeEventListener('keydown', onKey));
 <template>
   <div class="editor">
     <header>
-      <div class="group">
-        <button
-          v-for="t in TOOLS"
-          :key="t.id"
-          type="button"
-          class="tool"
-          :class="{ active: tool === t.id }"
-          @click="(commitText(), cancelCrop(), (tool = t.id))"
-        >
-          {{ t.label }}
-        </button>
+      <div class="brand">
+        <img src="/icons/32.png" width="28" height="28" alt="" />
+        <div>
+          <strong>ویرایشگر تصویر</strong>
+          <small v-if="title" dir="auto">{{ title }}</small>
+        </div>
       </div>
-      <span class="sep" />
-      <div class="group" role="radiogroup" aria-label="رنگ">
-        <button
-          v-for="c in COLORS"
-          :key="c"
-          type="button"
-          role="radio"
-          class="swatch"
-          :aria-checked="color === c"
-          :aria-label="c"
-          :style="{ background: c }"
-          @click="color = c"
-        />
+
+      <div class="toolbar">
+        <div class="group" role="radiogroup" aria-label="ابزار">
+          <button
+            v-for="t in TOOLS"
+            :key="t.id"
+            type="button"
+            role="radio"
+            class="tool"
+            :aria-checked="tool === t.id"
+            :aria-label="t.label"
+            :title="t.label"
+            @click="(commitText(), cancelCrop(), (tool = t.id))"
+          >
+            <Icon :name="t.icon" :size="18" />
+          </button>
+        </div>
+        <span class="sep" />
+        <div class="group" role="radiogroup" aria-label="رنگ">
+          <button
+            v-for="c in COLORS"
+            :key="c"
+            type="button"
+            role="radio"
+            class="swatch"
+            :aria-checked="color === c"
+            :aria-label="c"
+            :style="{ background: c }"
+            @click="color = c"
+          />
+        </div>
+        <span class="sep" />
+        <div class="group" role="radiogroup" aria-label="ضخامت">
+          <button v-for="s in SIZES" :key="s" type="button" role="radio" class="tool" :aria-checked="size === s" :aria-label="`ضخامت ${s}`" @click="size = s">
+            <span class="dot" :style="{ width: `${s + 3}px`, height: `${s + 3}px` }" />
+          </button>
+        </div>
+        <span class="sep" />
+        <div class="group">
+          <button type="button" class="tool" :disabled="!canUndo" title="واگرد (Ctrl+Z)" aria-label="واگرد" @click="undo"><Icon name="undo" :size="18" /></button>
+          <button type="button" class="tool" :disabled="!canRedo" title="از نو (Ctrl+Y)" aria-label="از نو" @click="redo"><Icon name="redo" :size="18" /></button>
+        </div>
       </div>
-      <span class="sep" />
-      <div class="group" role="radiogroup" aria-label="ضخامت">
-        <button v-for="s in SIZES" :key="s" type="button" class="tool" :class="{ active: size === s }" @click="size = s">
-          <span class="dot" :style="{ width: `${s + 2}px`, height: `${s + 2}px` }" />
-        </button>
-      </div>
-      <span class="sep" />
-      <div class="group">
-        <button type="button" class="tool" :disabled="!canUndo" title="Ctrl+Z" @click="undo">واگرد</button>
-        <button type="button" class="tool" :disabled="!canRedo" title="Ctrl+Y" @click="redo">از نو</button>
-      </div>
+
       <div class="end">
         <template v-if="cropRect">
           <button class="btn" type="button" @click="cancelCrop">لغو برش</button>
-          <button class="btn primary" type="button" @click="applyCrop">اعمال برش</button>
+          <button class="btn primary" type="button" @click="applyCrop"><Icon name="check" :size="16" />اعمال برش</button>
         </template>
         <template v-else>
-          <button class="btn" type="button" title="Ctrl+C" @click="copy">کپی</button>
-          <button class="btn primary" type="button" title="Ctrl+S" @click="download">دانلود</button>
+          <button class="btn" type="button" title="Ctrl+C" @click="copy"><Icon name="copy" :size="16" />کپی</button>
+          <button class="btn primary" type="button" title="Ctrl+S" @click="download"><Icon name="download" :size="16" />دانلود</button>
         </template>
       </div>
     </header>
@@ -319,63 +334,102 @@ onUnmounted(() => removeEventListener('keydown', onKey));
 <style scoped>
 .editor {
   min-height: 100vh;
-  background: var(--bg-subtle, #f9fafb);
-}
-@media (prefers-color-scheme: dark) {
-  .editor {
-    background: #14140f;
-  }
+  background: var(--bg);
+  background-image: radial-gradient(var(--border) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 header {
   position: sticky;
   top: 0;
   z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+.brand {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px 16px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  gap: 10px;
+  min-width: 0;
+}
+.brand img {
+  border-radius: 7px;
+}
+.brand div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.brand strong {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .brand div {
+    display: none;
+  }
+}
+.brand small {
+  overflow: hidden;
+  max-width: 260px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 .group {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 .sep {
   width: 1px;
-  height: 20px;
+  height: 22px;
   background: var(--border);
 }
 .end {
   display: flex;
+  justify-content: flex-end;
   gap: 8px;
-  margin-inline-start: auto;
 }
 .tool {
   display: grid;
   place-items: center;
-  min-width: 32px;
-  height: 30px;
-  padding: 0 10px;
+  width: 36px;
+  height: 36px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 13.5px;
+  color: var(--text-2);
   cursor: pointer;
+  transition: background 0.15s, color 0.15s;
 }
 .tool:hover {
   background: var(--hover);
+  color: var(--text);
 }
-.tool.active {
-  background: var(--chip);
-  font-weight: 500;
+.tool[aria-checked='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
 }
 .tool:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: default;
 }
 .dot {
@@ -384,21 +438,22 @@ header {
   background: currentColor;
 }
 .swatch {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
+  margin: 0 2px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--border);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
   cursor: pointer;
 }
 .swatch[aria-checked='true'] {
-  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--text);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
 }
 main {
   display: grid;
   place-items: start center;
-  padding: 24px;
+  padding: 32px 24px;
 }
 .stage {
   position: relative;
@@ -407,8 +462,8 @@ main {
 canvas {
   max-width: calc(100vw - 48px);
   height: auto;
-  border-radius: 6px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 0 1px var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lift), 0 0 0 1px var(--border);
   touch-action: none;
 }
 .cursor-text {
@@ -435,10 +490,11 @@ canvas:not(.cursor-text) {
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 8px 14px;
-  border-radius: 10px;
-  background: var(--primary);
-  color: var(--on-primary);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--text);
+  color: var(--surface);
+  box-shadow: var(--shadow-lift);
   font-size: 13px;
 }
 </style>

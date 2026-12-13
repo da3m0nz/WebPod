@@ -132,3 +132,19 @@ export const captureStore = defineStore<CaptureSettings>('capture', (r) => ({
   quality: num(r.quality, 0.5, 1, 0.92),
   openEditor: bool(r.openEditor, true),
 }));
+
+// ── Appearance of the extension's own pages ─────────────────────────────────
+
+export const THEMES = ['system', 'light', 'dark'] as const;
+export const ACCENTS = ['green', 'blue', 'violet', 'amber', 'rose'] as const;
+export type Accent = (typeof ACCENTS)[number];
+
+export interface UiSettings {
+  theme: (typeof THEMES)[number];
+  accent: Accent;
+}
+
+export const uiStore = defineStore<UiSettings>('ui', (r) => ({
+  theme: str(r.theme, THEMES, 'system'),
+  accent: str(r.accent, ACCENTS, 'green'),
+}));

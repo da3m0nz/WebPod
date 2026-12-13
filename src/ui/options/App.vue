@@ -3,11 +3,17 @@ import { computed, ref } from 'vue';
 import { GROUPS, SITES, type SiteGroup } from '@/modules/rtl/sites';
 import { ext } from '@/shared/browser';
 import { removeCustomFont, type CustomFontId } from '@/shared/custom-fonts';
-import { captureStore, fontStore, rtlStore, translateStore, type ProviderId } from '@/shared/settings';
+import { ACCENTS, captureStore, fontStore, rtlStore, translateStore, uiStore, type Accent, type ProviderId } from '@/shared/settings';
 import Field from '../components/Field.vue';
 import FontPicker from '../components/FontPicker.vue';
 import HostList from '../components/HostList.vue';
+import Icon, { type IconName } from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
+import LivePreview from '../components/LivePreview.vue';
+import Panel from '../components/Panel.vue';
+import Range from '../components/Range.vue';
+import Segmented from '../components/Segmented.vue';
+import SiteChips from '../components/SiteChips.vue';
 import Switch from '../components/Switch.vue';
 import { useCustomFonts } from '../useCustomFonts';
 import { useStore } from '../useStore';
@@ -16,25 +22,36 @@ const rtl = useStore(rtlStore);
 const fonts = useStore(fontStore);
 const tr = useStore(translateStore);
 const cap = useStore(captureStore);
+const ui = useStore(uiStore);
 
-const SECTIONS = [
-  { id: 'rtl', label: 'راست‌چین سایت‌ها' },
-  { id: 'fonts', label: 'قلم سایت‌ها' },
-  { id: 'translate', label: 'ترجمه' },
-  { id: 'capture', label: 'اسکرین‌شات' },
-  { id: 'about', label: 'درباره' },
-] as const;
-const current = ref<(typeof SECTIONS)[number]['id']>((location.hash.slice(1) as 'rtl') || 'rtl');
-const go = (id: typeof current.value) => {
+type SectionId = 'rtl' | 'fonts' | 'translate' | 'capture' | 'appearance' | 'about';
+const SECTIONS: readonly { id: SectionId; label: string; icon: IconName; lead: string }[] = [
+  {
+    id: 'rtl',
+    label: 'راست‌چین سایت‌ها',
+    icon: 'rtl',
+    lead: 'متن فارسی در سایت‌های پرکاربرد، از چت‌های هوش مصنوعی تا گیت‌هاب و وردپرس، راست‌چین و خوانا می‌شود.',
+  },
+  { id: 'fonts', label: 'قلم سایت‌ها', icon: 'type', lead: 'قلم همه‌ی سایت‌ها به قلم فارسی دلخواه شما تغییر می‌کند. کد، فرمول و آیکون‌ها دست نمی‌خورند.' },
+  { id: 'translate', label: 'ترجمه', icon: 'translate', lead: 'متنی را انتخاب کنید و روی دکمه‌ی وب‌پاد بزنید یا Shift را فشار دهید.' },
+  { id: 'capture', label: 'اسکرین‌شات', icon: 'camera', lead: 'از پنجره‌ی افزونه، منوی راست‌کلیک یا میان‌بر، تصویر بگیرید و همان‌جا ویرایش کنید.' },
+  { id: 'appearance', label: 'ظاهر', icon: 'palette', lead: 'رنگ و حالت روشن یا تیره‌ی صفحه‌های وب‌پاد را انتخاب کنید.' },
+  { id: 'about', label: 'درباره', icon: 'info', lead: 'جعبه‌ابزار فارسی مرورگر، رایگان و متن‌باز.' },
+];
+const isSection = (id: string): id is SectionId => SECTIONS.some((s) => s.id === id);
+const current = ref<SectionId>(isSection(location.hash.slice(1)) ? (location.hash.slice(1) as SectionId) : 'rtl');
+const section = computed(() => SECTIONS.find((s) => s.id === current.value)!);
+const go = (id: SectionId) => {
   current.value = id;
   history.replaceState(null, '', `#${id}`);
+  scrollTo({ top: 0 });
 };
 addEventListener('hashchange', () => {
   const id = location.hash.slice(1);
-  if (SECTIONS.some((s) => s.id === id)) current.value = id as typeof current.value;
+  if (isSection(id)) current.value = id;
 });
 
-/** Built-in sites, grouped for the list. */
+/** Built-in sites, grouped for the chips. */
 const SITE_GROUPS = (Object.keys(GROUPS) as SiteGroup[]).map((g) => ({
   id: g,
   label: GROUPS[g],
@@ -48,8 +65,27 @@ const PROVIDER_LABELS: Record<ProviderId, string> = {
   openai: 'OpenAI و سرویس‌های سازگار (با کلید API)',
 };
 
+const ACCENT_LABELS: Record<Accent, string> = { green: 'سبز', blue: 'آبی', violet: 'بنفش', amber: 'کهربایی', rose: 'گلی' };
+const THEME_OPTIONS = [
+  { value: 'system', label: 'سیستم', icon: 'monitor' },
+  { value: 'light', label: 'روشن', icon: 'sun' },
+  { value: 'dark', label: 'تیره', icon: 'moon' },
+] as const;
+const DIGIT_OPTIONS = [
+  { value: 'off', label: 'بدون تغییر' },
+  { value: 'fa', label: 'فارسی ۱۲۳' },
+  { value: 'ar', label: 'عربی ١٢٣' },
+] as const;
+const FORMAT_OPTIONS = [
+  { value: 'png', label: 'PNG' },
+  { value: 'jpeg', label: 'JPG' },
+] as const;
+
 const fa = (n: number) => n.toLocaleString('fa');
+const px = (n: number) => `${fa(n)}px`;
 const kb = (bytes: number) => `${fa(Math.max(1, Math.round(bytes / 1024)))} کیلوبایت`;
+const version = ext.runtime.getManifest().version;
+const versionFa = version.split('.').map((n) => fa(Number(n))).join('٫');
 
 const customFonts = useCustomFonts();
 /** Delete an uploaded font; settings that used it go back to Vazirmatn. */
@@ -58,7 +94,6 @@ async function removeFont(id: CustomFontId) {
   if (fonts.value?.font === id) fonts.value.font = 'Vazirmatn';
   await removeCustomFont(id);
 }
-const version = ext.runtime.getManifest().version;
 
 /** OpenAI-compatible endpoints can be any host: ask for access to the one entered. */
 const openaiAccess = ref('');
@@ -98,117 +133,124 @@ const customSites = computed({
   },
 });
 
+const SHORTCUTS = [
+  { keys: ['Alt', 'Shift', 'R'], label: 'روشن و خاموش کردن راست‌چین' },
+  { keys: ['Alt', 'Shift', 'S'], label: 'اسکرین‌شات از یک ناحیه' },
+  { keys: ['Alt', 'Shift', 'T'], label: 'ترجمه‌ی صفحه' },
+];
 const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/shortcuts' });
 </script>
 
 <template>
   <div class="layout">
-    <nav>
+    <nav aria-label="بخش‌های تنظیمات">
       <div class="brand">
-        <img src="/icons/48.png" width="24" height="24" alt="" />
-        <span>وب‌پاد</span>
+        <img src="/icons/48.png" width="40" height="40" alt="" />
+        <div>
+          <strong>وب‌پاد</strong>
+          <span class="badge">{{ versionFa }}</span>
+          <small>جعبه‌ابزار فارسی مرورگر</small>
+        </div>
       </div>
-      <button v-for="s in SECTIONS" :key="s.id" type="button" :class="{ active: current === s.id }" @click="go(s.id)">
-        {{ s.label }}
+      <button
+        v-for="s in SECTIONS"
+        :key="s.id"
+        type="button"
+        class="nav-item"
+        :aria-current="current === s.id ? 'page' : undefined"
+        @click="go(s.id)"
+      >
+        <Icon :name="s.icon" />
+        <span>{{ s.label }}</span>
       </button>
+      <p class="made">از مجموعه‌ی <a href="https://github.com/da3m0nz" target="_blank" rel="noopener">YoRHa Software</a></p>
     </nav>
 
     <main>
+      <header class="page-head">
+        <span class="page-icon"><Icon :name="section.icon" :size="22" /></span>
+        <div>
+          <h1>{{ section.label }}</h1>
+          <p>{{ section.lead }}</p>
+        </div>
+      </header>
+
       <!-- RTL -->
-      <template v-if="current === 'rtl' && rtl">
-        <h1>راست‌چین سایت‌ها</h1>
-        <p class="lead">متن فارسی در سایت‌های پرکاربرد، از چت‌های هوش مصنوعی تا گیت‌هاب و وردپرس، راست‌چین و خوانا می‌شود و کپی آن در Word و Google Docs به هم نمی‌ریزد.</p>
-        <div class="card">
-          <Switch v-model="rtl.enabled" label="راست‌چین روشن باشد" hint="میان‌بر: Alt+Shift+R" />
-          <Switch v-model="rtl.cleanCopy" label="کپی سالم" hint="متن کپی‌شده، چه با Ctrl+C و چه با دکمه‌ی کپی خود سایت، جهت و ساختار درست را نگه می‌دارد." />
+      <div v-if="current === 'rtl' && rtl" class="stack">
+        <Panel v-model="rtl.enabled" title="راست‌چین" hint="میان‌بر: Alt+Shift+R">
+          <Switch v-model="rtl.cleanCopy" label="کپی سالم" hint="متن کپی‌شده، چه با Ctrl+C و چه با دکمه‌ی کپی خود سایت، در Word و Google Docs جهت و ساختار درست را نگه می‌دارد." />
           <Switch v-model="rtl.inputDir" label="جهت خودکار در کادر نوشتن" hint="وقتی فارسی می‌نویسید، کادر پیام راست‌چین می‌شود." />
-        </div>
+        </Panel>
 
-        <template v-for="g in SITE_GROUPS" :key="g.id">
-          <h2>{{ g.label }}</h2>
-          <div class="card sites">
-            <Switch
-              v-for="key in g.keys"
-              :key="key"
-              :model-value="rtl.sites[key] !== false"
-              :label="SITES[key]!.label"
-              @update:model-value="(on: boolean) => rtl && (rtl.sites = { ...rtl.sites, [key]: on })"
-            />
-          </div>
-        </template>
-        <h2>سایت‌های دیگر</h2>
-        <p class="muted pad">نشانی هر سایتی را که بخواهید اضافه کنید.</p>
-        <div class="card">
-          <HostList v-model="customSites" :normalize="sitePattern" placeholder="https://example.com" />
-        </div>
+        <section class="card sites rows" :class="{ off: !rtl.enabled }">
+          <SiteChips v-for="g in SITE_GROUPS" :key="g.id" v-model="rtl.sites" :title="g.label" :keys="g.keys" :disabled="!rtl.enabled" />
+        </section>
 
-        <h2>قلم و خوانایی</h2>
-        <div class="card">
-          <Switch v-model="rtl.fontEnabled" label="قلم فارسی برای متن راست‌چین‌شده" />
-          <FontPicker v-model="rtl.font" :disabled="!rtl.fontEnabled" />
-          <Switch v-model="rtl.readabilityEnabled" label="تنظیم اندازه و فاصله" />
-          <template v-if="rtl.readabilityEnabled">
-            <Field label="اندازه‌ی متن"><span class="range"><input v-model.number="rtl.fontSize" type="range" min="12" max="24" step="1" /><output>{{ fa(rtl.fontSize) }}</output></span></Field>
-            <Field label="فاصله‌ی خطوط"><span class="range"><input v-model.number="rtl.lineHeight" type="range" min="1.2" max="2.6" step="0.1" /><output>{{ fa(rtl.lineHeight) }}</output></span></Field>
-            <Field label="ضخامت قلم"><span class="range"><input v-model.number="rtl.fontWeight" type="range" min="300" max="800" step="100" /><output>{{ fa(rtl.fontWeight) }}</output></span></Field>
-            <Field label="فاصله‌ی حروف"><span class="range"><input v-model.number="rtl.letterSpacing" type="range" min="0" max="2" step="0.1" /><output>{{ fa(rtl.letterSpacing) }}</output></span></Field>
-            <Field label="بیشترین عرض متن" hint="صفر یعنی بدون محدودیت"><span class="range"><input v-model.number="rtl.measure" type="range" min="0" max="120" step="10" /><output>{{ fa(rtl.measure) }}</output></span></Field>
-            <Switch v-model="rtl.justify" label="تراز دوطرفه" />
-          </template>
-          <Field label="اعداد">
-            <select v-model="rtl.digits">
-              <option value="off">بدون تغییر</option>
-              <option value="fa">فارسی ۱۲۳</option>
-              <option value="ar">عربی ١٢٣</option>
-            </select>
+        <Panel title="سایت‌های دیگر" hint="نشانی هر سایتی را که بخواهید اضافه کنید؛ مرورگر یک بار اجازه می‌خواهد.">
+          <HostList v-model="customSites" :normalize="sitePattern" placeholder="https://example.com" empty="هنوز سایتی اضافه نکرده‌اید." />
+        </Panel>
+
+        <LivePreview :s="rtl" />
+
+        <Panel v-model="rtl.fontEnabled" title="قلم" hint="قلم فارسی روی متن راست‌چین‌شده. اگر قلم خود سایت را ترجیح می‌دهید، خاموشش کنید.">
+          <FontPicker v-model="rtl.font" />
+        </Panel>
+
+        <Panel v-model="rtl.readabilityEnabled" title="خوانایی" hint="اندازه و فاصله‌ها فقط روی متن راست‌چین‌شده اعمال می‌شوند.">
+          <Field label="اندازه‌ی متن"><Range v-model="rtl.fontSize" label="اندازه‌ی متن" :min="12" :max="24" :step="1" :format="px" /></Field>
+          <Field label="فاصله‌ی خطوط"><Range v-model="rtl.lineHeight" label="فاصله‌ی خطوط" :min="1.2" :max="2.6" :step="0.1" /></Field>
+          <Field label="ضخامت قلم"><Range v-model="rtl.fontWeight" label="ضخامت قلم" :min="300" :max="800" :step="100" /></Field>
+          <Field label="فاصله‌ی حروف"><Range v-model="rtl.letterSpacing" label="فاصله‌ی حروف" :min="0" :max="2" :step="0.1" :format="px" /></Field>
+          <Field label="بیشترین عرض متن" hint="صفر یعنی بدون محدودیت.">
+            <Range v-model="rtl.measure" label="بیشترین عرض متن" :min="0" :max="120" :step="10" :format="(v) => (v ? `${fa(v)} حرف` : 'آزاد')" />
           </Field>
-        </div>
-      </template>
+          <Switch v-model="rtl.justify" label="تراز دوطرفه" />
+        </Panel>
+
+        <Panel title="اعداد" hint="رقم‌های انگلیسی داخل متن فارسی را تبدیل کنید.">
+          <template #action><Segmented v-model="rtl.digits" label="اعداد" :options="DIGIT_OPTIONS" /></template>
+        </Panel>
+      </div>
 
       <!-- Fonts -->
-      <template v-if="current === 'fonts' && fonts">
-        <h1>قلم سایت‌ها</h1>
-        <p class="lead">قلم همه‌ی سایت‌ها به قلم فارسی دلخواه شما تغییر می‌کند. کد، فرمول و آیکون‌ها دست نمی‌خورند.</p>
-        <div class="card">
-          <Switch v-model="fonts.enabled" label="تغییر قلم سایت‌ها" />
-          <FontPicker v-model="fonts.font" :disabled="!fonts.enabled" />
+      <div v-if="current === 'fonts' && fonts" class="stack">
+        <Panel v-model="fonts.enabled" title="قلم فارسی در همه‌ی سایت‌ها">
+          <FontPicker v-model="fonts.font" />
           <Switch v-model="fonts.persianOnly" label="فقط حروف فارسی" hint="حروف انگلیسی با قلم سیستم نمایش داده می‌شوند." />
           <Switch v-model="fonts.inputs" label="کادرهای نوشتن هم تغییر کنند" />
-        </div>
-        <template v-if="customFonts.length">
-          <h2>قلم‌های شما</h2>
-          <div class="card">
-            <ul class="files">
-              <li v-for="f in customFonts" :key="f.id">
-                <span>{{ f.name }}</span>
-                <span class="muted">{{ kb(f.size) }}</span>
-                <button type="button" class="btn ghost" @click="removeFont(f.id)">حذف</button>
-              </li>
-            </ul>
-          </div>
-        </template>
-        <p class="muted pad">قلم woff2، woff، ttf یا otf تا ۴ مگابایت. پرونده فقط در همین مرورگر نگه داشته می‌شود.</p>
-        <h2>سایت‌های مستثنی</h2>
-        <div class="card"><HostList v-model="fonts.excluded" /></div>
-      </template>
+        </Panel>
+
+        <Panel title="قلم‌های شما" hint="قلم woff2، woff، ttf یا otf تا ۴ مگابایت. پرونده فقط در همین مرورگر نگه داشته می‌شود.">
+          <ul v-if="customFonts.length" class="files">
+            <li v-for="f in customFonts" :key="f.id">
+              <Icon name="type" :size="16" />
+              <span class="name">{{ f.name }}</span>
+              <span class="muted">{{ kb(f.size) }}</span>
+              <button type="button" class="btn sm danger" @click="removeFont(f.id)"><Icon name="trash" :size="14" />حذف</button>
+            </li>
+          </ul>
+          <p v-else class="muted pad">برای افزودن، در فهرست قلم‌ها روی «قلم خودتان» بزنید.</p>
+        </Panel>
+
+        <Panel title="سایت‌های مستثنی" hint="قلم این سایت‌ها دست نمی‌خورد.">
+          <HostList v-model="fonts.excluded" empty="فهرست خالی است." />
+        </Panel>
+      </div>
 
       <!-- Translate -->
-      <template v-if="current === 'translate' && tr">
-        <h1>ترجمه</h1>
-        <p class="lead">متنی را انتخاب کنید و روی دکمه‌ی وب‌پاد بزنید یا Shift را فشار دهید. برای ترجمه‌ی کل صفحه از پاپ‌آپ یا منوی راست‌کلیک استفاده کنید (Alt+Shift+T).</p>
-        <div class="card">
-          <Switch v-model="tr.enabled" label="ترجمه‌ی متن انتخاب‌شده" />
-          <Switch v-model="tr.selectionIcon" label="دکمه‌ی ترجمه کنار متن انتخاب‌شده" :disabled="!tr.enabled" />
-          <Switch v-model="tr.shiftTrigger" label="ترجمه با فشردن Shift بعد از انتخاب" :disabled="!tr.enabled" />
-        </div>
-        <h2>زبان‌ها</h2>
-        <div class="card">
+      <div v-if="current === 'translate' && tr" class="stack">
+        <Panel v-model="tr.enabled" title="ترجمه‌ی متن انتخاب‌شده" hint="برای ترجمه‌ی کل صفحه از پنجره‌ی افزونه، منوی راست‌کلیک یا Alt+Shift+T استفاده کنید.">
+          <Switch v-model="tr.selectionIcon" label="دکمه‌ی ترجمه کنار متن انتخاب‌شده" />
+          <Switch v-model="tr.shiftTrigger" label="ترجمه با فشردن Shift بعد از انتخاب" />
+        </Panel>
+
+        <Panel title="زبان‌ها">
           <Field label="زبان مبدأ"><LangSelect v-model="tr.source" auto /></Field>
           <Field label="زبان مقصد"><LangSelect v-model="tr.target" /></Field>
           <Field label="اگر متن به زبان مقصد بود، ترجمه به"><LangSelect v-model="tr.fallbackTarget" /></Field>
-        </div>
-        <h2>سرویس ترجمه</h2>
-        <div class="card">
+        </Panel>
+
+        <Panel title="سرویس ترجمه" hint="کلیدها فقط روی همین مرورگر ذخیره می‌شوند و فقط برای همان سرویس فرستاده می‌شوند.">
           <Field label="سرویس">
             <select v-model="tr.provider">
               <option v-for="(label, id) in PROVIDER_LABELS" :key="id" :value="id">{{ label }}</option>
@@ -224,42 +266,74 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
             <Field label="مدل"><input v-model.lazy="tr.openaiModel" type="text" dir="ltr" /></Field>
             <Field label="دسترسی به این نشانی" :hint="openaiAccess || 'یک بار لازم است.'"><button class="btn" type="button" @click="grantOpenai">اجازه دادن</button></Field>
           </template>
-          <p class="muted pad">کلیدها فقط روی همین مرورگر ذخیره می‌شوند و فقط برای همان سرویس فرستاده می‌شوند.</p>
-        </div>
-        <h2>سایت‌هایی که ترجمه‌ی انتخاب در آن‌ها خاموش است</h2>
-        <div class="card"><HostList v-model="tr.excluded" /></div>
-      </template>
+        </Panel>
+
+        <Panel title="سایت‌های مستثنی" hint="ترجمه‌ی متن انتخاب‌شده در این سایت‌ها خاموش است.">
+          <HostList v-model="tr.excluded" empty="فهرست خالی است." />
+        </Panel>
+      </div>
 
       <!-- Capture -->
-      <template v-if="current === 'capture' && cap">
-        <h1>اسکرین‌شات</h1>
-        <p class="lead">از پاپ‌آپ، منوی راست‌کلیک یا میان‌بر Alt+Shift+S (انتخاب ناحیه) استفاده کنید.</p>
-        <div class="card">
-          <Switch v-model="cap.openEditor" label="باز کردن ویرایشگر بعد از گرفتن تصویر" hint="اگر خاموش باشد، تصویر مستقیم دانلود می‌شود." />
-          <Field label="قالب ذخیره">
-            <select v-model="cap.format">
-              <option value="png">PNG (بدون افت کیفیت)</option>
-              <option value="jpeg">JPG (حجم کمتر)</option>
-            </select>
+      <div v-if="current === 'capture' && cap" class="stack">
+        <Panel title="بعد از گرفتن تصویر">
+          <Switch v-model="cap.openEditor" label="باز کردن ویرایشگر" hint="اگر خاموش باشد، تصویر مستقیم دانلود می‌شود." />
+          <Field label="قالب ذخیره" hint="PNG بدون افت کیفیت است و JPG حجم کمتری دارد.">
+            <Segmented v-model="cap.format" label="قالب ذخیره" :options="FORMAT_OPTIONS" />
           </Field>
-          <Field v-if="cap.format === 'jpeg'" label="کیفیت JPG"><span class="range"><input v-model.number="cap.quality" type="range" min="0.5" max="1" step="0.02" /><output>{{ fa(Math.round(cap.quality * 100)) }}٪</output></span></Field>
-        </div>
-      </template>
+          <Field v-if="cap.format === 'jpeg'" label="کیفیت JPG">
+            <Range v-model="cap.quality" label="کیفیت JPG" :min="0.5" :max="1" :step="0.02" :format="(v) => `${fa(Math.round(v * 100))}٪`" />
+          </Field>
+        </Panel>
+        <Panel title="میان‌برها">
+          <div v-for="s in SHORTCUTS" :key="s.label" class="shortcut">
+            <span>{{ s.label }}</span>
+            <span class="keys"><kbd v-for="k in s.keys" :key="k">{{ k }}</kbd></span>
+          </div>
+          <div class="shortcut"><button class="btn sm" type="button" @click="openShortcuts"><Icon name="keyboard" :size="14" />تغییر میان‌برها</button></div>
+        </Panel>
+      </div>
+
+      <!-- Appearance -->
+      <div v-if="current === 'appearance' && ui" class="stack">
+        <Panel title="حالت نمایش">
+          <template #action><Segmented v-model="ui.theme" label="حالت نمایش" :options="THEME_OPTIONS" /></template>
+        </Panel>
+        <Panel title="رنگ اصلی" hint="رنگ دکمه‌ها، کلیدها و انتخاب‌ها.">
+          <template #action>
+            <div class="swatches" role="radiogroup" aria-label="رنگ اصلی">
+              <button
+                v-for="a in ACCENTS"
+                :key="a"
+                type="button"
+                role="radio"
+                class="swatch"
+                :data-accent="a"
+                :aria-checked="ui.accent === a"
+                :title="ACCENT_LABELS[a]"
+                :aria-label="ACCENT_LABELS[a]"
+                @click="ui.accent = a"
+              />
+            </div>
+          </template>
+        </Panel>
+      </div>
 
       <!-- About -->
-      <template v-if="current === 'about'">
-        <h1>درباره‌ی وب‌پاد</h1>
-        <p class="lead">جعبه‌ابزار فارسی مرورگر، از مجموعه‌ی YoRHa Software. نسخه‌ی {{ version }}</p>
-        <div class="card text">
-          <p>وب‌پاد رایگان و متن‌باز است و با مجوز AGPL-3.0 منتشر می‌شود. هیچ داده‌ای جمع نمی‌کند؛ تنظیمات فقط روی همین مرورگر ذخیره می‌شوند و متن فقط برای ترجمه، به سرویسی که خودتان انتخاب کرده‌اید فرستاده می‌شود.</p>
-          <p>موتور راست‌چین از <a href="https://github.com/NaxonM/hamsoo" target="_blank" rel="noopener">همسو</a> و قلم‌ها از <a href="https://github.com/mimalef70/fontara" target="_blank" rel="noopener">فونت‌آرا</a> گرفته شده‌اند. سپاس از سازندگانشان و طراحان قلم‌های فارسی.</p>
-          <p class="links">
-            <a href="https://github.com/da3m0nz/WebPod" target="_blank" rel="noopener">کد منبع در گیت‌هاب</a>
-            <a href="https://github.com/da3m0nz/WebPod/issues" target="_blank" rel="noopener">گزارش مشکل</a>
-            <a href="#" @click.prevent="openShortcuts">تغییر میان‌برها</a>
-          </p>
-        </div>
-      </template>
+      <div v-if="current === 'about'" class="stack">
+        <section class="card about">
+          <img src="/icons/128.png" width="72" height="72" alt="" />
+          <div>
+            <h2>وب‌پاد <span class="badge neutral" dir="ltr">v{{ version }}</span></h2>
+            <p>وب‌پاد رایگان و متن‌باز است و با مجوز AGPL-3.0 منتشر می‌شود. هیچ داده‌ای جمع نمی‌کند؛ تنظیمات فقط روی همین مرورگر ذخیره می‌شوند و متن فقط برای ترجمه، به سرویسی که خودتان انتخاب کرده‌اید فرستاده می‌شود.</p>
+            <p>موتور راست‌چین از <a href="https://github.com/NaxonM/hamsoo" target="_blank" rel="noopener">همسو</a> و قلم‌ها از <a href="https://github.com/mimalef70/fontara" target="_blank" rel="noopener">فونت‌آرا</a> و <a href="https://github.com/dastyar-io/dastkhat-font" target="_blank" rel="noopener">دستخط</a> آمده‌اند. سپاس از سازندگانشان و طراحان قلم‌های فارسی.</p>
+            <div class="links">
+              <a class="btn" href="https://github.com/da3m0nz/WebPod" target="_blank" rel="noopener"><Icon name="external" :size="14" />کد منبع</a>
+              <a class="btn" href="https://github.com/da3m0nz/WebPod/issues" target="_blank" rel="noopener"><Icon name="info" :size="14" />گزارش مشکل</a>
+              <a class="btn" href="https://github.com/da3m0nz/WebPod/blob/main/PRIVACY.md" target="_blank" rel="noopener"><Icon name="shield" :size="14" />حریم خصوصی</a>
+            </div>
+          </div>
+        </section>
+      </div>
     </main>
   </div>
 </template>
@@ -267,116 +341,196 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
 <style scoped>
 .layout {
   display: grid;
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: 272px 1fr;
   min-height: 100vh;
 }
 nav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 16px 12px;
-  border-inline-end: 1px solid var(--border);
-  background: var(--bg-subtle, var(--bg));
   position: sticky;
   top: 0;
   height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 24px 16px;
+  border-inline-end: 1px solid var(--border);
+  background: var(--surface);
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 8px 16px;
-  font-size: 16px;
-  font-weight: 600;
+  gap: 12px;
+  padding: 0 8px 24px;
 }
 .brand img {
-  border-radius: 6px;
+  border-radius: 10px;
 }
-nav button {
-  height: 32px;
-  padding: 0 10px;
+.brand div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+}
+.brand strong {
+  font-size: 18px;
+  font-weight: 700;
+}
+.brand .badge {
+  justify-self: start;
+}
+.brand small {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 42px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 12px;
   background: transparent;
-  color: var(--text);
-  opacity: 0.85;
+  color: var(--text-2);
   font: inherit;
   text-align: start;
   cursor: pointer;
+  transition: background 0.15s, color 0.15s;
 }
-nav button:hover,
-nav button.active {
+.nav-item:hover {
   background: var(--hover);
-  opacity: 1;
+  color: var(--text);
 }
-nav button.active {
-  font-weight: 500;
+.nav-item[aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
 }
+.made {
+  margin: auto 0 0;
+  padding: 0 12px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
 main {
-  max-width: 680px;
-  padding: 32px 40px 64px;
+  width: 100%;
+  max-width: 800px;
+  padding: 40px 40px 80px;
+}
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.page-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
 }
 h1 {
-  margin: 0 0 4px;
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.4;
 }
-h2 {
-  margin: 24px 0 8px;
-  font-size: 13px;
-  font-weight: 400;
+.page-head p {
+  margin: 2px 0 0;
   color: var(--text-2);
 }
-.lead {
-  margin: 0 0 20px;
-  color: var(--text-2);
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
-.card {
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 4px;
-}
-.sites {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
+.sites.off {
+  opacity: 0.55;
 }
 .pad {
-  margin: 12px 0 8px;
+  margin: 0;
+  padding: 16px;
 }
-.range {
+.files {
+  list-style: none;
+  margin: 0;
+  padding: 8px 16px;
+}
+.files li {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-.range input {
-  width: 180px;
-}
-output {
-  min-width: 32px;
-  text-align: end;
+  min-height: 48px;
   color: var(--text-2);
-  font-size: 13px;
 }
-.text {
+.files .name {
+  flex: 1;
+  color: var(--text);
+  font-weight: 500;
+}
+.shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
   padding: 8px 16px;
-  line-height: 1.9;
 }
-.text p {
-  margin: 8px 0;
+.keys {
+  display: flex;
+  gap: 4px;
+  direction: ltr;
+}
+.swatches {
+  display: flex;
+  gap: 10px;
+}
+.swatch {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+.swatch[aria-checked='true'] {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+.about {
+  display: flex;
+  gap: 20px;
+  padding: 24px;
+}
+.about img {
+  border-radius: 16px;
+}
+.about h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.about p {
+  margin: 0 0 10px;
+  color: var(--text-2);
 }
 .links {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
 }
-a {
-  color: var(--accent);
+.links .btn {
   text-decoration: none;
 }
-a:hover {
-  text-decoration: underline;
-}
-@media (max-width: 640px) {
+
+@media (max-width: 760px) {
   .layout {
     grid-template-columns: 1fr;
   }
@@ -386,31 +540,12 @@ a:hover {
     flex-direction: row;
     flex-wrap: wrap;
   }
+  .brand,
+  .made {
+    display: none;
+  }
   main {
-    padding: 20px 16px;
+    padding: 24px 16px 64px;
   }
-  .sites {
-    grid-template-columns: 1fr;
-  }
-}
-
-.files {
-  list-style: none;
-  margin: 0;
-  padding: 4px 8px;
-}
-.files li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 36px;
-}
-.files li span:first-child {
-  flex: 1;
-}
-.btn.ghost {
-  height: 28px;
-  background: transparent;
-  color: var(--text-2);
 }
 </style>
