@@ -8,6 +8,7 @@ import { captureStore, fontFor, fontStore, jalaliStore, pickStore, rtlStore, tra
 import { FONT_NAMES, FONTS } from '@/shared/fonts';
 import Icon from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
+import PowerToggle from '../components/PowerToggle.vue';
 import Range from '../components/Range.vue';
 import ThemeToggle from '../components/ThemeToggle.vue';
 import UsagePane from '../components/UsagePane.vue';
@@ -22,8 +23,8 @@ const picks = useStore(pickStore);
 const cap = useStore(captureStore);
 
 /** Replays a short animation on a power button after each press. */
-const bump = ref({ hero: false, bar: false });
-function replay(which: 'hero' | 'bar') {
+const bump = ref({ hero: false });
+function replay(which: 'hero') {
   bump.value[which] = false;
   requestAnimationFrame(() => requestAnimationFrame(() => (bump.value[which] = true)));
 }
@@ -251,17 +252,7 @@ async function openOptions() {
       <strong>وب‌پاد</strong>
       <span class="ver">{{ version }}</span>
       <ThemeToggle />
-      <button
-        class="bar-btn bar-power"
-        :class="{ bumped: bump.bar }"
-        type="button"
-        :aria-pressed="rtl.enabled"
-        :title="rtl.enabled ? 'خاموش کردن راست‌چین در همه‌ی سایت‌ها' : 'روشن کردن راست‌چین در همه‌ی سایت‌ها'"
-        :aria-label="rtl.enabled ? 'خاموش کردن راست‌چین در همه‌ی سایت‌ها' : 'روشن کردن راست‌چین در همه‌ی سایت‌ها'"
-        @click="rtl.enabled = !rtl.enabled; replay('bar')"
-      >
-        <Icon name="power" :size="18" />
-      </button>
+      <PowerToggle v-model="rtl.enabled" label="راست‌چین در همه‌ی سایت‌ها" />
     </header>
 
     <main>
@@ -456,7 +447,7 @@ async function openOptions() {
   align-items: center;
   gap: 8px;
   height: 52px;
-  padding-inline: 14px 8px;
+  padding-inline: 14px;
   border-bottom: 1px solid var(--border);
   background: var(--surface-2);
   backdrop-filter: var(--blur);
@@ -498,22 +489,6 @@ async function openOptions() {
 }
 .bar-btn:active {
   transform: scale(0.92);
-}
-
-/* Small power button: a turn and a pop on each press. */
-.bar-power.bumped :deep(svg) {
-  animation: power-spin 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.bar-power[aria-pressed='true'].bumped {
-  animation: power-glow 0.6s ease-out;
-}
-@keyframes power-spin {
-  from { transform: rotate(-120deg) scale(0.6); }
-  to { transform: none; }
-}
-@keyframes power-glow {
-  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
-  to { box-shadow: 0 0 0 10px transparent; }
 }
 
 main {
