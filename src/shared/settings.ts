@@ -189,11 +189,14 @@ export type Accent = (typeof ACCENTS)[number];
 export interface UiSettings {
   theme: (typeof THEMES)[number];
   accent: Accent;
+  /** Copies installed by hand (not from a store) look for a new release on GitHub once a day. */
+  checkUpdates: boolean;
 }
 
 export const uiStore = defineStore<UiSettings>('ui', (r) => ({
   theme: str(r.theme, THEMES, 'system'),
   accent: str(r.accent, ACCENTS, 'blue'),
+  checkUpdates: bool(r.checkUpdates, true),
 }));
 
 // ── Persian text fixer ──────────────────────────────────────────────────────

@@ -9,6 +9,7 @@ import { capture } from './capture';
 import { exportChat } from './chat';
 import { openFind } from './find';
 import { ask, summarize } from './assist';
+import { checkForUpdate, setupUpdates } from './update';
 import { insertPrompt } from './prompt';
 import { pickPart, type PickMode } from './pick';
 import { refreshUsage, saveSnapshot, setupUsage } from './usage';
@@ -203,6 +204,7 @@ serve({
   },
   find: (req) => openFind(req.tabId),
   'prompt:insert': (req) => insertPrompt(req.tabId, req.text),
+  'update:check': async () => ({ info: await checkForUpdate() }),
   'assist:summary': (req) => summarize(req.tabId, req.length),
   'assist:ask': (req) => ask(req.tabId, req.question, req.history),
   'image:translate': (req) => translateImage(req.dataUrl, req.target),
@@ -216,3 +218,4 @@ void ext.action.setBadgeBackgroundColor({ color: '#70ACFF' });
 // Dark text on the light blue badge (Chrome 110+, Firefox 63+).
 void ext.action.setBadgeTextColor?.({ color: '#0A2540' })?.catch?.(() => {});
 setupUsage();
+setupUpdates();

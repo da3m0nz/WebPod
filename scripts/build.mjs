@@ -1,6 +1,7 @@
 // WebPod build: extension pages + service worker as ES modules, each content
 // script as a self-contained IIFE (content scripts cannot import modules).
 // Usage: node scripts/build.mjs [--watch] [--zip]
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -137,6 +138,20 @@ if (process.argv.includes('--zip')) {
     console.log(`zip: release/${name}`);
   }
   await writeFile(join(out, 'SHA256SUMS.txt'), sums.join('\n') + '\n');
+
+  // Source package for Firefox Add-ons review: every file in git (BUILD.md says how to build).
+  try {
+    const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
+    const source = {};
+    for (const f of tracked) {
+      const full = join(root, f);
+      if ((await stat(full).catch(() => null))?.isFile()) source[f] = await readFile(full);
+    }
+    await writeFile(join(out, 'WebPod-Source.zip'), zipSync(source, { level: 9 }));
+    console.log('zip: release/WebPod-Source.zip');
+  } catch {
+    console.warn('zip: no git checkout, source package skipped');
+  }
 }
 
 console.log(watch ? 'watching for changes…' : `built WebPod ${pkg.version} → dist/`);

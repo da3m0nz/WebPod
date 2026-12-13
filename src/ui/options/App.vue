@@ -2,7 +2,10 @@
 import { computed, ref } from 'vue';
 import { ALL_SITES, GROUPS, SITES, type SiteGroup } from '@/modules/rtl/sites';
 import { ext } from '@/shared/browser';
+import { backupName, makeBackup, readBackup } from '@/shared/backup';
 import { removeCustomFont, type CustomFontId } from '@/shared/custom-fonts';
+import { call } from '@/shared/rpc';
+import { UPDATE_KEY, type UpdateInfo } from '@/shared/update';
 import {
   ACCENTS, assistStore, captureStore, promptStore, fixerStore, fontStore, jalaliStore, moneyStore, pickStore, rtlStore, translateStore, uiStore, usageStore, type Accent, type ProviderId,
 } from '@/shared/settings';
@@ -153,6 +156,61 @@ const px = (n: number) => `${fa(n)}px`;
 const kb = (bytes: number) => `${fa(Math.max(1, Math.round(bytes / 1024)))} کیلوبایت`;
 const version = ext.runtime.getManifest().version;
 const versionFa = version.split('.').map((n) => fa(Number(n))).join('٫');
+const faVersion = (v: string) => v.split('.').map((n) => fa(Number(n))).join('٫');
+
+// ── Backup and restore ──
+const backupSecrets = ref(false);
+const backupState = ref('');
+const restoreState = ref('');
+const restoreInput = ref<HTMLInputElement | null>(null);
+async function saveBackup() {
+  const backup = makeBackup(await ext.storage.local.get(null), { secrets: backupSecrets.value, version });
+  const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: backupName() });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  backupState.value = backupSecrets.value ? 'پرونده ذخیره شد. کلیدهای API هم در آن است؛ جای امنی نگهش دارید.' : 'پرونده ذخیره شد.';
+}
+async function restoreBackup(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    if (file.size > 200 * 1024 * 1024) throw new Error('این پرونده برای پشتیبان وب‌پاد بیش از حد بزرگ است.');
+    let raw: unknown;
+    try {
+      raw = JSON.parse(await file.text());
+    } catch {
+      throw new Error('این پرونده پشتیبان وب‌پاد نیست.');
+    }
+    const { set, remove } = readBackup(raw, await ext.storage.local.get(null));
+    if (!confirm('تنظیمات فعلی با تنظیمات این پرونده جایگزین می‌شود. ادامه می‌دهید؟')) return;
+    if (remove.length) await ext.storage.local.remove(remove);
+    await ext.storage.local.set(set);
+    restoreState.value = 'تنظیمات بازگردانده شد.';
+    setTimeout(() => location.reload(), 900);
+  } catch (err) {
+    restoreState.value = err instanceof Error ? err.message : String(err);
+  }
+}
+
+// ── New version (copies installed by hand) ──
+const updateInfo = ref<UpdateInfo | null>(null);
+const updateState = ref('');
+void ext.storage.local.get(UPDATE_KEY).then((r) => (updateInfo.value = (r[UPDATE_KEY] as UpdateInfo | undefined) ?? null));
+const storeCopy = ref(false);
+void ext.management?.getSelf?.().then((self) => (storeCopy.value = self.installType === 'normal')).catch(() => {});
+async function checkNow() {
+  updateState.value = 'در حال بررسی…';
+  try {
+    const { info } = await call('update:check', {});
+    updateInfo.value = info;
+    updateState.value = info ? `نسخه‌ی ${faVersion(info.version)} آمده است.` : 'نسخه‌ی تازه‌تری نیست.';
+  } catch {
+    updateState.value = 'بررسی نشد. اتصال را بررسی کنید.';
+  }
+}
 
 const customFonts = useCustomFonts();
 /** Delete an uploaded font; settings that used it go back to Vazirmatn. */
@@ -625,6 +683,26 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
 
       <!-- About -->
       <div v-if="current === 'about'" class="stack">
+        <Panel title="پشتیبان‌گیری و بازگردانی" icon="download" hint="همه‌ی تنظیمات، پرامپت‌ها، تاریخچه‌ی ترجمه و قلم‌های افزوده در یک پرونده؛ برای مرورگر یا رایانه‌ی دیگر، یا پیش از پاک کردن افزونه.">
+          <Switch v-model="backupSecrets" icon="key" label="کلیدهای API هم در پرونده باشند" hint="خاموش باشد، کلیدها در پرونده نمی‌آیند و هنگام بازگردانی، کلیدهای فعلی می‌مانند." />
+          <Field label="ذخیره‌ی پشتیبان" icon="download" :hint="backupState || 'یک پرونده‌ی JSON دانلود می‌شود.'">
+            <button class="btn" type="button" @click="saveBackup"><Icon name="download" :size="16" />ذخیره</button>
+          </Field>
+          <Field label="بازگردانی از پرونده" icon="upload" :hint="restoreState || 'تنظیمات فعلی با تنظیمات پرونده جایگزین می‌شود.'">
+            <input ref="restoreInput" type="file" accept="application/json,.json" hidden @change="restoreBackup" />
+            <button class="btn" type="button" @click="restoreInput?.click()"><Icon name="upload" :size="16" />انتخاب پرونده</button>
+          </Field>
+        </Panel>
+
+        <Panel v-if="ui" title="نسخه‌ی تازه" icon="refresh" :hint="storeCopy ? 'این نسخه از فروشگاه نصب شده و خودش به‌روز می‌شود.' : 'نسخه‌ای که دستی نصب شده خودش به‌روز نمی‌شود؛ وب‌پاد روزی یک بار فهرست نسخه‌ها را در گیت‌هاب نگاه می‌کند و خبرتان می‌کند.'">
+          <Switch v-model="ui.checkUpdates" :disabled="storeCopy" icon="bell" label="خبر دادن از نسخه‌ی تازه" />
+          <Field label="نسخه‌ی نصب‌شده" icon="info" :hint="updateState || (updateInfo ? `نسخه‌ی ${faVersion(updateInfo.version)} آمده است.` : '')">
+            <span class="badge neutral" dir="ltr">v{{ version }}</span>
+            <a v-if="updateInfo" class="btn primary" :href="updateInfo.url" target="_blank" rel="noopener"><Icon name="external" :size="16" />دریافت</a>
+            <button v-else-if="!storeCopy" class="btn" type="button" :disabled="!ui.checkUpdates" @click="checkNow"><Icon name="refresh" :size="16" />بررسی الان</button>
+          </Field>
+        </Panel>
+
         <section class="card about">
           <img src="/icons/128.png" width="72" height="72" alt="" />
           <div>

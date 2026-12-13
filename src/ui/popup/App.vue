@@ -6,6 +6,7 @@ import type { CaptureMode, ChatFormat, TabCommand } from '@/shared/messages';
 import { call } from '@/shared/rpc';
 import { captureStore, fontFor, fontStore, jalaliStore, pickStore, promptStore, rtlStore, translateStore, type Prompt } from '@/shared/settings';
 import { FONT_NAMES, FONTS } from '@/shared/fonts';
+import { UPDATE_KEY, type UpdateInfo } from '@/shared/update';
 import Icon from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
 import PowerToggle from '../components/PowerToggle.vue';
@@ -70,6 +71,24 @@ const pattern = computed(() => patternFromUrl(url.value));
 const host = computed(() => (pattern.value ? new URL(url.value).hostname : ''));
 const site = computed(() => (host.value ? siteKeyFor(url.value) : null));
 const notice = ref('');
+
+/** A newer release for a copy installed by hand (written by the background's daily check). */
+const update = ref<UpdateInfo | null>(null);
+onMounted(async () => {
+  const info = (await ext.storage.local.get(UPDATE_KEY))[UPDATE_KEY] as UpdateInfo | undefined;
+  update.value = info && !info.dismissed ? info : null;
+});
+const updateVersion = computed(() => (update.value ? update.value.version.split('.').map((n) => Number(n).toLocaleString('fa')).join('٫') : ''));
+async function openUpdate() {
+  if (!update.value) return;
+  await ext.tabs.create({ url: update.value.url });
+  window.close();
+}
+async function dismissUpdate() {
+  if (!update.value) return;
+  await ext.storage.local.set({ [UPDATE_KEY]: { ...update.value, dismissed: true } });
+  update.value = null;
+}
 
 /** The page is right to left already, so the fix leaves it alone (unless its site is turned on). */
 const pageAuto = ref(false);
@@ -292,6 +311,13 @@ async function openOptions() {
       <span class="ver">{{ version }}</span>
       <ThemeToggle />
     </header>
+
+    <div v-if="update" class="update" role="status">
+      <Icon name="download" :size="18" />
+      <span class="grow">نسخه‌ی {{ updateVersion }} وب‌پاد آمده است.</span>
+      <button class="btn sm primary" type="button" @click="openUpdate">دریافت</button>
+      <button class="icon-btn" type="button" aria-label="بستن" title="بستن" @click="dismissUpdate"><Icon name="x" :size="16" /></button>
+    </div>
 
     <main>
       <!-- Home -->
@@ -587,6 +613,28 @@ main {
 }
 .hero.on .state {
   color: var(--text);
+}
+.update {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 12px 0;
+  padding: 6px 6px 6px 12px;
+  padding-inline: 12px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--accent-soft);
+  font-size: var(--fs-md);
+}
+.update > svg {
+  color: var(--accent-strong);
+}
+.update .grow {
+  flex: 1;
+}
+.update .icon-btn {
+  width: 28px;
+  height: 28px;
 }
 .notice {
   margin: 8px 0 0;

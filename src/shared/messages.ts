@@ -1,5 +1,6 @@
 import type { UsageSnapshot } from '@/modules/usage/parse';
 import type { ProviderId, SummaryLength } from './settings';
+import type { UpdateInfo } from './update';
 
 export type CaptureMode = 'region' | 'visible' | 'page';
 
@@ -27,6 +28,8 @@ export interface Requests {
   'prompt:insert': { req: { tabId: number; text: string }; res: { inserted: boolean } };
   /** Open the Persian find bar in a tab. */
   find: { req: { tabId: number }; res: void };
+  /** Look for a newer release now (copies installed by hand only). */
+  'update:check': { req: Record<string, never>; res: { info: UpdateInfo | null } };
   /** Page assistant: a summary of the tab's page, from the user's AI key. */
   'assist:summary': { req: { tabId: number; length?: SummaryLength }; res: { title: string; url: string; text: string } };
   /** Page assistant: an answer about the tab's page; `history` holds the earlier questions and answers. */

@@ -99,6 +99,8 @@ Turn on **every site** and Persian text is fixed anywhere: pages without Persian
 
 A short **welcome page** opens after installing: what WebPod does, pinning it, the "every site" choice and the shortcuts.
 
+**Backup and updates.** Save every setting, prompt, translation and added font to one file and bring them back in another browser (Settings → About; API keys only if you choose). Store copies update themselves; a copy installed from the zip looks for a new release on GitHub once a day and tells you when there is one.
+
 ## Build from source
 
 You need Node.js 22.
@@ -115,7 +117,7 @@ In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpa
 
 ## Builds and releases
 
-GitHub Actions checks every pull request: typecheck, tests, both packages, a Firefox lint and the right-to-left check on the Markdown files. Pushing a `vX.Y.Z` tag publishes a release with both zips and `SHA256SUMS.txt`; its notes come from `docs/releases/vX.Y.Z.md`.
+GitHub Actions checks every pull request: typecheck, tests, both packages, a Firefox lint and the right-to-left check on the Markdown files. Pushing a `vX.Y.Z` tag publishes a release with both zips and `SHA256SUMS.txt`; its notes come from `docs/releases/vX.Y.Z.md`. The same workflow then sends the packages to the Chrome Web Store, Firefox Add-ons and Microsoft Edge Add-ons (`scripts/publish.mjs`); each store is skipped until its secrets are added. Store text, permission answers and images are in [docs/store](docs/store/LISTING.md), and the steps and secrets in [docs/store/PUBLISHING.md](docs/store/PUBLISHING.md). [BUILD.md](BUILD.md) explains how to rebuild the store packages from source.
 
 ## How it stays light
 
@@ -123,7 +125,7 @@ Page scripts are plain TypeScript with no framework, a few kilobytes each, and e
 
 ## Privacy
 
-WebPod has no servers, no analytics and no accounts. Text goes to a translation service only when you ask for a translation. The usage meter reads your own numbers from the AI sites you are signed in to and keeps them in the browser. See [PRIVACY.md](PRIVACY.md).
+WebPod has no servers, no analytics and no accounts. Text goes to the service you chose only when you ask for a translation, a summary or an answer. The usage meter reads your own numbers from the AI sites you are signed in to and keeps them in the browser. See [PRIVACY.md](PRIVACY.md).
 
 ## Contributors
 
@@ -186,6 +188,7 @@ WebPod is free software under the [GNU Affero General Public License v3.0 or lat
 - ‏**میزان مصرف هوش مصنوعی:** چقدر از هر سهمیه مصرف شده، چقدر مانده و کی دوباره پر می‌شود، با خبر نزدیک سقف (پیش‌فرض ۸۰٪) و هنگام پر شدن دوباره. Claude و Claude Code، ChatGPT و Codex، Grok، Cursor، و موجودی API در DeepSeek و OpenRouter. عددها از حساب خودتان در همان سایت خوانده می‌شوند و جایی فرستاده نمی‌شوند. Gemini، Antigravity، Grok در X و GitHub Copilot عدد مصرف را در دسترس نمی‌گذارند.
 - ‏**میان‌برها:** راست‌چین Alt + Shift + R، اسکرین‌شات ناحیه Alt + Shift + S، ترجمه‌ی صفحه Alt + Shift + T، مرتب کردن نوشته‌ی فارسی Alt + Shift + F؛ میان‌بر جست‌وجوی فارسی را خودتان در تنظیمات میان‌برهای مرورگر انتخاب کنید.
 - ‏**صفحه‌ی خوش‌آمد:** بعد از نصب، یک صفحه‌ی کوتاه سه‌مرحله‌ای باز می‌شود: وب‌پاد چه می‌کند، سنجاق کردن، راست‌چین در همه‌ی سایت‌ها و میان‌برها.
+- ‏**پشتیبان‌گیری و به‌روزرسانی:** همه‌ی تنظیمات، پرامپت‌ها، تاریخچه‌ی ترجمه و قلم‌های افزوده را در یک پرونده ذخیره کنید و در مرورگر دیگری برگردانید (تنظیمات ← درباره؛ کلیدهای API فقط اگر خودتان بخواهید). نسخه‌ی فروشگاه خودش به‌روز می‌شود؛ نسخه‌ای که از پرونده‌ی zip نصب شده، روزی یک بار نسخه‌های گیت‌هاب را نگاه می‌کند و از نسخه‌ی تازه خبرتان می‌کند.
 
 ### ‏ساخت از کد
 
@@ -193,7 +196,7 @@ WebPod is free software under the [GNU Affero General Public License v3.0 or lat
 
 ### ‏حریم خصوصی
 
-‏وب‌پاد سرور، آمارگیر و حساب کاربری ندارد. متن فقط وقتی خودتان ترجمه بخواهید به سرویس ترجمه فرستاده می‌شود. سنجش مصرف، عددهای حساب خودتان را از سایت‌های هوش مصنوعی می‌خواند و در همین مرورگر نگه می‌دارد.
+‏وب‌پاد سرور، آمارگیر و حساب کاربری ندارد. متن فقط وقتی خودتان ترجمه، خلاصه یا پاسخ بخواهید به سرویسی که انتخاب کرده‌اید فرستاده می‌شود. سنجش مصرف، عددهای حساب خودتان را از سایت‌های هوش مصنوعی می‌خواند و در همین مرورگر نگه می‌دارد.
 
 ### ‏مجوز
 
