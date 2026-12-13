@@ -6,7 +6,6 @@ import type { CaptureMode, TabCommand } from '@/shared/messages';
 import { call } from '@/shared/rpc';
 import { fontStore, rtlStore, translateStore } from '@/shared/settings';
 import { FONT_NAMES, FONTS } from '@/shared/fonts';
-import { glowFrom, halftone } from '../art';
 import Icon from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
 import { useCustomFonts } from '../useCustomFonts';
@@ -17,8 +16,6 @@ const fonts = useStore(fontStore);
 const tr = useStore(translateStore);
 const customFonts = useCustomFonts();
 const version = ext.runtime.getManifest().version.split('.').map((n) => Number(n).toLocaleString('fa')).join('٫');
-/** Hero art: a halftone halo around the power button. */
-const HALO = halftone('halo', 200, 200, 6, glowFrom(0.5, 0.5, 0.5));
 
 type Tab = 'home' | 'translate' | 'capture';
 const view = ref<Tab>('home');
@@ -159,7 +156,6 @@ async function openOptions() {
       <!-- Home -->
       <template v-if="view === 'home'">
         <section class="hero" :class="{ on: rtlActive, blocked: !pattern }">
-          <span class="halo" aria-hidden="true" :style="{ '--art': HALO }" />
           <button
             class="power"
             type="button"
@@ -334,7 +330,7 @@ main {
   overflow: auto;
 }
 
-/* Hero: one big switch for this site, with a halftone halo */
+/* Hero: one big switch for this site */
 .hero {
   position: relative;
   isolation: isolate;
@@ -345,23 +341,6 @@ main {
   padding: 24px 16px 18px;
   overflow: hidden;
   text-align: center;
-}
-.halo {
-  position: absolute;
-  top: calc(24px + 52px - 100px);
-  left: calc(50% - 100px);
-  z-index: -1;
-  width: 200px;
-  height: 200px;
-  background: var(--grad);
-  mask: var(--art) center / 100% 100% no-repeat;
-  opacity: 0;
-  transform: scale(0.85);
-  transition: opacity 0.3s, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.hero.on .halo {
-  opacity: 0.55;
-  transform: scale(1);
 }
 .power {
   display: grid;

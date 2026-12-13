@@ -53,7 +53,7 @@ addEventListener('hashchange', () => {
 });
 
 /** Header art: a halftone fading from the far corner. */
-const HALFTONE = halftone('head', 520, 160, 7, (x, y) => 0.95 - Math.hypot(x * 1.15, (y - 0.1) * 0.8) * 1.45);
+const HALFTONE = halftone('head', 280, 140, 6, (x, y) => 0.7 - Math.hypot(x, y) * 1.25);
 
 /** Built-in sites, grouped for the chips. */
 const SITE_GROUPS = (Object.keys(GROUPS) as SiteGroup[]).map((g) => ({
@@ -441,10 +441,10 @@ main {
   position: absolute;
   inset: 0 auto 0 0;
   z-index: -1;
-  width: 520px;
+  width: 280px;
   background: var(--grad);
-  mask: var(--art) left top / 520px 160px no-repeat;
-  opacity: 0.65;
+  mask: var(--art) left top / 280px 140px no-repeat;
+  opacity: 0.35;
 }
 .icon {
   flex: none;
