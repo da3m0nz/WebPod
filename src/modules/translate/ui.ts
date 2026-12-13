@@ -21,13 +21,13 @@ const CSS = `
 * { box-sizing: border-box; }
 .root {
   --bg: #ffffff; --bg-2: #f7f8f5; --text: #1b1d1a; --text-2: #5f635c; --border: #e3e5df; --hover: #eef0eb;
-  --accent: #1f8a5e; --accent-strong: #14613f; --accent-soft: #e3f3ea; --on-accent: #ffffff;
+  --accent: #b65432; --accent-strong: #8a3a20; --accent-soft: #fbebe3; --on-accent: #ffffff;
   font: 400 14px/1.7 "${FONT_FAMILY}", Tahoma, system-ui, sans-serif; color: var(--text);
 }
 @media (prefers-color-scheme: dark) {
   .root {
     --bg: #1a1d1a; --bg-2: #212521; --text: #eef0ec; --text-2: #a5aaa2; --border: #2e332e; --hover: #282c28;
-    --accent: #48c08b; --accent-strong: #7fd8ae; --accent-soft: rgb(72 192 139 / .14); --on-accent: #0c1a12;
+    --accent: #ef8f68; --accent-strong: #fbcdb7; --accent-soft: rgb(239 143 104 / .14); --on-accent: #1f0b04;
   }
 }
 .icon {

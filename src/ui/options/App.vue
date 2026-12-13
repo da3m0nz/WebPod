@@ -66,7 +66,7 @@ const PROVIDER_LABELS: Record<ProviderId, string> = {
   openai: 'OpenAI و سرویس‌های سازگار (با کلید API)',
 };
 
-const ACCENT_LABELS: Record<Accent, string> = { green: 'سبز', blue: 'آبی', violet: 'بنفش', amber: 'کهربایی', rose: 'گلی' };
+const ACCENT_LABELS: Record<Accent, string> = { orange: 'نارنجی', green: 'سبز', blue: 'آبی', violet: 'بنفش', rose: 'گلی' };
 const THEME_OPTIONS = [
   { value: 'system', label: 'سیستم', icon: 'monitor' },
   { value: 'light', label: 'روشن', icon: 'sun' },
