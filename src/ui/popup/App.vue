@@ -22,12 +22,6 @@ const jalali = useStore(jalaliStore);
 const picks = useStore(pickStore);
 const cap = useStore(captureStore);
 
-/** Replays a short animation on a power button after each press. */
-const bump = ref({ hero: false });
-function replay(which: 'hero') {
-  bump.value[which] = false;
-  requestAnimationFrame(() => requestAnimationFrame(() => (bump.value[which] = true)));
-}
 const DELAYS = [0, 3, 5, 10];
 const customFonts = useCustomFonts();
 const version = ext.runtime.getManifest().version.split('.').map((n) => Number(n).toLocaleString('fa')).join('٫');
@@ -259,17 +253,14 @@ async function openOptions() {
       <!-- Home -->
       <template v-if="view === 'home'">
         <section class="hero" :class="{ on: rtlActive, blocked: !pattern }">
-          <button
-            class="power"
-            :class="{ bumped: bump.hero }"
-            type="button"
+          <PowerToggle
+            class="big"
+            large
+            :model-value="rtlActive"
             :disabled="!pattern || !rtl.enabled"
-            :aria-pressed="rtlActive"
-            :aria-label="rtlActive ? 'خاموش کردن راست‌چین در این سایت' : 'روشن کردن راست‌چین در این سایت'"
-            @click="rtlHere = !rtlHere; replay('hero')"
-          >
-            <Icon name="power" :size="44" />
-          </button>
+            label="راست‌چین در این سایت"
+            @update:model-value="rtlHere = $event"
+          />
           <template v-if="pattern">
             <strong class="host" dir="ltr">{{ host }}</strong>
             <span class="state">
@@ -508,77 +499,8 @@ main {
   overflow: hidden;
   text-align: center;
 }
-.power {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 104px;
-  height: 104px;
-  margin-bottom: 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: 50%;
-  background: var(--surface);
-  backdrop-filter: var(--blur);
-  box-shadow: var(--shadow);
-  color: var(--text-3);
-  cursor: pointer;
-  transition: background 0.25s, color 0.25s, box-shadow 0.25s, transform 0.15s;
-}
-.power:hover:not(:disabled) {
-  color: var(--accent);
-}
-/* The fill fades in, since a gradient itself cannot be animated. */
-.power::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: 50%;
-  background: var(--grad);
-  opacity: 0;
-  transition: opacity 0.35s;
-}
-.power :deep(svg) {
-  position: relative;
-}
-.hero.on .power::before {
-  opacity: 1;
-}
-/* After a press: the icon pops, and turning on sends out a ring. */
-.power.bumped :deep(svg) {
-  animation: power-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.hero.on .power.bumped::after {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: 50%;
-  border: 2px solid var(--accent);
-  animation: power-ring 0.7s ease-out forwards;
-  pointer-events: none;
-}
-@keyframes power-pop {
-  0% { transform: scale(0.7) rotate(-30deg); }
-  60% { transform: scale(1.12); }
-  100% { transform: none; }
-}
-@keyframes power-ring {
-  from { transform: scale(1); opacity: 0.8; }
-  to { transform: scale(1.55); opacity: 0; }
-}
-.power:active:not(:disabled) {
-  transform: scale(0.96);
-}
-.hero.on .power {
-  border-color: transparent;
-  color: var(--on-accent);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.4) inset,
-    0 0 0 7px var(--accent-soft),
-    0 12px 28px -12px var(--accent);
-}
-.power:disabled {
-  opacity: 0.5;
-  cursor: default;
+.big {
+  margin-block: 8px 16px;
 }
 .host {
   max-width: 100%;
