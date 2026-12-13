@@ -6,6 +6,10 @@ import { BOX, MARK, RUN } from './attrs';
 const R = `[${MARK}="rtl"]`;
 const MIXED = `[${MARK}="ltr-mixed"]`;
 const TYPED = `${R},${MIXED}`;
+/** Headings keep the site's own size, line height and weight; readability tunes body text only. */
+const HEADINGS = 'h1,h2,h3,h4,h5,h6,[role="heading"],.markdown-title,.js-issue-title,heading-element-view';
+const BODY = `:is(${TYPED}):not(${HEADINGS})`;
+const NOT_IN_HEADING = `:not(:is(${HEADINGS}) *)`;
 
 /** Sites that style inner text nodes directly, so typography must reach descendants. */
 const DEEP_SITES = new Set(['notebooklm', 'kimi']);
@@ -39,10 +43,10 @@ export function buildCss(s: RtlSettings, site: string | null): string {
     css.push(`${sel}{font-family:var(--wp-font)!important}`);
   }
   if (s.readabilityEnabled) {
-    const sel = isDeep ? `${TYPED},${deep(TYPED, ':not(sub):not(sup)')}` : TYPED;
+    const sel = isDeep ? `${BODY},${deep(BODY, `:not(sub):not(sup)${NOT_IN_HEADING}`)}` : BODY;
     css.push(`${sel}{font-size:var(--wp-size)!important;line-height:var(--wp-lh)!important}`);
     if (s.fontWeight !== 400) {
-      const w = isDeep ? `${TYPED},${deep(TYPED, ':not(b):not(strong)')}` : TYPED;
+      const w = isDeep ? `${BODY},${deep(BODY, `:not(b):not(strong)${NOT_IN_HEADING}`)}` : BODY;
       css.push(`${w}{font-weight:var(--wp-weight)!important;font-synthesis:weight style!important}`);
     }
     if (s.letterSpacing) css.push(`${TYPED}{letter-spacing:var(--wp-ls)!important}`);
