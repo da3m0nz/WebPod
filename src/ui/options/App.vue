@@ -73,8 +73,8 @@ const THEME_OPTIONS = [
 ] as const;
 const DIGIT_OPTIONS = [
   { value: 'off', label: 'بدون تغییر' },
-  { value: 'fa', label: 'فارسی ۱۲۳' },
-  { value: 'ar', label: 'عربی ١٢٣' },
+  { value: 'fa', label: 'فارسی ۴۵۶' },
+  { value: 'ar', label: 'عربی ٤٥٦' },
 ] as const;
 const FORMAT_OPTIONS = [
   { value: 'png', label: 'PNG' },
