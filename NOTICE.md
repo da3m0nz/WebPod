@@ -52,3 +52,4 @@ OFL notice is in `public/fonts/dastkhat/OFL.txt`).
 ## Runtime libraries
 
 - Vue 3 — MIT — https://github.com/vuejs/core
+- Lucide icons (lucide-vue-next) — ISC, portions MIT from Feather — https://lucide.dev (`licenses/LUCIDE-ISC.txt`)

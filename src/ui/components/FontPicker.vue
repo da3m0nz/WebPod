@@ -87,6 +87,7 @@ const choices = () => [
   gap: 8px;
 }
 .font {
+  font: inherit; /* buttons don't inherit the page font; cards override the family inline */
   position: relative;
   display: flex;
   flex-direction: column;

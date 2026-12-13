@@ -1,63 +1,28 @@
-<script setup lang="ts">
-/** Line icons drawn for WebPod (24×24 grid, 1.8 stroke). */
-const PATHS = {
-  settings: 'M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4ZM19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7.6 7.6 0 0 1-2.1 1.2L14.7 21h-4l-.3-2.4a7.6 7.6 0 0 1-2.1-1.2l-1.9.7-2-3.4 1.6-1.2a7.7 7.7 0 0 1 0-2.4L4.4 9.9l2-3.4 1.9.7a7.6 7.6 0 0 1 2.1-1.2l.3-2.4h4l.3 2.4a7.6 7.6 0 0 1 2.1 1.2l1.9-.7 2 3.4-1.6 1.2a7.7 7.7 0 0 1 0 2.4Z',
-  rtl: 'M20 6H8M20 10h-8M20 14H6M20 18h-9',
-  type: 'M5 7V5h14v2M12 5v14M9 19h6',
-  translate: 'M4 5h9M8.5 3v2M11 5c-.8 4-3.4 7-7 8.5M6.5 8.5c1.2 2.2 3 3.8 5.5 4.8M13 21l4-9 4 9M14.4 18h5.2',
-  camera: 'M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-8ZM12 15.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
-  region: 'M4 8V5.5C4 4.7 4.7 4 5.5 4H8M16 4h2.5c.8 0 1.5.7 1.5 1.5V8M20 16v2.5c0 .8-.7 1.5-1.5 1.5H16M8 20H5.5C4.7 20 4 19.3 4 18.5V16',
-  visible: 'M3 6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 15.5v-9ZM8 21h8',
-  page: 'M7 3h7l4 4v14H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM14 3v4h4M9.5 12h5M9.5 16h5',
-  palette: 'M12 21a9 9 0 1 1 9-9c0 2-1.6 3-3.5 3H16a2 2 0 0 0-1.4 3.4c.6.6.4 1.6-.6 2.2-.6.3-1.3.4-2 .4ZM7.5 11.5h.01M10 7.5h.01M15 7.5h.01',
-  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5M12 8h.01',
-  globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3.5 12h17M12 3c2.3 2.5 3.5 5.5 3.5 9s-1.2 6.5-3.5 9c-2.3-2.5-3.5-5.5-3.5-9S9.7 5.5 12 3Z',
-  copy: 'M9 9.5A1.5 1.5 0 0 1 10.5 8h8A1.5 1.5 0 0 1 20 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 9 18.5v-9ZM15 8V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H9',
-  check: 'M5 12.5 10 17 19 7.5',
-  plus: 'M12 5v14M5 12h14',
-  upload: 'M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15',
-  trash: 'M5 7h14M10 7V5h4v2M7 7l.8 12a1 1 0 0 0 1 1h6.4a1 1 0 0 0 1-1L17 7',
-  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4',
-  moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z',
-  monitor: 'M3 5.5A1.5 1.5 0 0 1 4.5 4h15A1.5 1.5 0 0 1 21 5.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5v-10ZM9 21h6M12 17v4',
-  keyboard: 'M3 7.5A1.5 1.5 0 0 1 4.5 6h15A1.5 1.5 0 0 1 21 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5v-9ZM7 10h.01M11 10h.01M15 10h.01M8 14h8',
-  chevron: 'M14.5 6 8.5 12l6 6',
-  external: 'M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10',
-  shield: 'M12 21s7-3.5 7-9.5V5.5L12 3 5 5.5v6c0 6 7 9.5 7 9.5Z',
-  x: 'M6 6l12 12M18 6 6 18',
-  power: 'M12 3.5v8M7.3 6.3a7.5 7.5 0 1 0 9.4 0',
-  home: 'M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-8.5Z',
-  clipboard: 'M9 4h6v3H9zM9 5.5H6.5A1.5 1.5 0 0 0 5 7v12.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V7a1.5 1.5 0 0 0-1.5-1.5H15M9 12h6M9 16h4',
-  cursor: 'M5 4l5.5 15 2.2-6.3L19 10.5 5 4Z',
-  swap: 'M7 7h11l-3-3M17 17H6l3 3',
-  arrow: 'M5 19 19 5M10 5h9v9',
-  rect: 'M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11Z',
-  line: 'M5 19 19 5',
-  pen: 'M4 20l1-4L16 5a2.1 2.1 0 0 1 3 3L8 19l-4 1ZM14 7l3 3',
-  text: 'M5 7V5h14v2M12 5v14M9 19h6',
-  blur: 'M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4zM10 10h4v4h-4z',
-  crop: 'M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14',
-  undo: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
-  redo: 'M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13',
-  download: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14',
+<script lang="ts">
+/** Line icons from Lucide (ISC licence, https://lucide.dev), one name per use in WebPod. */
+import {
+  AppWindow, ArrowLeftRight, ArrowUpRight, Baseline, Camera, Check, ChevronDown, ClipboardCheck, Copy, Crop, Download,
+  Droplet, ExternalLink, FileText, Globe, House, Info, Keyboard, Languages, Minus, Monitor, Moon, MousePointerClick,
+  Palette, Pencil, Plus, Power, Redo2, Scan, Settings, ShieldCheck, Square, Sun, TextAlignEnd, Trash2, Type, Undo2,
+  Upload, X,
+} from 'lucide-vue-next';
+
+const ICONS = {
+  settings: Settings, rtl: TextAlignEnd, type: Type, translate: Languages, camera: Camera, region: Scan,
+  visible: AppWindow, page: FileText, palette: Palette, info: Info, globe: Globe, copy: Copy, check: Check,
+  plus: Plus, upload: Upload, trash: Trash2, sun: Sun, moon: Moon, monitor: Monitor, keyboard: Keyboard,
+  chevron: ChevronDown, external: ExternalLink, shield: ShieldCheck, x: X, power: Power, home: House,
+  clipboard: ClipboardCheck, cursor: MousePointerClick, swap: ArrowLeftRight, arrow: ArrowUpRight, rect: Square,
+  line: Minus, pen: Pencil, text: Baseline, blur: Droplet, crop: Crop, undo: Undo2, redo: Redo2, download: Download,
 } as const;
 
-export type IconName = keyof typeof PATHS;
+export type IconName = keyof typeof ICONS;
+</script>
+
+<script setup lang="ts">
 defineProps<{ name: IconName; size?: number }>();
 </script>
 
 <template>
-  <svg
-    :width="size ?? 18"
-    :height="size ?? 18"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.8"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <path :d="PATHS[name]" />
-  </svg>
+  <component :is="ICONS[name]" :size="size ?? 18" :stroke-width="1.75" aria-hidden="true" />
 </template>
