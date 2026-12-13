@@ -175,6 +175,13 @@ a:hover {
   box-shadow: var(--focus);
 }
 
+/* Theme change: the new look grows as a circle over the old one (popup). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

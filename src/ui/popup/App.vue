@@ -4,7 +4,7 @@ import { patternFromUrl, siteKeyFor } from '@/modules/rtl/sites';
 import { ext } from '@/shared/browser';
 import type { CaptureMode, ChatFormat, TabCommand } from '@/shared/messages';
 import { call } from '@/shared/rpc';
-import { captureStore, fontFor, fontStore, jalaliStore, pickStore, rtlStore, translateStore } from '@/shared/settings';
+import { captureStore, fontFor, fontStore, jalaliStore, pickStore, rtlStore, translateStore, uiStore } from '@/shared/settings';
 import { FONT_NAMES, FONTS } from '@/shared/fonts';
 import Icon from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
@@ -19,6 +19,40 @@ const tr = useStore(translateStore);
 const jalali = useStore(jalaliStore);
 const picks = useStore(pickStore);
 const cap = useStore(captureStore);
+const ui = useStore(uiStore);
+
+/** Dark right now: chosen, or the system's when the theme follows it. */
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+const sysDark = ref(systemDark.matches);
+systemDark.addEventListener('change', (e) => (sysDark.value = e.matches));
+const isDark = computed(() => (ui.value?.theme === 'system' ? sysDark.value : ui.value?.theme === 'dark'));
+
+/** Flips light and dark with a circle that grows from the button, where the browser can. */
+function toggleTheme(e: MouseEvent) {
+  if (!ui.value) return;
+  const next = isDark.value ? 'light' : 'dark';
+  const flip = () => {
+    ui.value!.theme = next;
+    document.documentElement.dataset.theme = next;
+  };
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
+  if (!doc.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return flip();
+  const { clientX: x, clientY: y } = e;
+  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  doc.startViewTransition(flip).ready.then(() => {
+    document.documentElement.animate(
+      { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+      { duration: 450, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' },
+    );
+  }, () => {});
+}
+
+/** Replays a short animation on a power button after each press. */
+const bump = ref({ hero: false, bar: false });
+function replay(which: 'hero' | 'bar') {
+  bump.value[which] = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => (bump.value[which] = true)));
+}
 const DELAYS = [0, 3, 5, 10];
 const customFonts = useCustomFonts();
 const version = ext.runtime.getManifest().version.split('.').map((n) => Number(n).toLocaleString('fa')).join('٫');
@@ -243,12 +277,24 @@ async function openOptions() {
       <strong>وب‌پاد</strong>
       <span class="ver">{{ version }}</span>
       <button
-        class="bar-btn"
+        class="bar-btn theme-btn"
+        type="button"
+        :class="{ dark: isDark }"
+        :title="isDark ? 'تم روشن' : 'تم تیره'"
+        :aria-label="isDark ? 'رفتن به تم روشن' : 'رفتن به تم تیره'"
+        @click="toggleTheme"
+      >
+        <span class="sun"><Icon name="sun" :size="18" /></span>
+        <span class="moon"><Icon name="moon" :size="18" /></span>
+      </button>
+      <button
+        class="bar-btn bar-power"
+        :class="{ bumped: bump.bar }"
         type="button"
         :aria-pressed="rtl.enabled"
         :title="rtl.enabled ? 'خاموش کردن راست‌چین در همه‌ی سایت‌ها' : 'روشن کردن راست‌چین در همه‌ی سایت‌ها'"
         :aria-label="rtl.enabled ? 'خاموش کردن راست‌چین در همه‌ی سایت‌ها' : 'روشن کردن راست‌چین در همه‌ی سایت‌ها'"
-        @click="rtl.enabled = !rtl.enabled"
+        @click="rtl.enabled = !rtl.enabled; replay('bar')"
       >
         <Icon name="power" :size="18" />
       </button>
@@ -260,11 +306,12 @@ async function openOptions() {
         <section class="hero" :class="{ on: rtlActive, blocked: !pattern }">
           <button
             class="power"
+            :class="{ bumped: bump.hero }"
             type="button"
             :disabled="!pattern || !rtl.enabled"
             :aria-pressed="rtlActive"
             :aria-label="rtlActive ? 'خاموش کردن راست‌چین در این سایت' : 'روشن کردن راست‌چین در این سایت'"
-            @click="rtlHere = !rtlHere"
+            @click="rtlHere = !rtlHere; replay('hero')"
           >
             <Icon name="power" :size="44" />
           </button>
@@ -477,13 +524,62 @@ async function openOptions() {
   background: transparent;
   color: var(--text-3);
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.15s, color 0.15s, transform 0.15s;
 }
 .bar-btn[aria-pressed='true'] {
   color: var(--accent);
 }
 .bar-btn:hover {
   background: var(--hover);
+}
+.bar-btn:active {
+  transform: scale(0.92);
+}
+
+/* Theme button: the sun sets and the moon rises, and back. */
+.theme-btn {
+  position: relative;
+  overflow: hidden;
+  color: var(--text-2);
+}
+.theme-btn > span {
+  position: absolute;
+  display: grid;
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s;
+}
+.theme-btn .moon {
+  opacity: 0;
+  transform: translateY(18px) rotate(-90deg) scale(0.5);
+}
+.theme-btn.dark .sun {
+  opacity: 0;
+  transform: translateY(-18px) rotate(90deg) scale(0.5);
+}
+.theme-btn.dark .moon {
+  opacity: 1;
+  transform: none;
+}
+.theme-btn:not(.dark):hover .sun {
+  transform: rotate(45deg);
+}
+.theme-btn.dark:hover .moon {
+  transform: rotate(-15deg);
+}
+
+/* Small power button: a turn and a pop on each press. */
+.bar-power.bumped :deep(svg) {
+  animation: power-spin 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.bar-power[aria-pressed='true'].bumped {
+  animation: power-glow 0.6s ease-out;
+}
+@keyframes power-spin {
+  from { transform: rotate(-120deg) scale(0.6); }
+  to { transform: none; }
+}
+@keyframes power-glow {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+  to { box-shadow: 0 0 0 10px transparent; }
 }
 
 main {
@@ -504,6 +600,7 @@ main {
   text-align: center;
 }
 .power {
+  position: relative;
   display: grid;
   place-items: center;
   width: 104px;
@@ -521,12 +618,49 @@ main {
 .power:hover:not(:disabled) {
   color: var(--accent);
 }
+/* The fill fades in, since a gradient itself cannot be animated. */
+.power::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background: var(--grad);
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.power :deep(svg) {
+  position: relative;
+}
+.hero.on .power::before {
+  opacity: 1;
+}
+/* After a press: the icon pops, and turning on sends out a ring. */
+.power.bumped :deep(svg) {
+  animation: power-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.hero.on .power.bumped::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  animation: power-ring 0.7s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes power-pop {
+  0% { transform: scale(0.7) rotate(-30deg); }
+  60% { transform: scale(1.12); }
+  100% { transform: none; }
+}
+@keyframes power-ring {
+  from { transform: scale(1); opacity: 0.8; }
+  to { transform: scale(1.55); opacity: 0; }
+}
 .power:active:not(:disabled) {
   transform: scale(0.96);
 }
 .hero.on .power {
   border-color: transparent;
-  background: var(--grad);
   color: var(--on-accent);
   box-shadow:
     0 1px 0 rgb(255 255 255 / 0.4) inset,
