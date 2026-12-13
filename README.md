@@ -65,7 +65,7 @@ Each release includes a `SHA256SUMS.txt` file. Compare it with:
 - **Messaging and mail:** Telegram Web, WhatsApp Web, Slack, Discord, Gmail, Outlook
 - **Search and work:** Google Search, DuckDuckGo, Trello, Todoist, TickTick, Goodreads
 
-Any other site can be added from the popup or the settings. **Clean copy** keeps direction and structure when you paste into Word or Google Docs, from Ctrl+C or the site's own copy button. Font, size, line height, weight, justified text, Persian digits and automatic direction while typing are all adjustable.
+Any other site can be added from the popup or the settings. **Clean copy** keeps direction and structure when you paste into Word or Google Docs, from Ctrl + C or the site's own copy button. Font, size, line height, weight, justified text, Persian digits and automatic direction while typing are all adjustable.
 
 **Persian font on every site.** 17 bundled Persian fonts, including Vazirmatn, Estedad, Sahel and Dastkhat, or **upload your own** (woff2, woff, ttf, otf). Code, maths and icons keep their fonts; any site can be excluded.
 
@@ -73,7 +73,7 @@ Any other site can be added from the popup or the settings. **Clean copy** keeps
 
 **Screenshots.** A region, the visible part or the whole page, then an editor with arrows, boxes, lines, a pen, Persian text, blur, crop and undo. Save as PNG or JPG, or copy.
 
-**Shortcuts:** right-to-left Alt+Shift+R · region screenshot Alt+Shift+S · translate page Alt+Shift+T
+**Shortcuts:** right-to-left Alt + Shift + R · region screenshot Alt + Shift + S · translate page Alt + Shift + T
 
 ## Build from source
 
@@ -147,11 +147,11 @@ WebPod is free software under the [GNU Affero General Public License v3.0 or lat
 ### ‏امکانات
 
 - ‏**راست‌چین سایت‌ها:** پاراگراف، فهرست و جدول فارسی راست‌چین می‌شود، کلمه‌های انگلیسی سر جایشان می‌مانند و کد چپ‌چین می‌ماند. ۴۳ سایت آماده: چت‌های هوش مصنوعی، گیت‌هاب، گیت‌لب، استک‌اورفلو، پیشخوان وردپرس، ویکی‌پدیا، نوشن، ایکس، یوتیوب، لینکدین، تلگرام وب، واتس‌اپ وب، اسلک، دیسکورد، جیمیل و بیشتر. هر سایت دیگری را هم می‌توانید اضافه کنید.
-- ‏**کپی سالم:** متن کپی‌شده، با Ctrl+C یا دکمه‌ی کپی خود سایت، در Word و Google Docs جهت و ساختار درست را نگه می‌دارد.
+- ‏**کپی سالم:** متن کپی‌شده، با Ctrl + C یا دکمه‌ی کپی خود سایت، در Word و Google Docs جهت و ساختار درست را نگه می‌دارد.
 - ‏**قلم فارسی در همه‌ی سایت‌ها:** ۱۷ قلم آماده، از جمله وزیرمتن، استعداد، ساحل و دستخط، یا **قلم خودتان** (woff2، woff، ttf، otf). کد، فرمول و آیکون‌ها دست نمی‌خورند.
 - ‏**ترجمه:** دکمه‌ی ترجمه کنار متن انتخاب‌شده یا کلید Shift، معنی واژه‌ها، ترجمه‌ی کل صفحه و ترجمه‌ی سریع در پنجره‌ی افزونه. گوگل و مایکروسافت رایگان‌اند؛ Gemini و سرویس‌های سازگار با OpenAI با کلید خودتان.
 - ‏**اسکرین‌شات:** ناحیه‌ی دلخواه، بخش دیده‌شده یا کل صفحه، با ویرایشگر فلش، کادر، خط، قلم، متن فارسی، محو کردن و برش.
-- ‏**میان‌برها:** راست‌چین Alt+Shift+R، اسکرین‌شات ناحیه Alt+Shift+S، ترجمه‌ی صفحه Alt+Shift+T.
+- ‏**میان‌برها:** راست‌چین Alt + Shift + R، اسکرین‌شات ناحیه Alt + Shift + S، ترجمه‌ی صفحه Alt + Shift + T.
 
 ### ‏ساخت از کد
 

@@ -206,18 +206,19 @@ async function openOptions() {
           <button type="button" class="item" @click="toTab({ type: 'translate:page' })">
             <Icon name="translate" :size="18" />
             <span class="grow">ترجمه‌ی کل صفحه</span>
-            <kbd>Alt+Shift+T</kbd>
+            <kbd>Alt + Shift + T</kbd>
           </button>
         </section>
       </template>
 
       <!-- Translate -->
       <section v-if="view === 'translate'" class="pane">
-        <h2>ترجمه‌ی سریع</h2>
+        <h2><Icon name="translate" :size="18" />ترجمه‌ی سریع</h2>
         <textarea v-model="input" rows="5" dir="auto" placeholder="متن را اینجا بنویسید یا بچسبانید" @keydown.ctrl.enter="translateNow" />
         <div class="line">
           <LangSelect v-model="tr.target" label="زبان مقصد" />
           <button class="btn primary" type="button" :disabled="busy || !input.trim()" @click="translateNow">
+            <Icon name="translate" :size="16" />
             {{ busy ? 'در حال ترجمه…' : 'ترجمه' }}
           </button>
         </div>
@@ -227,17 +228,17 @@ async function openOptions() {
             <Icon :name="copied ? 'check' : 'copy'" :size="16" />
           </button>
         </div>
-        <p v-else class="hint">Ctrl+Enter برای ترجمه</p>
+        <p v-else class="hint">Ctrl + Enter برای ترجمه</p>
       </section>
 
       <!-- Capture -->
       <section v-if="view === 'capture'" class="pane">
-        <h2>اسکرین‌شات</h2>
+        <h2><Icon name="camera" :size="18" />اسکرین‌شات</h2>
         <template v-if="pattern">
           <button type="button" class="shot" @click="shoot('region')">
             <span class="shot-icon"><Icon name="region" :size="22" /></span>
             <span class="grow"><b>یک ناحیه</b><small>با موس کادر بکشید</small></span>
-            <kbd>Alt+Shift+S</kbd>
+            <kbd>Alt + Shift + S</kbd>
           </button>
           <button type="button" class="shot" @click="shoot('visible')">
             <span class="shot-icon"><Icon name="visible" :size="22" /></span>
@@ -254,13 +255,13 @@ async function openOptions() {
 
     <nav class="tabs" aria-label="بخش‌ها">
       <button type="button" :aria-current="view === 'home' ? 'page' : undefined" @click="view = 'home'">
-        <Icon name="home" :size="20" /><span>خانه</span>
+        <Icon name="home" :size="20" :fill="view === 'home'" /><span>خانه</span>
       </button>
       <button type="button" :aria-current="view === 'translate' ? 'page' : undefined" @click="view = 'translate'">
-        <Icon name="translate" :size="20" /><span>ترجمه</span>
+        <Icon name="translate" :size="20" :fill="view === 'translate'" /><span>ترجمه</span>
       </button>
       <button type="button" :aria-current="view === 'capture' ? 'page' : undefined" @click="view = 'capture'">
-        <Icon name="camera" :size="20" /><span>اسکرین‌شات</span>
+        <Icon name="camera" :size="20" :fill="view === 'capture'" /><span>اسکرین‌شات</span>
       </button>
       <button type="button" @click="openOptions">
         <Icon name="settings" :size="20" /><span>تنظیمات</span>
@@ -486,7 +487,13 @@ button.item:hover {
   gap: 10px;
   padding: 16px 12px;
 }
+h2 > svg {
+  color: var(--accent);
+}
 h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0 2px;
   font-size: 15px;
   font-weight: 600;

@@ -285,8 +285,8 @@ onUnmounted(() => removeEventListener('keydown', onKey));
         </div>
         <span class="sep" />
         <div class="group">
-          <button type="button" class="tool" :disabled="!canUndo" title="واگرد (Ctrl+Z)" aria-label="واگرد" @click="undo"><Icon name="undo" :size="18" /></button>
-          <button type="button" class="tool" :disabled="!canRedo" title="از نو (Ctrl+Y)" aria-label="از نو" @click="redo"><Icon name="redo" :size="18" /></button>
+          <button type="button" class="tool" :disabled="!canUndo" title="واگرد (Ctrl + Z)" aria-label="واگرد" @click="undo"><Icon name="undo" :size="18" /></button>
+          <button type="button" class="tool" :disabled="!canRedo" title="از نو (Ctrl + Y)" aria-label="از نو" @click="redo"><Icon name="redo" :size="18" /></button>
         </div>
       </div>
 
@@ -296,8 +296,8 @@ onUnmounted(() => removeEventListener('keydown', onKey));
           <button class="btn primary" type="button" @click="applyCrop"><Icon name="check" :size="16" />اعمال برش</button>
         </template>
         <template v-else>
-          <button class="btn" type="button" title="Ctrl+C" @click="copy"><Icon name="copy" :size="16" />کپی</button>
-          <button class="btn primary" type="button" title="Ctrl+S" @click="download"><Icon name="download" :size="16" />دانلود</button>
+          <button class="btn" type="button" title="Ctrl + C" @click="copy"><Icon name="copy" :size="16" />کپی</button>
+          <button class="btn primary" type="button" title="Ctrl + S" @click="download"><Icon name="download" :size="16" />دانلود</button>
         </template>
       </div>
     </header>

@@ -53,8 +53,10 @@ addEventListener('hashchange', () => {
 
 
 /** Built-in sites, grouped for the chips. */
+const GROUP_ICONS: Record<SiteGroup, IconName> = { ai: 'sparkle', dev: 'code', cms: 'article', social: 'users', chat: 'chats', work: 'briefcase' };
 const SITE_GROUPS = (Object.keys(GROUPS) as SiteGroup[]).map((g) => ({
   id: g,
+  icon: GROUP_ICONS[g],
   label: GROUPS[g],
   keys: Object.keys(SITES).filter((k) => SITES[k]!.group === g),
 }));
@@ -135,10 +137,10 @@ const customSites = computed({
 });
 
 const SHORTCUTS = [
-  { keys: ['Alt', 'Shift', 'R'], label: 'روشن و خاموش کردن راست‌چین' },
-  { keys: ['Alt', 'Shift', 'S'], label: 'اسکرین‌شات از یک ناحیه' },
-  { keys: ['Alt', 'Shift', 'T'], label: 'ترجمه‌ی صفحه' },
-];
+  { keys: ['Alt', 'Shift', 'R'], label: 'روشن و خاموش کردن راست‌چین', icon: 'rtl' },
+  { keys: ['Alt', 'Shift', 'S'], label: 'اسکرین‌شات از یک ناحیه', icon: 'region' },
+  { keys: ['Alt', 'Shift', 'T'], label: 'ترجمه‌ی صفحه', icon: 'translate' },
+] satisfies { keys: string[]; label: string; icon: IconName }[];
 const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/shortcuts' });
 </script>
 
@@ -151,7 +153,7 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
         <span class="crumb">تنظیمات</span>
         <span class="badge neutral">{{ versionFa }}</span>
         <a class="icon-btn gh" href="https://github.com/da3m0nz/WebPod" target="_blank" rel="noopener" title="کد منبع در گیت‌هاب" aria-label="کد منبع در گیت‌هاب">
-          <Icon name="external" :size="18" />
+          <Icon name="github" :size="20" />
         </a>
       </div>
       <nav class="tabs" aria-label="بخش‌های تنظیمات">
@@ -179,128 +181,128 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
 
       <!-- RTL -->
       <div v-if="current === 'rtl' && rtl" class="stack">
-        <Panel v-model="rtl.enabled" title="راست‌چین" hint="میان‌بر: Alt+Shift+R">
-          <Switch v-model="rtl.cleanCopy" label="کپی سالم" hint="متن کپی‌شده، چه با Ctrl+C و چه با دکمه‌ی کپی خود سایت، در Word و Google Docs جهت و ساختار درست را نگه می‌دارد." />
-          <Switch v-model="rtl.inputDir" label="جهت خودکار در کادر نوشتن" hint="وقتی فارسی می‌نویسید، کادر پیام راست‌چین می‌شود." />
+        <Panel v-model="rtl.enabled" title="راست‌چین" icon="rtl" hint="میان‌بر: Alt + Shift + R">
+          <Switch v-model="rtl.cleanCopy" icon="clipboard" label="کپی سالم" hint="متن کپی‌شده، چه با Ctrl + C و چه با دکمه‌ی کپی خود سایت، در Word و Google Docs جهت و ساختار درست را نگه می‌دارد." />
+          <Switch v-model="rtl.inputDir" icon="input" label="جهت خودکار در کادر نوشتن" hint="وقتی فارسی می‌نویسید، کادر پیام راست‌چین می‌شود." />
         </Panel>
 
         <section class="card sites rows" :class="{ off: !rtl.enabled }">
-          <SiteChips v-for="g in SITE_GROUPS" :key="g.id" v-model="rtl.sites" :title="g.label" :keys="g.keys" :disabled="!rtl.enabled" />
+          <SiteChips v-for="g in SITE_GROUPS" :key="g.id" v-model="rtl.sites" :title="g.label" :icon="g.icon" :keys="g.keys" :disabled="!rtl.enabled" />
         </section>
 
-        <Panel title="سایت‌های دیگر" hint="نشانی هر سایتی را که بخواهید اضافه کنید؛ مرورگر یک بار اجازه می‌خواهد.">
+        <Panel title="سایت‌های دیگر" icon="addSite" hint="نشانی هر سایتی را که بخواهید اضافه کنید؛ مرورگر یک بار اجازه می‌خواهد.">
           <HostList v-model="customSites" :normalize="sitePattern" placeholder="https://example.com" empty="هنوز سایتی اضافه نکرده‌اید." />
         </Panel>
 
         <LivePreview :s="rtl" />
 
-        <Panel v-model="rtl.fontEnabled" title="قلم" hint="قلم فارسی روی متن راست‌چین‌شده. اگر قلم خود سایت را ترجیح می‌دهید، خاموشش کنید.">
+        <Panel v-model="rtl.fontEnabled" title="قلم" icon="type" hint="قلم فارسی روی متن راست‌چین‌شده. اگر قلم خود سایت را ترجیح می‌دهید، خاموشش کنید.">
           <FontPicker v-model="rtl.font" />
         </Panel>
 
-        <Panel v-model="rtl.readabilityEnabled" title="خوانایی" hint="اندازه و فاصله‌ها فقط روی متن راست‌چین‌شده اعمال می‌شوند.">
-          <Field label="اندازه‌ی متن"><Range v-model="rtl.fontSize" label="اندازه‌ی متن" :min="12" :max="24" :step="1" :format="px" /></Field>
-          <Field label="فاصله‌ی خطوط"><Range v-model="rtl.lineHeight" label="فاصله‌ی خطوط" :min="1.2" :max="2.6" :step="0.1" /></Field>
-          <Field label="ضخامت قلم"><Range v-model="rtl.fontWeight" label="ضخامت قلم" :min="300" :max="800" :step="100" /></Field>
-          <Field label="فاصله‌ی حروف"><Range v-model="rtl.letterSpacing" label="فاصله‌ی حروف" :min="0" :max="2" :step="0.1" :format="px" /></Field>
-          <Field label="بیشترین عرض متن" hint="صفر یعنی بدون محدودیت.">
+        <Panel v-model="rtl.readabilityEnabled" icon="book" title="خوانایی" hint="اندازه و فاصله‌ها فقط روی متن راست‌چین‌شده اعمال می‌شوند.">
+          <Field label="اندازه‌ی متن" icon="size"><Range v-model="rtl.fontSize" label="اندازه‌ی متن" :min="12" :max="24" :step="1" :format="px" /></Field>
+          <Field label="فاصله‌ی خطوط" icon="lineHeight"><Range v-model="rtl.lineHeight" label="فاصله‌ی خطوط" :min="1.2" :max="2.6" :step="0.1" /></Field>
+          <Field label="ضخامت قلم" icon="weight"><Range v-model="rtl.fontWeight" label="ضخامت قلم" :min="300" :max="800" :step="100" /></Field>
+          <Field label="فاصله‌ی حروف" icon="spacing"><Range v-model="rtl.letterSpacing" label="فاصله‌ی حروف" :min="0" :max="2" :step="0.1" :format="px" /></Field>
+          <Field label="بیشترین عرض متن" icon="width" hint="صفر یعنی بدون محدودیت.">
             <Range v-model="rtl.measure" label="بیشترین عرض متن" :min="0" :max="120" :step="10" :format="(v) => (v ? `${fa(v)} حرف` : 'آزاد')" />
           </Field>
-          <Switch v-model="rtl.justify" label="تراز دوطرفه" />
+          <Switch v-model="rtl.justify" icon="justify" label="تراز دوطرفه" />
         </Panel>
 
-        <Panel title="اعداد" hint="رقم‌های انگلیسی داخل متن فارسی را تبدیل کنید.">
+        <Panel title="اعداد" icon="hash" hint="رقم‌های انگلیسی داخل متن فارسی را تبدیل کنید.">
           <template #action><Segmented v-model="rtl.digits" label="اعداد" :options="DIGIT_OPTIONS" /></template>
         </Panel>
       </div>
 
       <!-- Fonts -->
       <div v-if="current === 'fonts' && fonts" class="stack">
-        <Panel v-model="fonts.enabled" title="قلم فارسی در همه‌ی سایت‌ها">
+        <Panel v-model="fonts.enabled" icon="type" title="قلم فارسی در همه‌ی سایت‌ها">
           <FontPicker v-model="fonts.font" />
-          <Switch v-model="fonts.persianOnly" label="فقط حروف فارسی" hint="حروف انگلیسی با قلم سیستم نمایش داده می‌شوند." />
-          <Switch v-model="fonts.inputs" label="کادرهای نوشتن هم تغییر کنند" />
+          <Switch v-model="fonts.persianOnly" icon="text" label="فقط حروف فارسی" hint="حروف انگلیسی با قلم سیستم نمایش داده می‌شوند." />
+          <Switch v-model="fonts.inputs" icon="input" label="کادرهای نوشتن هم تغییر کنند" />
         </Panel>
 
-        <Panel title="قلم‌های شما" hint="قلم woff2، woff، ttf یا otf تا ۴ مگابایت. پرونده فقط در همین مرورگر نگه داشته می‌شود.">
+        <Panel title="قلم‌های شما" icon="upload" hint="قلم woff2، woff، ttf یا otf تا ۴ مگابایت. پرونده فقط در همین مرورگر نگه داشته می‌شود.">
           <ul v-if="customFonts.length" class="files">
             <li v-for="f in customFonts" :key="f.id">
               <Icon name="type" :size="16" />
               <span class="name">{{ f.name }}</span>
               <span class="muted">{{ kb(f.size) }}</span>
-              <button type="button" class="btn sm danger" @click="removeFont(f.id)"><Icon name="trash" :size="14" />حذف</button>
+              <button type="button" class="btn sm danger" @click="removeFont(f.id)"><Icon name="trash" :size="16" />حذف</button>
             </li>
           </ul>
           <p v-else class="muted pad">برای افزودن، در فهرست قلم‌ها روی «قلم خودتان» بزنید.</p>
         </Panel>
 
-        <Panel title="سایت‌های مستثنی" hint="قلم این سایت‌ها دست نمی‌خورد.">
+        <Panel title="سایت‌های مستثنی" icon="ban" hint="قلم این سایت‌ها دست نمی‌خورد.">
           <HostList v-model="fonts.excluded" empty="فهرست خالی است." />
         </Panel>
       </div>
 
       <!-- Translate -->
       <div v-if="current === 'translate' && tr" class="stack">
-        <Panel v-model="tr.enabled" title="ترجمه‌ی متن انتخاب‌شده" hint="برای ترجمه‌ی کل صفحه از پنجره‌ی افزونه، منوی راست‌کلیک یا Alt+Shift+T استفاده کنید.">
-          <Switch v-model="tr.selectionIcon" label="دکمه‌ی ترجمه کنار متن انتخاب‌شده" />
-          <Switch v-model="tr.shiftTrigger" label="ترجمه با فشردن Shift بعد از انتخاب" />
+        <Panel v-model="tr.enabled" icon="cursor" title="ترجمه‌ی متن انتخاب‌شده" hint="برای ترجمه‌ی کل صفحه از پنجره‌ی افزونه، منوی راست‌کلیک یا Alt + Shift + T استفاده کنید.">
+          <Switch v-model="tr.selectionIcon" icon="select" label="دکمه‌ی ترجمه کنار متن انتخاب‌شده" />
+          <Switch v-model="tr.shiftTrigger" icon="keyboard" label="ترجمه با فشردن Shift بعد از انتخاب" />
         </Panel>
 
-        <Panel title="زبان‌ها">
-          <Field label="زبان مبدأ"><LangSelect v-model="tr.source" auto /></Field>
-          <Field label="زبان مقصد"><LangSelect v-model="tr.target" /></Field>
-          <Field label="اگر متن به زبان مقصد بود، ترجمه به"><LangSelect v-model="tr.fallbackTarget" /></Field>
+        <Panel title="زبان‌ها" icon="translate">
+          <Field label="زبان مبدأ" icon="globe"><LangSelect v-model="tr.source" auto /></Field>
+          <Field label="زبان مقصد" icon="flag"><LangSelect v-model="tr.target" /></Field>
+          <Field label="اگر متن به زبان مقصد بود، ترجمه به" icon="swap"><LangSelect v-model="tr.fallbackTarget" /></Field>
         </Panel>
 
-        <Panel title="سرویس ترجمه" hint="کلیدها فقط روی همین مرورگر ذخیره می‌شوند و فقط برای همان سرویس فرستاده می‌شوند.">
-          <Field label="سرویس">
+        <Panel title="سرویس ترجمه" icon="cloud" hint="کلیدها فقط روی همین مرورگر ذخیره می‌شوند و فقط برای همان سرویس فرستاده می‌شوند.">
+          <Field label="سرویس" icon="cloud">
             <select v-model="tr.provider">
               <option v-for="(label, id) in PROVIDER_LABELS" :key="id" :value="id">{{ label }}</option>
             </select>
           </Field>
           <template v-if="tr.provider === 'gemini'">
-            <Field label="کلید API" hint="از aistudio.google.com بگیرید."><input v-model.lazy="tr.geminiKey" type="password" dir="ltr" autocomplete="off" /></Field>
-            <Field label="مدل"><input v-model.lazy="tr.geminiModel" type="text" dir="ltr" /></Field>
+            <Field label="کلید API" icon="key" hint="از aistudio.google.com بگیرید."><input v-model.lazy="tr.geminiKey" type="password" dir="ltr" autocomplete="off" /></Field>
+            <Field label="مدل" icon="cpu"><input v-model.lazy="tr.geminiModel" type="text" dir="ltr" /></Field>
           </template>
           <template v-if="tr.provider === 'openai'">
-            <Field label="نشانی API" hint="برای OpenRouter، DeepSeek، Ollama و… نشانی آن را بگذارید."><input v-model.lazy="tr.openaiUrl" type="url" dir="ltr" /></Field>
-            <Field label="کلید API"><input v-model.lazy="tr.openaiKey" type="password" dir="ltr" autocomplete="off" /></Field>
-            <Field label="مدل"><input v-model.lazy="tr.openaiModel" type="text" dir="ltr" /></Field>
-            <Field label="دسترسی به این نشانی" :hint="openaiAccess || 'یک بار لازم است.'"><button class="btn" type="button" @click="grantOpenai">اجازه دادن</button></Field>
+            <Field label="نشانی API" icon="link" hint="برای OpenRouter، DeepSeek، Ollama و… نشانی آن را بگذارید."><input v-model.lazy="tr.openaiUrl" type="url" dir="ltr" /></Field>
+            <Field label="کلید API" icon="key"><input v-model.lazy="tr.openaiKey" type="password" dir="ltr" autocomplete="off" /></Field>
+            <Field label="مدل" icon="cpu"><input v-model.lazy="tr.openaiModel" type="text" dir="ltr" /></Field>
+            <Field label="دسترسی به این نشانی" icon="unlock" :hint="openaiAccess || 'یک بار لازم است.'"><button class="btn" type="button" @click="grantOpenai"><Icon name="unlock" :size="16" />اجازه دادن</button></Field>
           </template>
         </Panel>
 
-        <Panel title="سایت‌های مستثنی" hint="ترجمه‌ی متن انتخاب‌شده در این سایت‌ها خاموش است.">
+        <Panel title="سایت‌های مستثنی" icon="ban" hint="ترجمه‌ی متن انتخاب‌شده در این سایت‌ها خاموش است.">
           <HostList v-model="tr.excluded" empty="فهرست خالی است." />
         </Panel>
       </div>
 
       <!-- Capture -->
       <div v-if="current === 'capture' && cap" class="stack">
-        <Panel title="بعد از گرفتن تصویر">
-          <Switch v-model="cap.openEditor" label="باز کردن ویرایشگر" hint="اگر خاموش باشد، تصویر مستقیم دانلود می‌شود." />
-          <Field label="قالب ذخیره" hint="PNG بدون افت کیفیت است و JPG حجم کمتری دارد.">
+        <Panel title="بعد از گرفتن تصویر" icon="camera">
+          <Switch v-model="cap.openEditor" icon="pen" label="باز کردن ویرایشگر" hint="اگر خاموش باشد، تصویر مستقیم دانلود می‌شود." />
+          <Field label="قالب ذخیره" icon="image" hint="PNG بدون افت کیفیت است و JPG حجم کمتری دارد.">
             <Segmented v-model="cap.format" label="قالب ذخیره" :options="FORMAT_OPTIONS" />
           </Field>
-          <Field v-if="cap.format === 'jpeg'" label="کیفیت JPG">
+          <Field v-if="cap.format === 'jpeg'" label="کیفیت JPG" icon="sliders">
             <Range v-model="cap.quality" label="کیفیت JPG" :min="0.5" :max="1" :step="0.02" :format="(v) => `${fa(Math.round(v * 100))}٪`" />
           </Field>
         </Panel>
-        <Panel title="میان‌برها">
+        <Panel title="میان‌برها" icon="keyboard">
           <div v-for="s in SHORTCUTS" :key="s.label" class="shortcut">
-            <span>{{ s.label }}</span>
-            <span class="keys"><kbd v-for="k in s.keys" :key="k">{{ k }}</kbd></span>
+            <span class="sc-label"><Icon :name="s.icon" :size="18" />{{ s.label }}</span>
+            <span class="keys"><template v-for="(k, i) in s.keys" :key="k"><span v-if="i" class="plus">+</span><kbd>{{ k }}</kbd></template></span>
           </div>
-          <div class="shortcut"><button class="btn sm" type="button" @click="openShortcuts"><Icon name="keyboard" :size="14" />تغییر میان‌برها</button></div>
+          <div class="shortcut"><button class="btn sm" type="button" @click="openShortcuts"><Icon name="keyboard" :size="16" />تغییر میان‌برها</button></div>
         </Panel>
       </div>
 
       <!-- Appearance -->
       <div v-if="current === 'appearance' && ui" class="stack">
-        <Panel title="حالت نمایش">
+        <Panel title="حالت نمایش" icon="theme">
           <template #action><Segmented v-model="ui.theme" label="حالت نمایش" :options="THEME_OPTIONS" /></template>
         </Panel>
-        <Panel title="رنگ اصلی" hint="رنگ دکمه‌ها، کلیدها و انتخاب‌ها.">
+        <Panel title="رنگ اصلی" icon="palette" hint="رنگ دکمه‌ها، کلیدها و انتخاب‌ها.">
           <template #action>
             <div class="swatches" role="radiogroup" aria-label="رنگ اصلی">
               <button
@@ -329,9 +331,9 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
             <p>وب‌پاد رایگان و متن‌باز است و با مجوز AGPL-3.0 منتشر می‌شود. هیچ داده‌ای جمع نمی‌کند؛ تنظیمات فقط روی همین مرورگر ذخیره می‌شوند و متن فقط برای ترجمه، به سرویسی که خودتان انتخاب کرده‌اید فرستاده می‌شود.</p>
             <p>موتور راست‌چین از <a href="https://github.com/NaxonM/hamsoo" target="_blank" rel="noopener">همسو</a> و قلم‌ها از <a href="https://github.com/mimalef70/fontara" target="_blank" rel="noopener">فونت‌آرا</a> و <a href="https://github.com/dastyar-io/dastkhat-font" target="_blank" rel="noopener">دستخط</a> آمده‌اند. سپاس از سازندگانشان و طراحان قلم‌های فارسی.</p>
             <div class="links">
-              <a class="btn" href="https://github.com/da3m0nz/WebPod" target="_blank" rel="noopener"><Icon name="external" :size="14" />کد منبع</a>
-              <a class="btn" href="https://github.com/da3m0nz/WebPod/issues" target="_blank" rel="noopener"><Icon name="info" :size="14" />گزارش مشکل</a>
-              <a class="btn" href="https://github.com/da3m0nz/WebPod/blob/main/PRIVACY.md" target="_blank" rel="noopener"><Icon name="shield" :size="14" />حریم خصوصی</a>
+              <a class="btn" href="https://github.com/da3m0nz/WebPod" target="_blank" rel="noopener"><Icon name="github" :size="16" />کد منبع</a>
+              <a class="btn" href="https://github.com/da3m0nz/WebPod/issues" target="_blank" rel="noopener"><Icon name="bug" :size="16" />گزارش مشکل</a>
+              <a class="btn" href="https://github.com/da3m0nz/WebPod/blob/main/PRIVACY.md" target="_blank" rel="noopener"><Icon name="shield" :size="16" />حریم خصوصی</a>
             </div>
           </div>
         </section>
@@ -492,8 +494,21 @@ h1 {
 }
 .keys {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
   direction: ltr;
+}
+.sc-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sc-label svg {
+  color: var(--accent);
+}
+.plus {
+  color: var(--text-3);
+  font-size: 12px;
 }
 .swatches {
   display: flex;

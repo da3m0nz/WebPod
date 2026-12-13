@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { SITES } from '@/modules/rtl/sites';
+import Icon, { type IconName } from './Icon.vue';
 
 /** One group of built-in sites as toggle chips, with an "x of y on" count. */
-const props = defineProps<{ title: string; keys: readonly string[]; disabled?: boolean }>();
+const props = defineProps<{ title: string; keys: readonly string[]; disabled?: boolean; icon?: IconName }>();
 const model = defineModel<Record<string, boolean>>({ required: true });
 
 const on = (k: string) => model.value[k] !== false;
@@ -16,6 +17,7 @@ const setAll = (v: boolean) => (model.value = { ...model.value, ...Object.fromEn
 <template>
   <section class="group" :class="{ disabled }">
     <header>
+      <span v-if="icon" class="gicon"><Icon :name="icon" :size="18" /></span>
       <h3>{{ title }}</h3>
       <span class="badge neutral">{{ fa(count) }} از {{ fa(keys.length) }} فعال</span>
       <button type="button" class="link" :disabled="disabled" @click="setAll(count < keys.length)">
@@ -40,6 +42,11 @@ const setAll = (v: boolean) => (model.value = { ...model.value, ...Object.fromEn
 </template>
 
 <style scoped>
+.gicon {
+  flex: none;
+  display: grid;
+  color: var(--accent);
+}
 .group {
   padding: 16px;
 }

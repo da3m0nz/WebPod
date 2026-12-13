@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import Icon, { type IconName } from './Icon.vue';
 /** A settings row with a toggle at the end. */
-defineProps<{ label: string; hint?: string; disabled?: boolean }>();
+defineProps<{ label: string; hint?: string; icon?: IconName; disabled?: boolean }>();
 const model = defineModel<boolean>({ required: true });
 </script>
 
 <template>
   <label class="row" :class="{ disabled }">
+    <span v-if="icon" class="lead"><Icon :name="icon" :size="18" /></span>
     <span class="text">
       <span class="label">{{ label }}</span>
       <small v-if="hint">{{ hint }}</small>
@@ -24,7 +26,13 @@ const model = defineModel<boolean>({ required: true });
   padding: 8px 16px;
   cursor: pointer;
 }
+.lead {
+  flex: none;
+  display: grid;
+  color: var(--accent);
+}
 .text {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 2px;

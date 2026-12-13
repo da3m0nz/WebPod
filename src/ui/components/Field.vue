@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import Icon, { type IconName } from './Icon.vue';
 /** A settings row: label (and optional hint) at the start, its control at the end. */
-defineProps<{ label: string; hint?: string; stack?: boolean }>();
+defineProps<{ label: string; hint?: string; icon?: IconName; stack?: boolean }>();
 </script>
 
 <template>
   <div class="field" :class="{ stack }">
+    <span v-if="icon" class="lead"><Icon :name="icon" :size="18" /></span>
     <div class="text">
       <span class="label">{{ label }}</span>
       <small v-if="hint">{{ hint }}</small>
@@ -28,7 +30,13 @@ defineProps<{ label: string; hint?: string; stack?: boolean }>();
   gap: 8px;
   padding-block: 12px;
 }
+.lead {
+  flex: none;
+  display: grid;
+  color: var(--accent);
+}
 .text {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 2px;
