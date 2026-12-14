@@ -33,8 +33,9 @@ const CONTENT = {
   picked: 'modules/pick/content.ts',
   find: 'modules/find/inject.ts', // injected on demand
   read: 'modules/assist/read.ts', // injected on demand (page assistant)
+  numbers: 'modules/numbers/inject.ts', // injected on demand (number to words)
 };
-const PAGES = ['popup', 'options', 'editor', 'print', 'sidepanel', 'offscreen', 'welcome'];
+const PAGES = ['popup', 'options', 'editor', 'print', 'sidepanel', 'offscreen', 'welcome', 'tools'];
 
 const shared = {
   configFile: false,
@@ -95,6 +96,12 @@ await mkdir(join(dist, 'licenses'), { recursive: true });
 await cp(join(root, 'LICENSE'), join(dist, 'LICENSE'));
 await cp(join(root, 'NOTICE.md'), join(dist, 'NOTICE.md'));
 await cp(join(root, 'licenses'), join(dist, 'licenses'), { recursive: true });
+
+// Offline text recognition (tesseract.js, Apache-2.0): the worker and the SIMD
+// LSTM engine ship in the package; language data is downloaded when first used.
+await mkdir(join(dist, 'ocr'), { recursive: true });
+await cp(join(root, 'node_modules/tesseract.js/dist/worker.min.js'), join(dist, 'ocr/worker.min.js'));
+for (const f of ['tesseract-core-simd-lstm.js', 'tesseract-core-simd-lstm.wasm']) await cp(join(root, 'node_modules/tesseract.js-core', f), join(dist, 'ocr', f));
 
 if (process.argv.includes('--zip')) {
   const files = {};

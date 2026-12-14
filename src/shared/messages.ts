@@ -41,6 +41,8 @@ export interface Requests {
   'write:check': { req: { text: string }; res: { issues: Issue[] } };
   /** Writing assistant: the text rewritten by the user's AI key, in a tone. */
   'write:rewrite': { req: { text: string; tone: RewriteTone }; res: { text: string } };
+  /** Tools page: a Persian address in English, written by the user's AI key from the address and a rule-based draft. */
+  'address:english': { req: { text: string; draft: string }; res: { text: string } };
   /** Open the settings page at a section. */
   'options:open': { req: { section?: string }; res: void };
   /** Read and translate the text in an image (screenshot editor). */
@@ -59,4 +61,5 @@ export type TabCommand = { type: 'translate:selection' } | { type: 'translate:pa
   | { type: 'translate:element' }
   | { type: 'usage:refresh' }
   | { type: 'rtl:query' }
-  | { type: 'fixer:run'; mode: 'tidy' | 'layout' };
+  | { type: 'fixer:run'; mode: 'tidy' | 'layout' }
+  | { type: 'numbers:show'; text: string };

@@ -62,9 +62,12 @@ Text and answers for the Chrome Web Store, Firefox Add-ons and Microsoft Edge Ad
 - ‏رقم انگلیسی در کادرهای شماره‌ی موبایل و کد تأیید.
 - ‏کتابخانه‌ی پرامپت و خروجی گفتگوهای هوش مصنوعی به Word، Markdown و PDF.
 - سنجش مصرف Claude، ChatGPT، Grok و Cursor.
+- ‏ابزارهای فارسی: تقویم شمسی با تعطیلی‌ها، تبدیل تاریخ شمسی و میلادی و قمری، سن، بررسی کد ملی و کارت و شبا با نام بانک، عدد به حروف و نشانی انگلیسی.
+- ‏برچسب درستی کد ملی، کارت، شبا و موبایل زیر کادرهای فرم.
 
 ‏اسکرین‌شات
 - ‏از یک ناحیه، صفحه‌ی دیده‌شده یا کل صفحه، با ویرایشگر، و ذخیره به PNG، JPEG یا PDF.
+- ‏خواندن متن فارسی و انگلیسی تصویر روی همین دستگاه، و کد QR صفحه.
 
 ‏حریم خصوصی
 - ‏وب‌پاد هیچ داده‌ای جمع نمی‌کند و تبلیغ ندارد.
@@ -85,7 +88,7 @@ WebPod makes the web work in Persian: it sets Persian text right to left with Pe
 | `storage`, `unlimitedStorage` | Settings, prompts, translation history and fonts the user adds are kept in the browser. Added fonts can be a few megabytes. |
 | `scripting` | Applies the right-to-left fix on the sites the user turns on, and runs the find bar, the part picker, the page reader for the summary and the prompt insert in the current tab when the user asks. |
 | `activeTab` | Screenshots, find, summary and prompt insert act on the tab the user is on, only after a click or shortcut. |
-| `contextMenus` | Right-click entries: translate, screenshot, fix Persian text, find, summarize. |
+| `contextMenus` | Right-click entries: translate, screenshot, fix Persian text, find, summarize, number in words. |
 | `downloads` | Saves screenshots, chat exports and settings backups as files. |
 | `alarms` | Refreshes the AI usage meter and checks for a new version once a day (copies installed by hand only). |
 | `notifications` | Tells the user when AI usage nears its limit, when it resets, and when a new version is out. |
@@ -96,7 +99,7 @@ WebPod makes the web work in Persian: it sets Persian text right to left with Pe
 | Optional host access to all sites | Asked only when the user turns on "every site" mode or adds a site, so the right-to-left fix can run there; and for `api.languagetool.org`, only when the user turns on LanguageTool in the writing assistant. |
 | Content scripts on all sites | The Persian font, selection translation, Persian writing fixes and the writing assistant, Jalali dates and rial-to-toman labels work on every page. They read the page only on the device and change nothing until they find Persian text or a matching element. |
 
-Remote code: none. All code is in the package.
+Remote code: none. All code is in the package, including the text-recognition engine (`ocr/`, WebAssembly, which is why the extension pages' CSP has `'wasm-unsafe-eval'`). Reading text in a screenshot downloads Tesseract's language data files (`fas.traineddata`, `eng.traineddata`) from raw.githubusercontent.com on first use; they are data, not code.
 
 ## Data use answers (Chrome privacy tab)
 

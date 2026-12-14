@@ -113,6 +113,14 @@ const SECTIONS: readonly { id: SectionId; label: string; tab?: string; icon: Ico
 ];
 const isSection = (id: string): id is SectionId => SECTIONS.some((s) => s.id === id);
 const current = ref<SectionId>(isSection(location.hash.slice(1)) ? (location.hash.slice(1) as SectionId) : 'rtl');
+const TOOL_LINKS = [
+  { id: 'calendar', label: 'تقویم', icon: 'calendar' },
+  { id: 'convert', label: 'تبدیل تاریخ', icon: 'swap' },
+  { id: 'span', label: 'فاصله و سن', icon: 'hourglass' },
+  { id: 'ids', label: 'اعتبارسنجی', icon: 'idCard' },
+  { id: 'numbers', label: 'عدد به حروف', icon: 'calculator' },
+  { id: 'address', label: 'نشانی انگلیسی', icon: 'mapPin' },
+] as const satisfies readonly { id: string; label: string; icon: IconName }[];
 const section = computed(() => SECTIONS.find((s) => s.id === current.value)!);
 const go = (id: SectionId) => {
   current.value = id;
@@ -623,12 +631,18 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
           <Switch v-model="fixer.arabicLetters" icon="text" label="«ي» و «ك» عربی، هنگام نوشتن فارسی شوند" />
           <Switch v-model="fixer.autoZwnj" icon="input" label="نیم‌فاصله‌ی خودکار بعد از «می» و «نمی»" hint="با زدن فاصله بعد از «می» در ابتدای کلمه، نیم‌فاصله گذاشته می‌شود." />
           <Switch v-model="fixer.latinDigits" icon="hash" label="رقم انگلیسی در کادرهای عددی" hint="در کادر شماره‌ی موبایل، کد تأیید، شماره‌ی کارت و مانند این‌ها، رقم فارسی هنگام نوشتن یا چسباندن انگلیسی می‌شود؛ بسیاری از سایت‌ها ۰۹۱۲ را قبول نمی‌کنند." />
+          <Switch v-model="fixer.checkIds" icon="idCard" label="بررسی کد ملی، کارت، شبا، موبایل و کد پستی در فرم‌ها" hint="زیر کادر، برچسب کوچکی می‌گوید شماره درست است یا نه، و نام بانک یا اپراتور را می‌نویسد. همه در همین مرورگر بررسی می‌شود." />
         </Panel>
         <Panel v-if="write" v-model="write.enabled" icon="write" title="دستیار نگارش" hint="در هر کادر متن، گوشه‌ی کادر نشانی با تعداد ایرادها می‌آید: نیم‌فاصله، «ی» و «ک» فارسی، نشانه‌های نگارشی، فاصله‌ها، واژه‌ی تکراری و گیومه. با کلیک روی ایراد اصلاحش کنید، یا از همان نشان، شمار واژه‌ها و نویسه‌ها را ببینید و متن را با هوش مصنوعی بازنویسی کنید. Google Docs پشتیبانی نمی‌شود.">
           <Switch v-model="write.underline" icon="wave" label="خط موج‌دار زیر ایرادها" :disabled="!write.enabled" />
           <Switch v-model="languageTool" icon="globe" label="بررسی انگلیسی و زبان‌های دیگر با LanguageTool" hint="متن کادر برای سرویس رایگان languagetool.org فرستاده می‌شود. بررسی فارسی همیشه در همین مرورگر انجام می‌شود." :disabled="!write.enabled" />
           <p v-if="ltNote" class="muted pad">{{ ltNote }}</p>
           <p class="muted pad">بازنویسی (روان‌تر، رسمی، دوستانه، کوتاه‌تر) با کلید Gemini یا OpenAI بخش ترجمه کار می‌کند و متن فقط وقتی دکمه را بزنید فرستاده می‌شود.</p>
+        </Panel>
+        <Panel title="ابزارهای فارسی" icon="toolbox" hint="در صفحه‌ای جدا، همه روی همین دستگاه: تقویم شمسی با تعطیلی‌ها و مناسبت‌ها، تبدیل شمسی و میلادی و قمری، فاصله‌ی دو تاریخ و سن، بررسی کد ملی و کارت و شبا و موبایل و کد پستی، عدد به حروف و نشانی انگلیسی.">
+          <div class="tool-links pad">
+            <a v-for="t in TOOL_LINKS" :key="t.id" class="btn soft sm" :href="`/ui/tools/index.html#${t.id}`" target="_blank"><Icon :name="t.icon" :size="16" />{{ t.label }}</a>
+          </div>
         </Panel>
         <Panel v-if="write" title="واژه‌نامه‌ی شما" icon="dict" hint="واژه‌هایی که دستیار نگارش ایراد نمی‌گیرد.">
           <HostList v-model="write.dictionary" :normalize="dictWord" placeholder="واژه" empty="هنوز واژه‌ای اضافه نشده است." />
@@ -1022,5 +1036,13 @@ h1 {
   margin-inline-start: 6px;
   font-size: var(--fs-sm);
   color: var(--text-3);
+}
+.tool-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tool-links a {
+  text-decoration: none;
 }
 </style>

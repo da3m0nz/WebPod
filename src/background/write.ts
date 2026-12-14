@@ -96,3 +96,17 @@ export async function rewrite(text: string, tone: RewriteTone): Promise<{ text: 
   const out = await complete(system, [{ role: 'user', text: source }]);
   return { text: out.replace(/^```\w*\n?|\n?```$/g, '').trim() };
 }
+
+/** A Persian postal address in English, for forms and parcels abroad. */
+export async function addressEnglish(text: string, draft: string): Promise<{ text: string }> {
+  const source = text.trim();
+  if (!source) throw new Error('نشانی را بنویسید.');
+  if (source.length > 1000) throw new Error('نشانی خیلی بلند است.');
+  const system = [
+    'You turn Iranian postal addresses written in Persian into English for international forms and shipping labels.',
+    'Use the usual English order (unit, floor, number, alley, street, district, city, province, Iran, postal code last), common abbreviations (St., Blvd., Sq., Alley, No., Floor, Unit) and the usual English spelling of Iranian places (Tehran, Isfahan, Valiasr). Spell other names as Iranians would in Latin letters.',
+    'Reply with the address on one line only, nothing else.',
+  ].join('\n');
+  const out = await complete(system, [{ role: 'user', text: `Address: ${source}\nA rule-based draft to improve: ${draft}` }]);
+  return { text: out.split('\n').find((l) => l.trim())?.trim() ?? out.trim() };
+}

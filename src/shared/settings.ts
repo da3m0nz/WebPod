@@ -212,6 +212,8 @@ export interface FixerSettings {
   autoZwnj: boolean;
   /** Persian and Arabic digits become 0–9 in number, phone and code fields. */
   latinDigits: boolean;
+  /** A label under national ID, card, Sheba, mobile and postal code fields. */
+  checkIds: boolean;
 }
 
 export const fixerStore = defineStore<FixerSettings>('fixer', (r) => ({
@@ -219,6 +221,7 @@ export const fixerStore = defineStore<FixerSettings>('fixer', (r) => ({
   arabicLetters: bool(r.arabicLetters, true),
   autoZwnj: bool(r.autoZwnj, false),
   latinDigits: bool(r.latinDigits, true),
+  checkIds: bool(r.checkIds, true),
 }));
 
 // ── Writing assistant ──────────────────────────────────────────────────────

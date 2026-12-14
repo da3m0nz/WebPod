@@ -8,6 +8,7 @@ import { captureStore } from '@/shared/settings';
 import Icon, { type IconName } from '../components/Icon.vue';
 import { box, render, TEXT_FONT, type Point, type Shape, type Tool } from './draw';
 import { jpegToPdf } from './pdf';
+import { readImage, type OcrProgress } from './ocr';
 
 interface State {
   base: HTMLCanvasElement;
@@ -203,7 +204,25 @@ async function copy() {
 }
 
 // ── text in the image: read and translate with the user's AI key ──────────
-const ocr = ref<{ busy: boolean; original: string; translation: string; error: string } | null>(null);
+const ocr = ref<{ busy: boolean; original: string; translation: string; error: string; offline?: boolean; progress?: OcrProgress } | null>(null);
+
+/** Read the text on this device (Persian and English), without any key. */
+async function readOffline() {
+  if (!canvas.value) return;
+  commitText();
+  paint();
+  ocr.value = { busy: true, original: '', translation: '', error: '', offline: true, progress: { progress: 0, label: 'آماده کردن موتور' } };
+  try {
+    const text = await readImage(canvas.value, (p) => {
+      if (ocr.value?.busy) ocr.value.progress = p;
+    });
+    ocr.value = { busy: false, original: text, translation: '', error: text ? '' : 'متنی در تصویر پیدا نشد.', offline: true };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    ocr.value = { busy: false, original: '', translation: '', offline: true,
+      error: /fetch|network|traineddata/i.test(msg) ? 'داده‌ی زبان دریافت نشد. بار اول به اینترنت نیاز است؛ بعد از آن بدون اینترنت کار می‌کند.' : msg };
+  }
+}
 const MAX_SIDE = 2000;
 
 async function translateImageText() {
@@ -335,8 +354,11 @@ onUnmounted(() => removeEventListener('keydown', onKey));
           <button class="btn primary" type="button" @click="applyCrop"><Icon name="check" :size="16" />اعمال برش</button>
         </template>
         <template v-else>
+          <button class="btn" type="button" title="خواندن متن فارسی و انگلیسی تصویر روی همین دستگاه، بدون کلید" :disabled="ocr?.busy" @click="readOffline">
+            <Icon name="ocr" :size="16" />{{ ocr?.busy && ocr.offline ? 'در حال خواندن…' : 'متن تصویر' }}
+          </button>
           <button class="btn" type="button" title="خواندن و ترجمه‌ی متن داخل تصویر با Gemini یا OpenAI" :disabled="ocr?.busy" @click="translateImageText">
-            <Icon name="translate" :size="16" />{{ ocr?.busy ? 'در حال خواندن…' : 'ترجمه‌ی متن تصویر' }}
+            <Icon name="translate" :size="16" />{{ ocr?.busy && !ocr.offline ? 'در حال خواندن…' : 'ترجمه‌ی متن تصویر' }}
           </button>
           <button class="btn" type="button" title="Ctrl + C" @click="copy"><Icon name="copy" :size="16" />کپی</button>
           <button class="btn" type="button" title="ذخیره به PDF" @click="downloadPdf"><Icon name="pdf" :size="16" />PDF</button>
@@ -372,11 +394,21 @@ onUnmounted(() => removeEventListener('keydown', onKey));
     </main>
     <aside v-if="ocr" class="ocr glass" aria-live="polite">
       <div class="ocr-head">
-        <strong><Icon name="translate" :size="16" />متن تصویر</strong>
+        <strong><Icon :name="ocr.offline ? 'ocr' : 'translate'" :size="16" />متن تصویر</strong>
         <button class="icon-btn" type="button" aria-label="بستن" title="بستن" @click="ocr = null"><Icon name="x" :size="16" /></button>
       </div>
-      <p v-if="ocr.busy" class="muted">در حال خواندن و ترجمه…</p>
+      <div v-if="ocr.busy && ocr.offline" class="ocr-progress">
+        <p class="muted">{{ ocr.progress?.label }}…</p>
+        <progress :value="ocr.progress?.progress ?? 0" max="1" />
+        <p class="muted fine">همه روی همین دستگاه انجام می‌شود. بار اول داده‌ی فارسی و انگلیسی (حدود ۵ مگابایت) از GitHub دریافت و نگه داشته می‌شود.</p>
+      </div>
+      <p v-else-if="ocr.busy" class="muted">در حال خواندن و ترجمه…</p>
       <p v-else-if="ocr.error" class="err">{{ ocr.error }}</p>
+      <section v-else-if="ocr.offline">
+        <div class="ocr-row"><small>متن خوانده‌شده</small><button class="btn sm" type="button" @click="copyText(ocr.original)"><Icon name="copy" :size="14" />کپی</button></div>
+        <p dir="auto" class="orig plain">{{ ocr.original }}</p>
+        <p class="muted fine">خواندن ماشینی است؛ پیش از استفاده یک بار بخوانید.</p>
+      </section>
       <template v-else>
         <section>
           <div class="ocr-row"><small>ترجمه</small><button class="btn sm" type="button" @click="copyText(ocr.translation)"><Icon name="copy" :size="14" />کپی</button></div>
@@ -587,6 +619,17 @@ canvas:not(.cursor-text) {
 .ocr .orig {
   color: var(--text-2);
   font-size: var(--fs-md);
+}
+.ocr-progress progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.ocr .fine {
+  font-size: var(--fs-xs);
+}
+.ocr .orig.plain {
+  white-space: pre-wrap;
+  color: var(--text);
 }
 .ocr .err {
   color: var(--danger);

@@ -7,9 +7,9 @@ import { rtlStore, type RtlSettings } from '@/shared/settings';
 import { ALL_SITES, allMatches } from '@/modules/rtl/sites';
 import { capture } from './capture';
 import { exportChat } from './chat';
-import { openFind } from './find';
+import { openFind, showNumber } from './find';
 import { ask, summarize } from './assist';
-import { checkOnline, rewrite } from './write';
+import { addressEnglish, checkOnline, rewrite } from './write';
 import { checkForUpdate, setupUpdates } from './update';
 import { insertPrompt } from './prompt';
 import { pickPart, type PickMode } from './pick';
@@ -107,6 +107,7 @@ const MENUS: chrome.contextMenus.CreateProperties[] = [
   { id: 'pick-rtl', title: 'راست‌چین کردن یک بخش از صفحه', contexts: [chrome.contextMenus.ContextType.PAGE] },
   { id: 'summarize', title: 'خلاصه و پرسش از این صفحه', contexts: [chrome.contextMenus.ContextType.PAGE] },
   { id: 'find', title: 'جست‌وجوی فارسی در صفحه', contexts: [chrome.contextMenus.ContextType.PAGE, chrome.contextMenus.ContextType.SELECTION] },
+  { id: 'numbers', title: 'عدد به حروف و تبدیل رقم', contexts: [chrome.contextMenus.ContextType.SELECTION] },
   { id: 'fixer-tidy', title: 'مرتب کردن نوشته‌ی فارسی', contexts: [chrome.contextMenus.ContextType.EDITABLE] },
   { id: 'fixer-layout', title: 'تبدیل حروف (sghl ← سلام)', contexts: [chrome.contextMenus.ContextType.EDITABLE] },
 ];
@@ -160,6 +161,7 @@ ext.contextMenus.onClicked.addListener((info, tab) => {
   else if (info.menuItemId === 'pick-rtl') runPick(tab.id, 'rtl');
   else if (info.menuItemId === 'summarize') openAssist(tab.windowId);
   else if (info.menuItemId === 'find') void openFind(tab.id).catch(() => {});
+  else if (info.menuItemId === 'numbers') void showNumber(tab.id, info.frameId ?? 0, info.selectionText ?? '').catch((err: unknown) => console.warn('numbers failed', err));
   else if (info.menuItemId === 'fixer-tidy') void sendTab(tab.id, { type: 'fixer:run', mode: 'tidy' });
   else if (info.menuItemId === 'fixer-layout') void sendTab(tab.id, { type: 'fixer:run', mode: 'layout' });
 });
@@ -210,6 +212,7 @@ serve({
   'assist:ask': (req) => ask(req.tabId, req.question, req.history),
   'write:check': async (req) => ({ issues: await checkOnline(req.text) }),
   'write:rewrite': (req) => rewrite(req.text, req.tone),
+  'address:english': (req) => addressEnglish(req.text, req.draft),
   'options:open': (req) => {
     void ext.tabs.create({ url: ext.runtime.getURL(`ui/options/index.html${req.section ? `#${req.section}` : ''}`) });
   },

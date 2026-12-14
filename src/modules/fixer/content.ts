@@ -2,6 +2,7 @@ import { ext } from '@/shared/browser';
 import { beforeCaret, fieldOf, focusedField, insertText, rewriteField } from '@/shared/field';
 import type { TabCommand } from '@/shared/messages';
 import { fixerStore, type FixerSettings } from '@/shared/settings';
+import { setIdChip } from './idchip';
 import { fixArabic, latinDigits, smartFix, swapLayout, wantsDigits, ZWNJ } from './text';
 
 /**
@@ -57,8 +58,13 @@ function run(mode: 'tidy' | 'layout'): void {
   if (field) rewriteField(field, mode === 'layout' ? (s) => swapLayout(s) : smartFix);
 }
 
-void fixerStore.load().then((s) => (settings = s));
-fixerStore.watch((s) => (settings = s));
+function apply(s: FixerSettings): void {
+  settings = s;
+  setIdChip(s.enabled && s.checkIds);
+}
+
+void fixerStore.load().then(apply);
+fixerStore.watch(apply);
 
 document.addEventListener('beforeinput', onBeforeInput as EventListener, true);
 document.addEventListener('paste', onPaste, true);

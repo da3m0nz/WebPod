@@ -7,6 +7,7 @@ import { call } from '@/shared/rpc';
 import { captureStore, fontFor, fontStore, jalaliStore, pickStore, promptStore, rtlStore, translateStore, type Prompt } from '@/shared/settings';
 import { FONT_NAMES, FONTS } from '@/shared/fonts';
 import { UPDATE_KEY, type UpdateInfo } from '@/shared/update';
+import QrCard from '../components/QrCard.vue';
 import Icon from '../components/Icon.vue';
 import LangSelect from '../components/LangSelect.vue';
 import PowerToggle from '../components/PowerToggle.vue';
@@ -66,6 +67,7 @@ function setHere(on: boolean) {
 }
 
 const tab = ref<chrome.tabs.Tab | null>(null);
+const showQr = ref(false);
 const url = computed(() => tab.value?.url ?? '');
 const pattern = computed(() => patternFromUrl(url.value));
 const host = computed(() => (pattern.value ? new URL(url.value).hostname : ''));
@@ -187,6 +189,12 @@ function clearPicked() {
 async function pick(mode: 'rtl' | 'translate') {
   if (!tab.value?.id) return;
   await call('pick', { tabId: tab.value.id, mode });
+  window.close();
+}
+
+/** The Persian tools page (calendar, dates, ID checks, numbers, addresses). */
+async function openTools(section = '') {
+  await ext.tabs.create({ url: ext.runtime.getURL(`ui/tools/index.html${section && `#${section}`}`) });
   window.close();
 }
 
@@ -387,6 +395,16 @@ async function openOptions() {
             <span class="grow">اندازه</span>
             <Range v-model="sizeModel" label="اندازه‌ی قلم این سایت" :min="80" :max="150" :step="5" :format="(v) => `${v.toLocaleString('fa')}٪`" />
           </div>
+          <button v-if="/^https?:/.test(url)" type="button" class="item" :aria-expanded="showQr" @click="showQr = !showQr">
+            <Icon name="qr" :size="18" />
+            <span class="grow">کد QR این صفحه</span>
+            <Icon name="chevron" :size="16" class="chev" :class="{ open: showQr }" />
+          </button>
+          <QrCard v-if="showQr" :text="url" :title="tab?.title" />
+          <button type="button" class="item" @click="openTools()">
+            <Icon name="toolbox" :size="18" />
+            <span class="grow">ابزارهای فارسی: تقویم، تبدیل تاریخ، کد ملی و شبا، عدد به حروف</span>
+          </button>
           <button type="button" class="item" @click="summarize">
             <Icon name="article" :size="18" />
             <span class="grow">خلاصه و پرسش از این صفحه</span>
@@ -940,5 +958,14 @@ h2 {
   height: 3px;
   border-radius: 0 0 3px 3px;
   background: var(--grad);
+}
+.chev {
+  transition: transform 0.15s;
+}
+.chev.open {
+  transform: rotate(180deg);
+}
+.item + .qr {
+  border-top: 1px solid var(--border);
 }
 </style>
