@@ -47,7 +47,7 @@ Instead of a service account, OAuth works too: `CHROME_CLIENT_ID`, `CHROME_CLIEN
 ## 3. Releasing
 
 1. Bump the version (`npm version X.Y.Z --no-git-tag-version`) and write `docs/releases/vX.Y.Z.md`.
-2. Merge, then push the tag `vX.Y.Z`.
+2. Merge, then push the tag `vX.Y.Z` (`git tag vX.Y.Z && git push origin vX.Y.Z`). Without a command line: on GitHub, Releases → Draft a new release → Choose a tag → type `vX.Y.Z` → Create new tag on publish (target `main`) → Publish release. The title and notes can stay empty: the workflow fills them in and adds the packages within a few minutes.
 3. Watch the **Release** workflow. The stores job lists each store as submitted, skipped or failed. Chrome and Edge review a version in a few hours to a few days; Firefox usually within a day.
 
 ## Store images

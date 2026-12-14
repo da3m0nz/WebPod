@@ -23,9 +23,16 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+        # The release may exist already when it was made with GitHub's "Draft a new
+        # release" button (which also creates the tag): then fill it in instead.
         run: |
-          gh release create "$GITHUB_REF_NAME" --title "WebPod ${GITHUB_REF_NAME#v}" --notes-file /tmp/notes.md \
-            release/WebPod-Chrome.zip release/WebPod-Firefox.zip release/SHA256SUMS.txt
+          files="release/WebPod-Chrome.zip release/WebPod-Firefox.zip release/SHA256SUMS.txt"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "WebPod ${GITHUB_REF_NAME#v}" --notes-file /tmp/notes.md
+            gh release upload "$GITHUB_REF_NAME" $files --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" --title "WebPod ${GITHUB_REF_NAME#v}" --notes-file /tmp/notes.md $files
+          fi
 
   stores:
     # Each store is skipped until its secrets are added (see docs/store/PUBLISHING.md).
