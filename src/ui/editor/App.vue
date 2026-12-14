@@ -1,25 +1,30 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef } from 'vue';
-import { assetUrl } from '@/shared/browser';
+import { assetUrl, ext } from '@/shared/browser';
+import { safeFileName } from '@/shared/filename';
 import { getCapture } from '@/shared/idb';
+import { call } from '@/shared/rpc';
 import { captureStore } from '@/shared/settings';
+import Icon, { type IconName } from '../components/Icon.vue';
 import { box, render, TEXT_FONT, type Point, type Shape, type Tool } from './draw';
+import { jpegToPdf } from './pdf';
+import { readImage, type OcrProgress } from './ocr';
 
 interface State {
   base: HTMLCanvasElement;
   shapes: Shape[];
 }
 
-const TOOLS: { id: Tool; label: string }[] = [
-  { id: 'arrow', label: 'فلش' },
-  { id: 'rect', label: 'کادر' },
-  { id: 'line', label: 'خط' },
-  { id: 'pen', label: 'قلم' },
-  { id: 'text', label: 'متن' },
-  { id: 'blur', label: 'محو' },
-  { id: 'crop', label: 'برش' },
+const TOOLS: { id: Tool; label: string; icon: IconName }[] = [
+  { id: 'arrow', icon: 'arrow', label: 'فلش' },
+  { id: 'rect', icon: 'rect', label: 'کادر' },
+  { id: 'line', icon: 'line', label: 'خط' },
+  { id: 'pen', icon: 'pen', label: 'قلم' },
+  { id: 'text', icon: 'text', label: 'متن' },
+  { id: 'blur', icon: 'blur', label: 'محو' },
+  { id: 'crop', icon: 'crop', label: 'برش' },
 ];
-const COLORS = ['#e40014', '#fd9039', '#e0a800', '#11c27b', '#407ff2', '#0a0a0a', '#ffffff'];
+const COLORS = ['#b04028', '#e2664c', '#e0a23b', '#4f8a5b', '#3b4fd2', '#1f1e1c', '#ffffff'];
 const SIZES = [2, 4, 8];
 
 const canvas = ref<HTMLCanvasElement | null>(null);
@@ -173,12 +178,19 @@ async function download() {
   const settings = await captureStore.load();
   const type = settings.format === 'jpeg' ? 'image/jpeg' : 'image/png';
   const blob = await exportBlob(type, settings.quality);
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  const safe = title.value.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) || 'screenshot';
-  a.download = `${safe} - وب‌پاد.${settings.format === 'jpeg' ? 'jpg' : 'png'}`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  save(blob, settings.format === 'jpeg' ? 'jpg' : 'png');
+}
+
+/** Save through the downloads API, which keeps the file name (a link's download attribute may not). */
+function save(blob: Blob, extension: string) {
+  const url = URL.createObjectURL(blob);
+  void ext.downloads.download({ url, filename: safeFileName(title.value, extension, 'screenshot') }).finally(() => setTimeout(() => URL.revokeObjectURL(url), 60_000));
+}
+
+async function downloadPdf() {
+  const blob = await exportBlob('image/jpeg', 0.92);
+  const pdf = jpegToPdf(new Uint8Array(await blob.arrayBuffer()), canvas.value!.width, canvas.value!.height);
+  save(new Blob([pdf], { type: 'application/pdf' }), 'pdf');
 }
 
 async function copy() {
@@ -189,6 +201,53 @@ async function copy() {
   } catch {
     flash('کپی انجام نشد');
   }
+}
+
+// ── text in the image: read and translate with the user's AI key ──────────
+const ocr = ref<{ busy: boolean; original: string; translation: string; error: string; offline?: boolean; progress?: OcrProgress } | null>(null);
+
+/** Read the text on this device (Persian and English), without any key. */
+async function readOffline() {
+  if (!canvas.value) return;
+  commitText();
+  paint();
+  ocr.value = { busy: true, original: '', translation: '', error: '', offline: true, progress: { progress: 0, label: 'آماده کردن موتور' } };
+  try {
+    const text = await readImage(canvas.value, (p) => {
+      if (ocr.value?.busy) ocr.value.progress = p;
+    });
+    ocr.value = { busy: false, original: text, translation: '', error: text ? '' : 'متنی در تصویر پیدا نشد.', offline: true };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    ocr.value = { busy: false, original: '', translation: '', offline: true,
+      error: /fetch|network|traineddata/i.test(msg) ? 'داده‌ی زبان دریافت نشد. بار اول به اینترنت نیاز است؛ بعد از آن بدون اینترنت کار می‌کند.' : msg };
+  }
+}
+const MAX_SIDE = 2000;
+
+async function translateImageText() {
+  if (!canvas.value) return;
+  commitText();
+  paint();
+  ocr.value = { busy: true, original: '', translation: '', error: '' };
+  try {
+    // Large screenshots are scaled down: smaller upload, same legibility for the model.
+    const src = canvas.value;
+    const scale = Math.min(1, MAX_SIDE / Math.max(src.width, src.height));
+    const small = document.createElement('canvas');
+    small.width = Math.round(src.width * scale);
+    small.height = Math.round(src.height * scale);
+    small.getContext('2d')!.drawImage(src, 0, 0, small.width, small.height);
+    const res = await call('image:translate', { dataUrl: small.toDataURL('image/jpeg', 0.88) });
+    ocr.value = { busy: false, original: res.original, translation: res.translation, error: res.original ? '' : 'متنی در تصویر پیدا نشد.' };
+  } catch (err) {
+    ocr.value = { busy: false, original: '', translation: '', error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+async function copyText(text: string) {
+  await navigator.clipboard.writeText(text);
+  flash('متن کپی شد');
 }
 
 function onKey(e: KeyboardEvent) {
@@ -238,51 +297,72 @@ onUnmounted(() => removeEventListener('keydown', onKey));
 <template>
   <div class="editor">
     <header>
-      <div class="group">
-        <button
-          v-for="t in TOOLS"
-          :key="t.id"
-          type="button"
-          class="tool"
-          :class="{ active: tool === t.id }"
-          @click="(commitText(), cancelCrop(), (tool = t.id))"
-        >
-          {{ t.label }}
-        </button>
+      <div class="brand">
+        <img src="/icons/icon.svg" width="28" height="28" alt="" />
+        <div>
+          <strong>ویرایشگر تصویر</strong>
+          <small v-if="title" dir="auto">{{ title }}</small>
+        </div>
       </div>
-      <span class="sep" />
-      <div class="group" role="radiogroup" aria-label="رنگ">
-        <button
-          v-for="c in COLORS"
-          :key="c"
-          type="button"
-          role="radio"
-          class="swatch"
-          :aria-checked="color === c"
-          :aria-label="c"
-          :style="{ background: c }"
-          @click="color = c"
-        />
+
+      <div class="toolbar">
+        <div class="group" role="radiogroup" aria-label="ابزار">
+          <button
+            v-for="t in TOOLS"
+            :key="t.id"
+            type="button"
+            role="radio"
+            class="tool"
+            :aria-checked="tool === t.id"
+            :aria-label="t.label"
+            :title="t.label"
+            @click="(commitText(), cancelCrop(), (tool = t.id))"
+          >
+            <Icon :name="t.icon" :size="18" />
+          </button>
+        </div>
+        <span class="sep" />
+        <div class="group" role="radiogroup" aria-label="رنگ">
+          <button
+            v-for="c in COLORS"
+            :key="c"
+            type="button"
+            role="radio"
+            class="swatch"
+            :aria-checked="color === c"
+            :aria-label="c"
+            :style="{ background: c }"
+            @click="color = c"
+          />
+        </div>
+        <span class="sep" />
+        <div class="group" role="radiogroup" aria-label="ضخامت">
+          <button v-for="s in SIZES" :key="s" type="button" role="radio" class="tool" :aria-checked="size === s" :aria-label="`ضخامت ${s}`" @click="size = s">
+            <span class="dot" :style="{ width: `${s + 3}px`, height: `${s + 3}px` }" />
+          </button>
+        </div>
+        <span class="sep" />
+        <div class="group">
+          <button type="button" class="tool" :disabled="!canUndo" title="واگرد (Ctrl + Z)" aria-label="واگرد" @click="undo"><Icon name="undo" :size="18" /></button>
+          <button type="button" class="tool" :disabled="!canRedo" title="از نو (Ctrl + Y)" aria-label="از نو" @click="redo"><Icon name="redo" :size="18" /></button>
+        </div>
       </div>
-      <span class="sep" />
-      <div class="group" role="radiogroup" aria-label="ضخامت">
-        <button v-for="s in SIZES" :key="s" type="button" class="tool" :class="{ active: size === s }" @click="size = s">
-          <span class="dot" :style="{ width: `${s + 2}px`, height: `${s + 2}px` }" />
-        </button>
-      </div>
-      <span class="sep" />
-      <div class="group">
-        <button type="button" class="tool" :disabled="!canUndo" title="Ctrl+Z" @click="undo">واگرد</button>
-        <button type="button" class="tool" :disabled="!canRedo" title="Ctrl+Y" @click="redo">از نو</button>
-      </div>
+
       <div class="end">
         <template v-if="cropRect">
           <button class="btn" type="button" @click="cancelCrop">لغو برش</button>
-          <button class="btn primary" type="button" @click="applyCrop">اعمال برش</button>
+          <button class="btn primary" type="button" @click="applyCrop"><Icon name="check" :size="16" />اعمال برش</button>
         </template>
         <template v-else>
-          <button class="btn" type="button" title="Ctrl+C" @click="copy">کپی</button>
-          <button class="btn primary" type="button" title="Ctrl+S" @click="download">دانلود</button>
+          <button class="btn" type="button" title="خواندن متن فارسی و انگلیسی تصویر روی همین دستگاه، بدون کلید" :disabled="ocr?.busy" @click="readOffline">
+            <Icon name="ocr" :size="16" />{{ ocr?.busy && ocr.offline ? 'در حال خواندن…' : 'متن تصویر' }}
+          </button>
+          <button class="btn" type="button" title="خواندن و ترجمه‌ی متن داخل تصویر با Gemini یا OpenAI" :disabled="ocr?.busy" @click="translateImageText">
+            <Icon name="translate" :size="16" />{{ ocr?.busy && !ocr.offline ? 'در حال خواندن…' : 'ترجمه‌ی متن تصویر' }}
+          </button>
+          <button class="btn" type="button" title="Ctrl + C" @click="copy"><Icon name="copy" :size="16" />کپی</button>
+          <button class="btn" type="button" title="ذخیره به PDF" @click="downloadPdf"><Icon name="pdf" :size="16" />PDF</button>
+          <button class="btn primary" type="button" title="Ctrl + S" @click="download"><Icon name="download" :size="16" />دانلود</button>
         </template>
       </div>
     </header>
@@ -312,6 +392,34 @@ onUnmounted(() => removeEventListener('keydown', onKey));
         />
       </div>
     </main>
+    <aside v-if="ocr" class="ocr glass" aria-live="polite">
+      <div class="ocr-head">
+        <strong><Icon :name="ocr.offline ? 'ocr' : 'translate'" :size="16" />متن تصویر</strong>
+        <button class="icon-btn" type="button" aria-label="بستن" title="بستن" @click="ocr = null"><Icon name="x" :size="16" /></button>
+      </div>
+      <div v-if="ocr.busy && ocr.offline" class="ocr-progress">
+        <p class="muted">{{ ocr.progress?.label }}…</p>
+        <progress :value="ocr.progress?.progress ?? 0" max="1" />
+        <p class="muted fine">همه روی همین دستگاه انجام می‌شود. بار اول داده‌ی فارسی و انگلیسی (حدود ۵ مگابایت) از GitHub دریافت و نگه داشته می‌شود.</p>
+      </div>
+      <p v-else-if="ocr.busy" class="muted">در حال خواندن و ترجمه…</p>
+      <p v-else-if="ocr.error" class="err">{{ ocr.error }}</p>
+      <section v-else-if="ocr.offline">
+        <div class="ocr-row"><small>متن خوانده‌شده</small><button class="btn sm" type="button" @click="copyText(ocr.original)"><Icon name="copy" :size="14" />کپی</button></div>
+        <p dir="auto" class="orig plain">{{ ocr.original }}</p>
+        <p class="muted fine">خواندن ماشینی است؛ پیش از استفاده یک بار بخوانید.</p>
+      </section>
+      <template v-else>
+        <section>
+          <div class="ocr-row"><small>ترجمه</small><button class="btn sm" type="button" @click="copyText(ocr.translation)"><Icon name="copy" :size="14" />کپی</button></div>
+          <p dir="auto">{{ ocr.translation }}</p>
+        </section>
+        <section>
+          <div class="ocr-row"><small>متن اصلی</small><button class="btn sm" type="button" @click="copyText(ocr.original)"><Icon name="copy" :size="14" />کپی</button></div>
+          <p dir="auto" class="orig">{{ ocr.original }}</p>
+        </section>
+      </template>
+    </aside>
     <div v-if="toast" class="toast" role="status">{{ toast }}</div>
   </div>
 </template>
@@ -319,63 +427,100 @@ onUnmounted(() => removeEventListener('keydown', onKey));
 <style scoped>
 .editor {
   min-height: 100vh;
-  background: var(--bg-subtle, #f9fafb);
-}
-@media (prefers-color-scheme: dark) {
-  .editor {
-    background: #0a0a0a;
-  }
 }
 header {
   position: sticky;
   top: 0;
   z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+.brand {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px 16px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  gap: 10px;
+  min-width: 0;
+}
+.brand img {
+  border-radius: var(--r-sm);
+}
+.brand div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.brand strong {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .brand div {
+    display: none;
+  }
+}
+.brand small {
+  overflow: hidden;
+  max-width: 260px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  backdrop-filter: var(--blur);
 }
 .group {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 .sep {
   width: 1px;
-  height: 20px;
+  height: 22px;
   background: var(--border);
 }
 .end {
   display: flex;
+  justify-content: flex-end;
   gap: 8px;
-  margin-inline-start: auto;
 }
 .tool {
   display: grid;
   place-items: center;
-  min-width: 32px;
-  height: 30px;
-  padding: 0 10px;
+  width: 36px;
+  height: 36px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 13.5px;
+  color: var(--text-2);
   cursor: pointer;
+  transition: background 0.15s, color 0.15s;
 }
 .tool:hover {
   background: var(--hover);
+  color: var(--text);
 }
-.tool.active {
-  background: var(--chip);
-  font-weight: 500;
+.tool[aria-checked='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
 }
 .tool:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: default;
 }
 .dot {
@@ -384,21 +529,22 @@ header {
   background: currentColor;
 }
 .swatch {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
+  margin: 0 2px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--border);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
   cursor: pointer;
 }
 .swatch[aria-checked='true'] {
-  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--text);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
 }
 main {
   display: grid;
   place-items: start center;
-  padding: 24px;
+  padding: 32px 24px;
 }
 .stage {
   position: relative;
@@ -407,8 +553,8 @@ main {
 canvas {
   max-width: calc(100vw - 48px);
   height: auto;
-  border-radius: 6px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 0 1px var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-lift), 0 0 0 1px var(--border);
   touch-action: none;
 }
 .cursor-text {
@@ -426,19 +572,79 @@ canvas:not(.cursor-text) {
   background: transparent;
   font-family: 'WebPod Editor', Tahoma, sans-serif;
   font-weight: 500;
-  line-height: 1.4;
+  line-height: var(--lh-tight);
   outline: none;
   resize: none;
+}
+.ocr {
+  position: fixed;
+  inset-block-start: 88px;
+  inset-inline-start: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100vh - 112px);
+  padding: 14px 16px;
+  overflow: auto;
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lift);
+  line-height: var(--lh-read);
+}
+.ocr-head,
+.ocr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ocr-head strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-base);
+}
+.ocr-head svg {
+  color: var(--icon);
+}
+.ocr small {
+  color: var(--text-2);
+}
+.ocr p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+  font-size: var(--fs-base);
+}
+.ocr .orig {
+  color: var(--text-2);
+  font-size: var(--fs-md);
+}
+.ocr-progress progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.ocr .fine {
+  font-size: var(--fs-xs);
+}
+.ocr .orig.plain {
+  white-space: pre-wrap;
+  color: var(--text);
+}
+.ocr .err {
+  color: var(--danger);
+  font-size: var(--fs-md);
 }
 .toast {
   position: fixed;
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 8px 14px;
-  border-radius: 10px;
-  background: var(--primary);
-  color: var(--on-primary);
-  font-size: 13px;
+  padding: 10px 16px;
+  border-radius: var(--r-md);
+  background: var(--text);
+  color: var(--surface);
+  box-shadow: var(--shadow-lift);
+  font-size: var(--fs-md);
 }
 </style>

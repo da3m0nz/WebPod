@@ -42,6 +42,18 @@ describe('RtlEngine', () => {
     expect(document.querySelector('ul')!.getAttribute('data-wp-box')).toBe('rtl');
   });
 
+  it('leaves sidebars, menus and flex rows alone', () => {
+    document.body.innerHTML =
+      '<nav><ul><li id="n"><a>نرم‌افزار نصب خودکار</a></li></ul><input id="q" type="text"></nav>' +
+      '<ul><li id="f" style="display:flex"><span>عنوان گفتگو</span><button>…</button></li></ul>' +
+      '<div role="menu"><p id="m">تغییر نام</p></div><p id="c">متن اصلی</p>';
+    engine = new RtlEngine(null);
+    engine.apply(settings, true);
+    for (const id of ['n', 'f', 'm']) expect(document.getElementById(id)!.hasAttribute('data-wp')).toBe(false);
+    expect(document.getElementById('q')!.getAttribute('dir')).toBe('auto');
+    expect(document.getElementById('c')!.getAttribute('data-wp')).toBe('rtl');
+  });
+
   it('gives text fields dir=auto and restores the site value', () => {
     document.body.innerHTML = '<textarea dir="ltr"></textarea>';
     engine = new RtlEngine(null);
@@ -61,5 +73,23 @@ describe('RtlEngine tables', () => {
     engine.apply(normalizeRtl({ fontEnabled: false }), true);
     expect(document.querySelector('table')!.getAttribute('data-wp-box')).toBe('rtl');
     engine.apply(normalizeRtl({}), false);
+  });
+});
+
+describe('centered text', () => {
+  it('stays centered when marked, and the marker goes on teardown', async () => {
+    const { RtlEngine } = await import('@/modules/rtl/engine');
+    const { rtlStore } = await import('@/shared/settings');
+    document.body.innerHTML =
+      '<h1 id="t" align="center">وب‌پاد: وب برای فارسی</h1><div style="text-align:center"><p id="c">متن وسط‌چین زیر تیتر</p></div><p id="n">متن معمولی</p>';
+    const engine = new RtlEngine('github');
+    const s = rtlStore.normalize({});
+    engine.apply(s, true);
+    expect(document.getElementById('t')!.getAttribute('data-wp')).toBe('rtl');
+    expect(document.getElementById('t')!.getAttribute('data-wp-align')).toBe('center');
+    expect(document.getElementById('c')!.getAttribute('data-wp-align')).toBe('center');
+    expect(document.getElementById('n')!.hasAttribute('data-wp-align')).toBe(false);
+    engine.apply(s, false);
+    expect(document.querySelectorAll('[data-wp-align]').length).toBe(0);
   });
 });

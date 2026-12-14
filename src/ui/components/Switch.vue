@@ -1,15 +1,18 @@
 <script setup lang="ts">
-defineProps<{ label: string; hint?: string; disabled?: boolean }>();
+import Icon, { type IconName } from './Icon.vue';
+/** A settings row with a toggle at the end. */
+defineProps<{ label: string; hint?: string; icon?: IconName; disabled?: boolean }>();
 const model = defineModel<boolean>({ required: true });
 </script>
 
 <template>
   <label class="row" :class="{ disabled }">
+    <span v-if="icon" class="lead"><Icon :name="icon" :size="18" /></span>
     <span class="text">
-      <span>{{ label }}</span>
+      <span class="label">{{ label }}</span>
       <small v-if="hint">{{ hint }}</small>
     </span>
-    <input v-model="model" type="checkbox" role="switch" :disabled="disabled" />
+    <input v-model="model" class="toggle" type="checkbox" role="switch" :disabled="disabled" />
   </label>
 </template>
 
@@ -18,56 +21,32 @@ const model = defineModel<boolean>({ required: true });
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 36px;
-  padding: 4px 8px;
-  border-radius: 8px;
+  gap: 16px;
+  min-height: 52px;
+  padding: 8px 16px;
   cursor: pointer;
 }
-.row:hover {
-  background: var(--hover);
+.lead {
+  flex: none;
+  display: grid;
+  color: var(--icon);
 }
 .text {
+  flex: 1;
   display: flex;
   flex-direction: column;
+  gap: 2px;
+}
+.label {
+  font-weight: 500;
 }
 small {
-  font-size: 12.5px;
-  line-height: 18px;
+  font-size: var(--fs-md);
+  line-height: var(--lh);
   color: var(--text-2);
 }
 .disabled {
   opacity: 0.5;
   cursor: default;
-}
-input {
-  appearance: none;
-  flex: none;
-  width: 28px;
-  height: 16px;
-  margin: 0;
-  border-radius: 999px;
-  background: var(--border);
-  position: relative;
-  cursor: inherit;
-  transition: background 0.15s;
-}
-input::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  inset-inline-start: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #fff;
-  transition: inset-inline-start 0.15s;
-}
-input:checked {
-  background: var(--primary);
-}
-input:checked::after {
-  inset-inline-start: 14px;
-  background: var(--on-primary);
 }
 </style>

@@ -89,6 +89,16 @@ export async function capture(mode: CaptureMode, tabId?: number): Promise<void> 
   if (!tab?.id) throw new Error('زبانه‌ای برای گرفتن تصویر پیدا نشد.');
   if (!/^(https?|file):/.test(tab.url ?? 'https:')) throw new Error('از صفحه‌های داخلی مرورگر نمی‌شود تصویر گرفت.');
 
+  // A delay lets the user open a menu or hover first; the toolbar badge counts down.
+  const { delay } = await captureStore.load();
+  if (delay && mode !== 'region') {
+    for (let s = delay; s > 0; s--) {
+      await ext.action.setBadgeText({ tabId: tab.id, text: String(s) });
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    await ext.action.setBadgeText({ tabId: tab.id, text: '' });
+  }
+
   const blob = mode === 'region' ? await captureRegion(tab) : mode === 'visible' ? await captureVisible(tab) : await captureFullPage(tab);
   if (!blob) return;
 

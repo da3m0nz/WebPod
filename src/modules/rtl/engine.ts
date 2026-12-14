@@ -1,6 +1,6 @@
 import type { RtlSettings } from '@/shared/settings';
 import { closesInRTL, isMixedBlock, isRTLBlock, LATIN_RE, RTL_RE } from '@/shared/text';
-import { BLOCKS, BOX, DIR, EDITABLE, MARK } from './attrs';
+import { ALIGN, BLOCKS, BOX, CHROME, DIR, EDITABLE, MARK } from './attrs';
 import { hasCodeAttrs, looksLikeCode } from './code';
 import { localizeDigits, restoreDigits } from './digits';
 import { isolateRuns, unwrapRuns } from './runs';
@@ -8,11 +8,16 @@ import { buildCss, CSS_VARS, cssVars, SharedSheet } from './styles';
 
 type Root = Document | ShadowRoot;
 
-const DEBOUNCE_MS = 100;
-/** Streaming answers mutate faster than the debounce; never wait longer than this. */
-const MAX_WAIT_MS = 500;
 /** Past this many dirty subtrees a full rescan is cheaper than deduplicating them. */
 const FULL_SCAN_AT = 24;
+/** Script time allowed per second (about 12% of one core); past it, wait a little. */
+const BUDGET_MS = 120;
+const PAUSE_MS = 300;
+
+/** Runs a callback right before the next paint, so new text shows up already marked. */
+const nextFrame: (cb: () => void) => number =
+  typeof requestAnimationFrame === 'function' ? (cb) => requestAnimationFrame(cb) : (cb) => window.setTimeout(cb, 16);
+const cancelFrame = (id: number) => (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame(id) : clearTimeout(id));
 
 const html = document.documentElement;
 
@@ -26,8 +31,22 @@ function signature(text: string): string {
   return `${text.length}:${(h >>> 0).toString(36)}`;
 }
 
+/**
+ * Marks force `text-align: start`. Centered text (a README title, a centered
+ * caption) stays centered: its alignment is read once, before the first mark.
+ */
 function setMark(el: Element, value: string) {
-  if (el.getAttribute(MARK) !== value) el.setAttribute(MARK, value);
+  if (el.getAttribute(MARK) === value) return;
+  if (!el.hasAttribute(MARK) && isCentered(el)) el.setAttribute(ALIGN, 'center');
+  el.setAttribute(MARK, value);
+}
+
+const isCentered = (el: Element) =>
+  el.getAttribute('align')?.toLowerCase() === 'center' || getComputedStyle(el).textAlign.includes('center');
+
+function clearMark(el: Element) {
+  el.removeAttribute(MARK);
+  el.removeAttribute(ALIGN);
 }
 
 /** Latin-only text may be force-overridden; mixed text must keep bidi or Persian renders backwards. */
@@ -42,8 +61,10 @@ export class RtlEngine {
   private active = false;
   private cache = new WeakMap<Element, string>();
   private pending = new Set<Element | ShadowRoot>();
-  private debounce = 0;
-  private maxWait = 0;
+  private frame = 0;
+  private pause = 0;
+  private spent = 0;
+  private windowStart = 0;
   private shadows = new Set<ShadowRoot>();
   private sheet = new SharedSheet();
   private editableDir = new WeakMap<Element, string | null>();
@@ -53,11 +74,11 @@ export class RtlEngine {
       const node = t instanceof Element || t instanceof ShadowRoot ? t : t.parentElement;
       if (node) this.pending.add(node);
     }
-    this.requestFlush(DEBOUNCE_MS);
+    this.requestFlush();
   });
   private onInput = (e: Event) => {
     // Field values are properties and do not always produce mutations.
-    if (e.target instanceof Element && e.target.matches(EDITABLE)) this.schedule(e.target, 30);
+    if (e.target instanceof Element && e.target.matches(EDITABLE)) this.schedule(e.target);
   };
 
   constructor(private readonly site: string | null) {}
@@ -91,9 +112,9 @@ export class RtlEngine {
   /** Full teardown: every attribute, span, digit and font WebPod added is removed. */
   private stop(): void {
     this.active = false;
-    clearTimeout(this.debounce);
-    clearTimeout(this.maxWait);
-    this.debounce = this.maxWait = 0;
+    cancelFrame(this.frame);
+    clearTimeout(this.pause);
+    this.frame = this.pause = 0;
     this.pending.clear();
     this.observer.disconnect();
     document.removeEventListener('input', this.onInput, true);
@@ -110,30 +131,43 @@ export class RtlEngine {
     unwrapRuns(root, 'tree');
     for (const el of root.querySelectorAll(`[${DIR}]`)) this.restoreEditableDir(el);
     for (const el of root.querySelectorAll(`[${MARK}], [${BOX}]`)) {
-      el.removeAttribute(MARK);
+      clearMark(el);
       el.removeAttribute(BOX);
     }
   }
 
   // ── scheduling ───────────────────────────────────────────────────────────
 
-  private schedule(node: Element | ShadowRoot, delay: number): void {
+  private schedule(node: Element | ShadowRoot): void {
     if (!this.active) return;
     this.pending.add(node);
-    this.requestFlush(delay);
+    this.requestFlush();
   }
 
-  private requestFlush(delay: number): void {
-    if (!this.active) return;
-    clearTimeout(this.debounce);
-    this.debounce = window.setTimeout(() => this.flush(), delay);
-    if (!this.maxWait) this.maxWait = window.setTimeout(() => this.flush(), Math.max(delay, MAX_WAIT_MS));
+  /** One flush per frame. A busy page (streaming, a long page still parsing) is held to the budget. */
+  private requestFlush(): void {
+    if (!this.active || this.frame || this.pause) return;
+    this.frame = nextFrame(() => {
+      this.frame = 0;
+      const t0 = performance.now();
+      if (t0 - this.windowStart > 1000) {
+        this.windowStart = t0;
+        this.spent = 0;
+      }
+      this.flush();
+      this.spent += performance.now() - t0;
+      if (this.spent > BUDGET_MS) {
+        this.pause = window.setTimeout(() => {
+          this.pause = 0;
+          this.spent = 0;
+          this.windowStart = performance.now();
+          if (this.pending.size) this.requestFlush();
+        }, PAUSE_MS);
+      }
+    });
   }
 
   private flush(): void {
-    clearTimeout(this.debounce);
-    clearTimeout(this.maxWait);
-    this.debounce = this.maxWait = 0;
     let roots = [...this.pending].filter((r) => r.isConnected);
     this.pending.clear();
     if (!this.active) return;
@@ -182,13 +216,19 @@ export class RtlEngine {
     if (editable) {
       if (!s.inputDir) {
         this.restoreEditableDir(el);
-        el.removeAttribute(MARK);
+        clearMark(el);
         return;
       }
       this.applyEditableDir(el);
     }
 
     const wasRTL = el.getAttribute(MARK) === 'rtl';
+    if (!editable && (el.closest(CHROME) || isLayoutRow(el))) {
+      unwrapRuns(el);
+      restoreDigits(el);
+      clearMark(el);
+      return;
+    }
     const hasText = text.trim() !== '';
 
     if (isRTLBlock(text) || (hasText && closesInRTL(text) && inRTLContext(el))) {
@@ -210,7 +250,7 @@ export class RtlEngine {
     // punctuation jumps to the wrong end. A bilingual line on an LTR page is
     // marked too, so its Persian run gets the typography.
     if (hasText && (inRTLContext(el) || isMixedBlock(text))) setMark(el, ltrMark(text));
-    else el.removeAttribute(MARK);
+    else clearMark(el);
     if (wasRTL) this.reclassifyInside(el);
   }
 
@@ -222,7 +262,7 @@ export class RtlEngine {
     const codey = looksLikeCode(text) || hasCodeAttrs(el);
     if (isRTLBlock(text) && !codey) setMark(el, 'rtl');
     else if (block || (text.trim() && inRTLContext(el))) setMark(el, ltrMark(text));
-    else el.removeAttribute(MARK);
+    else clearMark(el);
   }
 
   /**
@@ -280,6 +320,13 @@ export class RtlEngine {
     this.editableDir.delete(el);
     el.removeAttribute(DIR);
   }
+}
+
+/** A list item or summary laid out as a flex/grid row is interface, not prose. */
+function isLayoutRow(el: Element): boolean {
+  if (!el.matches('li, summary')) return false;
+  const d = getComputedStyle(el).display;
+  return d.includes('flex') || d.includes('grid');
 }
 
 function collect(root: Root | Element, selector: string): Element[] {

@@ -1,7 +1,32 @@
 {
-  "extName": { "message": "وب‌پاد" },
-  "extDescription": { "message": "جعبه‌ابزار فارسی مرورگر: راست‌چین و کپی سالم چت‌های هوش مصنوعی، قلم فارسی برای همه‌ی سایت‌ها، ترجمه و اسکرین‌شات." },
-  "cmdToggleRtl": { "message": "روشن و خاموش کردن راست‌چین چت‌ها" },
-  "cmdCaptureRegion": { "message": "اسکرین‌شات از یک ناحیه" },
-  "cmdTranslatePage": { "message": "ترجمه‌ی صفحه" }
+  "extName": {
+    "message": "وب‌پاد"
+  },
+  "extDescription": {
+    "message": "جعبه‌ابزار فارسی مرورگر: راست‌چین و کپی سالم، قلم فارسی، ترجمه، اسکرین‌شات، تاریخ شمسی، نوشته‌ی فارسی درست و میزان مصرف هوش مصنوعی."
+  },
+  "cmdToggleRtl": {
+    "message": "روشن و خاموش کردن راست‌چین"
+  },
+  "cmdCaptureRegion": {
+    "message": "اسکرین‌شات از یک ناحیه"
+  },
+  "cmdTranslatePage": {
+    "message": "ترجمه‌ی صفحه"
+  },
+  "cmdFixText": {
+    "message": "مرتب کردن نوشته‌ی فارسی در کادر متن"
+  },
+  "cmdTranslateField": {
+    "message": "ترجمه‌ی نوشته‌ی کادر متن"
+  },
+  "cmdPickRtl": {
+    "message": "راست‌چین کردن یک بخش از صفحه"
+  },
+  "cmdSummarize": {
+    "message": "خلاصه و پرسش از این صفحه"
+  },
+  "cmdFind": {
+    "message": "جست‌وجوی فارسی در صفحه"
+  }
 }

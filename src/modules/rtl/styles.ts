@@ -1,11 +1,14 @@
-import { ext } from '@/shared/browser';
-import { fontFaceCss } from '@/shared/fonts';
+import { ICONS, KEEP_TREE } from '@/shared/fonts';
 import type { RtlSettings } from '@/shared/settings';
-import { BOX, MARK, RUN } from './attrs';
+import { ALIGN, BOX, DIR, MARK, RUN } from './attrs';
 
 const R = `[${MARK}="rtl"]`;
 const MIXED = `[${MARK}="ltr-mixed"]`;
 const TYPED = `${R},${MIXED}`;
+/** Headings keep the site's own size, line height and weight; readability tunes body text only. */
+const HEADINGS = 'h1,h2,h3,h4,h5,h6,[role="heading"],.markdown-title,.js-issue-title,heading-element-view';
+const BODY = `:is(${TYPED}):not(${HEADINGS})`;
+const NOT_IN_HEADING = `:not(:is(${HEADINGS}) *)`;
 
 /** Sites that style inner text nodes directly, so typography must reach descendants. */
 const DEEP_SITES = new Set(['notebooklm', 'kimi']);
@@ -14,6 +17,20 @@ const deep = (sel: string, extra = '') =>
     .split(',')
     .map((s) => `${s} *:not(pre):not(pre *):not(code):not(code *):not([${RUN}]):not([${RUN}] *)${extra}`)
     .join(',');
+
+/**
+ * Descendants that should take the font even when the site sets one on them
+ * directly (YouTube comments, X and Instagram style inner spans); icons, code
+ * and math keep theirs.
+ */
+const fontDeep = (sel: string) =>
+  sel
+    .split(',')
+    .map((s) => `${s} *:not(${ICONS}):not(:is(${KEEP_TREE}), :is(${KEEP_TREE}) *)`)
+    .join(',');
+
+/** Blocks inside a text box: each line or paragraph takes the direction of its own text. */
+const LINES = 'p,div,li,h1,h2,h3,h4,h5,h6,blockquote';
 
 /**
  * The whole stylesheet, generated from settings. The same text is adopted by
@@ -29,20 +46,24 @@ export function buildCss(s: RtlSettings, site: string | null): string {
     `${MIXED},[${RUN}]{direction:ltr!important;text-align:start!important;unicode-bidi:isolate!important}`,
     `[${BOX}="rtl"]{direction:rtl!important}`,
     `${R} pre,${R} code[${MARK}^="ltr"]{unicode-bidi:isolate}`,
+    // More specific than the rules above and than "justify", so centered text stays centered.
+    `[${MARK}][${ALIGN}="center"]{text-align:center!important}`,
+    // Text boxes: every line picks its own direction, so a Persian line sits
+    // right and an English line left in the same box. After the mark rules,
+    // and more specific, so it wins over them.
+    `[${DIR}],[${DIR}] :is(${LINES}){unicode-bidi:plaintext!important;text-align:start!important}`,
   ];
   const isDeep = site !== null && DEEP_SITES.has(site);
 
   if (s.fontEnabled) {
-    // Declared, not loaded: the browser fetches the file only once marked text uses it.
-    css.unshift(fontFaceCss(s.font, CHAT_FAMILY, (p) => ext.runtime.getURL(p)));
-    const sel = isDeep ? `${TYPED},${deep(TYPED)}` : TYPED;
-    css.push(`${sel}{font-family:var(--wp-font)!important}`);
+    // The face itself is a FontFace added by the content script (see PageFace).
+    css.push(`${TYPED},${fontDeep(TYPED)}{font-family:var(--wp-font)!important}`);
   }
   if (s.readabilityEnabled) {
-    const sel = isDeep ? `${TYPED},${deep(TYPED, ':not(sub):not(sup)')}` : TYPED;
+    const sel = isDeep ? `${BODY},${deep(BODY, `:not(sub):not(sup)${NOT_IN_HEADING}`)}` : BODY;
     css.push(`${sel}{font-size:var(--wp-size)!important;line-height:var(--wp-lh)!important}`);
     if (s.fontWeight !== 400) {
-      const w = isDeep ? `${TYPED},${deep(TYPED, ':not(b):not(strong)')}` : TYPED;
+      const w = isDeep ? `${BODY},${deep(BODY, `:not(b):not(strong)${NOT_IN_HEADING}`)}` : BODY;
       css.push(`${w}{font-weight:var(--wp-weight)!important;font-synthesis:weight style!important}`);
     }
     if (s.letterSpacing) css.push(`${TYPED}{letter-spacing:var(--wp-ls)!important}`);
@@ -52,7 +73,7 @@ export function buildCss(s: RtlSettings, site: string | null): string {
   return css.join('\n');
 }
 
-const CHAT_FAMILY = 'WebPod Chat';
+export const CHAT_FAMILY = 'WebPod Chat';
 
 export const CSS_VARS = ['--wp-font', '--wp-size', '--wp-lh', '--wp-weight', '--wp-ls', '--wp-measure'] as const;
 
