@@ -14,9 +14,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Rust for the WebAssembly modules in rust/ (scripts/wasm.mjs).
+      - run: rustup target add wasm32-unknown-unknown
       - run: npm ci
       - name: Typecheck, test and build
         run: npm run check
+      - name: Rust tests
+        run: cargo test --manifest-path rust/Cargo.toml
       - name: Package for Chrome and Firefox
         run: npm run zip
       - name: Lint the Firefox package

@@ -6,6 +6,8 @@
  * letters ignore case.
  */
 
+import { foldChunksWasm } from '@/shared/wasm/fold';
+
 const FOLD: Record<string, string> = {
   'ي': 'ی', 'ى': 'ی', 'ئ': 'ی', 'ك': 'ک', 'ة': 'ه', 'ۀ': 'ه', 'ؤ': 'و',
   'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ٱ': 'ا',
@@ -33,25 +35,36 @@ export function fold(s: string): string {
 /** Where each folded character came from: a chunk index and an offset in it. */
 export interface Folded {
   text: string;
-  chunk: number[];
-  offset: number[];
+  chunk: ArrayLike<number>;
+  offset: ArrayLike<number>;
 }
 
-/** Folds several chunks (text nodes) into one string, keeping a map back to each character. */
+/**
+ * Folds several chunks (text nodes) into one string, keeping a map back to
+ * each character. Uses the Rust module (rust/fold) when WebAssembly is
+ * allowed, and the same rules in TypeScript otherwise.
+ */
 export function foldChunks(chunks: readonly string[]): Folded {
-  const out: Folded = { text: '', chunk: [], offset: [] };
+  return foldChunksWasm(chunks) ?? foldChunksTs(chunks);
+}
+
+/** The TypeScript version of `foldChunks`. */
+export function foldChunksTs(chunks: readonly string[]): Folded {
+  const parts: string[] = [];
+  const chunk: number[] = [];
+  const offset: number[] = [];
   chunks.forEach((s, ci) => {
     for (let i = 0; i < s.length; i++) {
       const f = foldChar(s[i]!);
       // toLowerCase can give two characters (rare); both map to the same place.
-      for (const ch of f) {
-        out.text += ch;
-        out.chunk.push(ci);
-        out.offset.push(i);
+      for (let k = 0; k < f.length; k++) {
+        parts.push(f[k]!);
+        chunk.push(ci);
+        offset.push(i);
       }
     }
   });
-  return out;
+  return { text: parts.join(''), chunk, offset };
 }
 
 /** Start and end (exclusive) of every match of the folded query, up to `limit`. */

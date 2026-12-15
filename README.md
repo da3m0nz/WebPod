@@ -109,9 +109,10 @@ A short **welcome page** opens after installing: what WebPod does, pinning it, t
 
 ## Build from source
 
-You need Node.js 22.
+You need Node.js 22 and Rust (https://rustup.rs) with the WebAssembly target. The fastest parts (Persian find and the calendar) are written in Rust and compiled to WebAssembly; the rest is TypeScript.
 
 ```bash
+rustup target add wasm32-unknown-unknown
 npm ci
 npm run build   # the extension, in dist/
 npm run dev     # rebuilds on every change
@@ -201,7 +202,7 @@ WebPod is free software under the [GNU Affero General Public License v3.0 or lat
 
 ### ‏ساخت از کد
 
-‏با Node.js 22، دستور `npm ci` و بعد `npm run build` را اجرا کنید و پوشه‌ی `dist` را در مرورگر بارگذاری کنید. `npm run check` بررسی نوع، تست‌ها و ساخت را انجام می‌دهد.
+‏با Node.js 22 و Rust (از rustup.rs، همراه با `rustup target add wasm32-unknown-unknown`)، دستور `npm ci` و بعد `npm run build` را اجرا کنید و پوشه‌ی `dist` را در مرورگر بارگذاری کنید. `npm run check` بررسی نوع، تست‌ها و ساخت را انجام می‌دهد. بخش‌های سریع‌تر (جست‌وجوی فارسی و تقویم) به Rust نوشته شده‌اند و به WebAssembly تبدیل می‌شوند.
 
 ### ‏حریم خصوصی
 
