@@ -14,13 +14,14 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "node scripts/build.mjs --watch",
-    "build": "node scripts/build.mjs",
-    "zip": "node scripts/build.mjs --zip",
+    "dev": "npm run wasm && node scripts/build.mjs --watch",
+    "build": "npm run wasm && node scripts/build.mjs",
+    "zip": "npm run wasm && node scripts/build.mjs --zip",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run typecheck && npm test && npm run build",
-    "icons": "node tools/icons.mjs"
+    "check": "npm run wasm && npm run typecheck && npm test && node scripts/build.mjs",
+    "icons": "node tools/icons.mjs",
+    "wasm": "node scripts/wasm.mjs"
   },
   "dependencies": {
     "@mozilla/readability": "^0.6.0",

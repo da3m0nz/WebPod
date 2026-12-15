@@ -1,4 +1,5 @@
 import { EVENTS, LUNAR, LUNAR_START, SOLAR, SOLAR_START, type EventRow } from './calendar-data';
+import { calendarWasm as rs } from './wasm/calendar';
 
 /**
  * Jalali, Gregorian and Iran's official lunar (Hijri) calendar, with the
@@ -7,6 +8,10 @@ import { EVENTS, LUNAR, LUNAR_START, SOLAR, SOLAR_START, type EventRow } from '.
  * day numbers, month starts come from the official tables, and lunar months
  * past the published ones are counted with the tabular rule and marked as
  * computed.
+ *
+ * The engine runs in Rust (rust/calendar, compiled to WebAssembly), with
+ * events indexed by month; the TypeScript below is the same engine, used when
+ * WebAssembly is not available and checked against Rust by tests/wasm.test.ts.
  */
 
 export const Cal = { Jalali: 0, Gregorian: 1, Hijri: 2 } as const;
@@ -72,6 +77,14 @@ export const LAST_DAY = SOLAR_DAYS[SOLAR_DAYS.length - 1]! - 1;
 
 /** A day in a calendar, or null outside the covered years. */
 export function fromDay(cal: Cal, j: number): Ymd | null {
+  if (rs && cal !== Cal.Gregorian) {
+    const p = rs.cal_from_day(cal, j);
+    return p ? { y: Math.floor(p / 10000), m: Math.floor(p / 100) % 100, d: p % 100 } : null;
+  }
+  return fromDayTs(cal, j);
+}
+
+function fromDayTs(cal: Cal, j: number): Ymd | null {
   if (cal === Cal.Gregorian) {
     const a = j + 32044;
     const b = Math.floor((4 * a + 3) / 146097);
@@ -98,9 +111,14 @@ export function fromDay(cal: Cal, j: number): Ymd | null {
 /** The day of a date, or 0 when the date does not exist or is outside the covered years. */
 export function toDay(cal: Cal, t: Ymd): number {
   if (!Number.isInteger(t.y) || !Number.isInteger(t.m) || !Number.isInteger(t.d) || t.m < 1 || t.m > 12 || t.d < 1 || t.d > 31) return 0;
+  if (rs) return rs.cal_to_day(cal, t.y, t.m, t.d);
+  return toDayTs(cal, t);
+}
+
+function toDayTs(cal: Cal, t: Ymd): number {
   const j = cal === Cal.Gregorian ? gregorianDay(t) : boundary(cal, t.y, t.m) + t.d - 1;
   if (j < FIRST_DAY || j > LAST_DAY) return 0;
-  const r = fromDay(cal, j);
+  const r = fromDayTs(cal, j);
   return r && r.y === t.y && r.m === t.m && r.d === t.d ? j : 0;
 }
 
@@ -108,6 +126,7 @@ export const today = (now = new Date()): number => gregorianDay({ y: now.getFull
 /** 0 Saturday … 6 Friday. */
 export const weekday = (j: number): number => (j + 2) % 7;
 export const monthLength = (cal: Cal, y: number, m: number): number => {
+  if (rs) return rs.cal_month_length(cal, y, m);
   if (cal === Cal.Gregorian) return new Date(Date.UTC(y, m, 0)).getUTCDate();
   const next = m === 12 ? boundary(cal, y + 1, 1) : boundary(cal, y, m + 1);
   return next ? next - boundary(cal, y, m) : 0;
@@ -120,12 +139,12 @@ export const lunarComputed = (j: number): boolean => j >= boundary(Cal.Jalali, 1
 function matches(e: EventRow, j: number): boolean {
   const [cal, , rule, ey, em, ed, nth, wday, offset] = e as unknown as [Cal, ...number[]];
   const base = j - offset;
-  const d = fromDay(cal, base);
+  const d = fromDayTs(cal, base);
   if (!d) return false;
   if (rule === 5) return base === gregorianDay({ y: d.y, m: em, d: ed }) + nth - 1;
   if (rule === 6) {
     // Western Easter (anonymous Gregorian computus).
-    const y = fromDay(Cal.Gregorian, base)!.y;
+    const y = fromDayTs(Cal.Gregorian, base)!.y;
     const a = y % 19, b = Math.floor(y / 100), c = y % 100, dd = Math.floor(b / 4), ee = b % 4, f = Math.floor((b + 8) / 25), gg = Math.floor((b - f + 1) / 3);
     const h = (19 * a + b - dd - gg + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * ee + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
     return base === gregorianDay({ y, m: Math.floor((h + l - 7 * m + 114) / 31), d: ((h + l - 7 * m + 114) % 31) + 1 });
@@ -135,9 +154,9 @@ function matches(e: EventRow, j: number): boolean {
   switch (rule) {
     case 0: return d.d === ed;
     case 1: return d.y === ey && d.d === ed;
-    case 2: return fromDay(cal, base + 1)?.m !== d.m;
+    case 2: return fromDayTs(cal, base + 1)?.m !== d.m;
     case 3: return wd === wday && Math.floor((d.d - 1) / 7) + 1 === nth;
-    default: return wd === wday && fromDay(cal, base + 7)?.m !== d.m;
+    default: return wd === wday && fromDayTs(cal, base + 7)?.m !== d.m;
   }
 }
 
@@ -149,24 +168,38 @@ export interface DayEvent {
   computed: boolean;
 }
 
-/** The day's events in the chosen groups. An event whose primary twin is shown is left out. */
-export function dayEvents(j: number, groups: readonly number[] = [1, 2, 3, 4, 5]): DayEvent[] {
+/** Indexes into EVENTS of the day's events in the chosen groups, primary twins removed (TypeScript engine). */
+function dayEventIndexesTs(j: number, groups: readonly number[]): number[] {
   const on = new Set(groups);
   const hits = new Set<number>();
   EVENTS.forEach((e, i) => {
     if (on.has(e[1]) && matches(e, j)) hits.add(i);
   });
-  const out: DayEvent[] = [];
-  for (const i of hits) {
-    const e = EVENTS[i]!;
-    if (e[10] >= 0 && hits.has(e[10])) continue;
-    out.push({ title: e[11], group: e[1], holiday: e[9] === 1, computed: e[0] === Cal.Hijri && lunarComputed(j) });
-  }
-  return out.sort((a, b) => Number(b.holiday) - Number(a.holiday));
+  return [...hits].filter((i) => !(EVENTS[i]![10] >= 0 && hits.has(EVENTS[i]![10])));
+}
+
+function dayEventIndexes(j: number, groups: readonly number[]): number[] {
+  if (!rs) return dayEventIndexesTs(j, groups);
+  const n = rs.cal_day_events(j, groups.reduce((m, g) => m | (1 << g), 0));
+  return [...new Uint16Array(rs.memory.buffer, rs.cal_events_ptr(), n)];
+}
+
+/** The day's events in the chosen groups. An event whose primary twin is shown is left out. */
+export function dayEvents(j: number, groups: readonly number[] = [1, 2, 3, 4, 5]): DayEvent[] {
+  return dayEventIndexes(j, groups)
+    .map((i) => {
+      const e = EVENTS[i]!;
+      return { title: e[11], group: e[1], holiday: e[9] === 1, computed: e[0] === Cal.Hijri && lunarComputed(j) };
+    })
+    .sort((a, b) => Number(b.holiday) - Number(a.holiday));
 }
 
 /** 0 a working day, 1 a holiday (Friday or official), 2 a lunar holiday not yet announced. */
 export function holiday(j: number): 0 | 1 | 2 {
+  return rs ? (rs.cal_holiday(j) as 0 | 1 | 2) : holidayTs(j);
+}
+
+function holidayTs(j: number): 0 | 1 | 2 {
   let h: 0 | 1 | 2 = weekday(j) === 6 ? 1 : 0;
   for (const e of EVENTS) {
     if (e[9] !== 1 || !matches(e, j)) continue;
@@ -176,6 +209,11 @@ export function holiday(j: number): 0 | 1 | 2 {
   }
   return h;
 }
+
+/** The TypeScript engine, for tests that compare it with Rust. */
+export const engineTs = { fromDay: fromDayTs, toDay: toDayTs, dayEventIndexes: dayEventIndexesTs, holiday: holidayTs };
+/** Whether the Rust engine is running. */
+export const usingRust = !!rs;
 
 // ── text ───────────────────────────────────────────────────────────────────
 

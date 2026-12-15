@@ -1,0 +1,10 @@
+[package]
+name = "webpod-calendar"
+version = "0.1.0"
+description = "Jalali, Gregorian and Hijri calendars with Iran's events (a port of RoozPod)"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]

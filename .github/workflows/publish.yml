@@ -24,6 +24,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Rust for the WebAssembly modules in rust/ (scripts/wasm.mjs).
+      - run: rustup target add wasm32-unknown-unknown
       - run: npm ci
       - run: npm run zip
       - name: Publish
