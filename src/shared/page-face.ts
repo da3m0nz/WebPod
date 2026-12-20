@@ -8,9 +8,41 @@ import { call } from './rpc';
  * still get the font, and the font files need not be web-accessible (pages
  * can't probe for the extension through them).
  */
-async function bundledFaces(name: FontName): Promise<FaceSource[]> {
-  const { faces } = await call('font:bytes', { font: name });
-  return faces.map((f) => ({ src: fromBase64(f.b64), weight: f.weight }));
+const bundled = new Map<FontName, Promise<FaceSource[]>>();
+function bundledFaces(name: FontName): Promise<FaceSource[]> {
+  // One request per font, however many families use it in this document.
+  let p = bundled.get(name);
+  if (!p) {
+    p = call('font:bytes', { font: name }).then(({ faces }) => faces.map((f) => ({ src: fromBase64(f.b64), weight: f.weight })));
+    p.catch(() => bundled.delete(name));
+    bundled.set(name, p);
+  }
+  return p;
+}
+
+/** A site face's style, copied so our face joins the same group (see `use`). */
+export interface FaceStyle {
+  weight: string;
+  stretch: string;
+  style: string;
+}
+
+/** The weight a source covers, as [low, high]. */
+function weightSpan(w: string | undefined): [number, number] {
+  const [a, b] = (w ?? '400').split(/\s+/).map((v) => (v === 'bold' ? 700 : v === 'normal' ? 400 : Number(v) || 400));
+  return [a!, b ?? a!];
+}
+
+/** The source closest to a style's weight. */
+function closest(sources: FaceSource[], weight: string): FaceSource[] {
+  const want = weightSpan(weight)[0];
+  const dist = (s: FaceSource) => {
+    const [lo, hi] = weightSpan(s.weight);
+    return want < lo ? lo - want : want > hi ? want - hi : 0;
+  };
+  // Keep every part (Arabic and Latin parts of a Google font) at the best distance.
+  const best = Math.min(...sources.map(dist));
+  return sources.filter((s) => dist(s) === best);
 }
 
 /**
@@ -26,8 +58,19 @@ export class PageFace {
     private readonly fonts: FontFaceSet = document.fonts,
   ) {}
 
-  async use(choice: FontChoice | null, unicodeRange?: string, size = 100): Promise<void> {
-    const key = choice ? `${choice}|${unicodeRange ?? ''}|${size}` : null;
+  /**
+   * `like`: the styles of the site's own faces in this family. A browser picks
+   * one group of faces with the same weight, width and style for a family and
+   * looks for a letter only in that group (Chrome), so our Persian letters
+   * need a face in each of the site's groups.
+   */
+  /** Whether this face is one of ours. */
+  owns(face: FontFace): boolean {
+    return this.faces.includes(face);
+  }
+
+  async use(choice: FontChoice | null, unicodeRange?: string, size = 100, like?: FaceStyle[]): Promise<void> {
+    const key = choice ? `${choice}|${unicodeRange ?? ''}|${size}|${JSON.stringify(like ?? null)}` : null;
     if (key === this.current) return;
     this.current = key;
     for (const f of this.faces) this.fonts.delete(f);
@@ -42,16 +85,19 @@ export class PageFace {
     }
     if (!sources.length || this.current !== key) return;
     if (unicodeRange) sources = narrow(sources, unicodeRange);
-    for (const s of sources) {
+    const add = (s: FaceSource, style?: FaceStyle) => {
       const face = new FontFace(this.family, s.src, {
-        weight: s.weight ?? (typeof s.src === 'string' ? 'normal' : '100 900'),
+        weight: style?.weight ?? s.weight ?? (typeof s.src === 'string' ? 'normal' : '100 900'),
+        ...(style ? { stretch: style.stretch, style: style.style } : {}),
         display: 'swap',
         ...(s.range ? { unicodeRange: s.range } : {}),
         ...(size !== 100 ? { sizeAdjust: `${size}%` } : {}),
       } as FontFaceDescriptors);
       this.fonts.add(face);
       this.faces.push(face);
-    }
+    };
+    if (like?.length) for (const style of like) for (const s of closest(sources, style.weight)) add(s, style);
+    else for (const s of sources) add(s);
   }
 }
 
