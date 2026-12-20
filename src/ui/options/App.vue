@@ -457,6 +457,7 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
 
         <Panel v-model="rtl.fontEnabled" title="قلم" icon="type" hint="قلم فارسی روی متن راست‌چین‌شده. اگر قلم خود سایت را ترجیح می‌دهید، خاموشش کنید.">
           <FontPicker v-model="rtl.font" />
+          <Switch v-if="fonts" v-model="fonts.persianOnly" icon="text" label="فقط حروف فارسی" hint="حروف انگلیسی با قلم خود سایت می‌مانند." />
         </Panel>
 
         <Panel v-model="rtl.readabilityEnabled" icon="book" title="خوانایی" hint="اندازه و فاصله‌ها فقط روی متن راست‌چین‌شده اعمال می‌شوند.">
@@ -479,7 +480,7 @@ const openShortcuts = () => void ext.tabs.create({ url: 'chrome://extensions/sho
       <div v-if="current === 'fonts' && fonts" class="stack">
         <Panel v-model="fonts.enabled" icon="type" title="قلم فارسی در همه‌ی سایت‌ها">
           <FontPicker v-model="fonts.font" />
-          <Switch v-model="fonts.persianOnly" icon="text" label="فقط حروف فارسی" hint="حروف انگلیسی با قلم سیستم نمایش داده می‌شوند." />
+          <Switch v-model="fonts.persianOnly" icon="text" label="فقط حروف فارسی" hint="حروف انگلیسی با قلم خود سایت می‌مانند. روی متن راست‌چین‌شده هم اثر دارد." />
           <Switch v-model="fonts.inputs" icon="input" label="کادرهای نوشتن هم تغییر کنند" />
           <Field label="اندازه‌ی قلم" icon="size" hint="فقط حروف بزرگ‌تر یا کوچک‌تر می‌شوند؛ چیدمان سایت دست نمی‌خورد.">
             <Range v-model="fonts.size" label="اندازه‌ی قلم" :min="80" :max="150" :step="5" :format="(v) => `${fa(v)}٪`" />
