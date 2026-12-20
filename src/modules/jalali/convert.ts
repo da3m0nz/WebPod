@@ -66,8 +66,8 @@ export function findDates(text: string, now = new Date()): DateMatch[] {
   return found.sort((a, b) => a.start - b.start);
 }
 
-const full = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { day: 'numeric', month: 'long', year: 'numeric' });
-const short = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { day: 'numeric', month: 'long' });
+const full = new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-arabext', { day: 'numeric', month: 'long', year: 'numeric' });
+const short = new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-arabext', { day: 'numeric', month: 'long' });
 
 /** «۲۲ آذر ۱۴۰۵»; without the year when the source had none. */
 export const toJalali = (date: Date, withYear = true): string => (withYear ? full : short).format(date);

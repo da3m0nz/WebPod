@@ -31,6 +31,10 @@ function convertNode(node: Text): void {
     if (d.start > at) frag.append(text.slice(at, d.start));
     const span = document.createElement('span');
     span.setAttribute(MARK, '');
+    // Right to left and isolated: in a left-to-right line the Persian
+    // date would otherwise be reordered ("آبان ۱۴۰۵ ۷").
+    span.dir = 'rtl';
+    span.style.unicodeBidi = 'isolate';
     span.title = text.slice(d.start, d.end);
     span.textContent = toJalali(d.date, !d.yearless);
     frag.append(span);
