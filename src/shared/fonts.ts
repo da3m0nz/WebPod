@@ -66,6 +66,18 @@ export const FONT_NAMES = Object.keys(FONTS) as FontName[];
 /** Arabic-script ranges plus ZWNJ/ZWJ and bidi marks, for "Persian letters only". */
 export const PERSIAN_RANGE = 'U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF';
 
+/**
+ * The site's own font list, read from <body>, without WebPod's families. With
+ * "Persian letters only" it follows WebPod's family, so Latin letters keep the
+ * site's look. Elements with a font of their own still get the body's one.
+ */
+export function siteFontStack(): string {
+  const body = document.body;
+  if (!body) return '';
+  const list = getComputedStyle(body).fontFamily.split(',').map((f) => f.trim()).filter((f) => f && !/^["']?WebPod /.test(f));
+  return [...new Set(list)].join(', ');
+}
+
 /** Icon fonts keep their own font. The list follows FontARA's icon exclusions (MIT). */
 export const ICONS = [
   '[aria-hidden="true"]', '[class*="fa-"]', '.fa', '.fab', '.fad', '.fal', '.far', '.fas', '.fass', '.fasr', '.fat',

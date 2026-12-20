@@ -1,4 +1,4 @@
-import { ICONS, KEEP_TREE, PERSIAN_RANGE } from '@/shared/fonts';
+import { ICONS, KEEP_TREE, PERSIAN_RANGE, siteFontStack } from '@/shared/fonts';
 import { PageFace, whenText } from '@/shared/page-face';
 import { RTL_RE } from '@/shared/text';
 import { fontFor, fontStore, type FontSettings } from '@/shared/settings';
@@ -14,9 +14,10 @@ import { fontFor, fontStore, type FontSettings } from '@/shared/settings';
 const FAMILY = 'WebPod Font';
 
 function buildCss(s: FontSettings): string {
-  // With persianOnly, Latin characters fall through to the next family. The
-  // site's own font can't be named here, so use the platform UI font.
-  const stack = s.persianOnly ? `"${FAMILY}", system-ui, sans-serif` : `"${FAMILY}", sans-serif`;
+  // With persianOnly the face covers Persian letters only, so Latin letters
+  // fall through to the site's own font list.
+  const site = s.persianOnly ? siteFontStack() : '';
+  const stack = s.persianOnly ? `"${FAMILY}", ${site || 'system-ui, sans-serif'}` : `"${FAMILY}", sans-serif`;
   const inputs = s.inputs ? '' : ', input, textarea, select, [contenteditable]';
   const skip = `:not(${ICONS}${inputs}):not(:is(${KEEP_TREE}), :is(${KEEP_TREE}) *)`;
   return `html body${skip}, html body *${skip} { font-family: ${stack} !important; }`;
@@ -81,4 +82,8 @@ if (!guard.__webpodFonts && location.protocol !== 'chrome-extension:') {
 
   void fontStore.load().then(apply);
   fontStore.watch(apply);
+  // The site's own font is known only once its styles have loaded.
+  const again = () => last && apply(last);
+  document.addEventListener('DOMContentLoaded', again, { once: true });
+  window.addEventListener('load', again, { once: true });
 }

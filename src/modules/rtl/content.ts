@@ -1,5 +1,6 @@
 import { ext, notify } from '@/shared/browser';
 import type { Request } from '@/shared/messages';
+import { PERSIAN_RANGE, siteFontStack } from '@/shared/fonts';
 import { PageFace, whenText } from '@/shared/page-face';
 import { fontStore, rtlStore, type FontSettings, type RtlSettings } from '@/shared/settings';
 import { RTL_RE } from '@/shared/text';
@@ -49,12 +50,14 @@ if (!guard.__webpodRtl && /html/.test(document.contentType || 'text/html')) {
   const face = new PageFace(CHAT_FAMILY);
   // A font chosen for this site in the font settings also applies to right-to-left text.
   let siteFont: FontSettings['sites'][string] | undefined;
+  // "Persian letters only" (font settings): Latin letters keep the site's font.
+  let persianOnly = true;
   let last: RtlSettings | null = null;
   let state = { on: false, auto: false };
 
   const apply = (raw: RtlSettings) => {
     last = raw;
-    const s = siteFont ? { ...raw, font: siteFont.font } : raw;
+    const s = { ...raw, font: siteFont?.font ?? raw.font, latin: persianOnly ? siteFontStack() : undefined };
     state = stateOf(s);
     if (state.on && !seen && !stopWatch) {
       // Calls back at once (and applies) when the page already has the text.
@@ -66,7 +69,7 @@ if (!guard.__webpodRtl && /html/.test(document.contentType || 'text/html')) {
     }
     const run = state.on && seen;
     engine.apply(s, run);
-    void face.use(run && s.fontEnabled ? s.font : null);
+    void face.use(run && s.fontEnabled ? s.font : null, persianOnly ? PERSIAN_RANGE : undefined);
     setCleanCopy(run && s.cleanCopy);
     report();
   };
@@ -76,12 +79,14 @@ if (!guard.__webpodRtl && /html/.test(document.contentType || 'text/html')) {
   const host = location.hostname;
   const onFonts = (f: FontSettings) => {
     const next = f.sites[host];
-    if (next?.font === siteFont?.font) return;
+    if (next?.font === siteFont?.font && f.persianOnly === persianOnly) return;
     siteFont = next;
+    persianOnly = f.persianOnly;
     if (last) apply(last);
   };
   void fontStore.load().then((f) => {
     siteFont = f.sites[host];
+    persianOnly = f.persianOnly;
     return rtlStore.load();
   }).then(apply);
   fontStore.watch(onFonts);
@@ -90,6 +95,10 @@ if (!guard.__webpodRtl && /html/.test(document.contentType || 'text/html')) {
   // <body dir="rtl"> is known only once the body exists. Report again too: the
   // toolbar icon is reset when a page starts loading.
   document.addEventListener('DOMContentLoaded', () => {
+    if (last) apply(last);
+  }, { once: true });
+  // The site's own font is known only once its styles have loaded.
+  window.addEventListener('load', () => {
     if (last) apply(last);
   }, { once: true });
 

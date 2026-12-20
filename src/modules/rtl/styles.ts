@@ -77,9 +77,10 @@ export const CHAT_FAMILY = 'WebPod Chat';
 
 export const CSS_VARS = ['--wp-font', '--wp-size', '--wp-lh', '--wp-weight', '--wp-ls', '--wp-measure'] as const;
 
-export function cssVars(s: RtlSettings): Record<(typeof CSS_VARS)[number], string> {
+/** `latin`: the site's font list for Latin letters, with "Persian letters only". */
+export function cssVars(s: RtlSettings & { latin?: string }): Record<(typeof CSS_VARS)[number], string> {
   return {
-    '--wp-font': `"${CHAT_FAMILY}", Tahoma, sans-serif`,
+    '--wp-font': `"${CHAT_FAMILY}", ${s.latin ? `${s.latin}, ` : ''}Tahoma, sans-serif`,
     '--wp-size': `${s.fontSize}px`,
     '--wp-lh': String(s.lineHeight),
     '--wp-weight': String(s.fontWeight),
