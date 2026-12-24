@@ -65,7 +65,7 @@ export const rtlStore = defineStore<RtlSettings>('rtl', (r) => {
 export interface FontSettings {
   enabled: boolean;
   font: FontChoice;
-  /** true: only Persian/Arabic letters change; Latin text keeps the site's look as far as possible. */
+  /** true: only Persian/Arabic letters change, here and in right-to-left text; Latin text keeps the site's font. */
   persianOnly: boolean;
   /** Also restyle text fields. */
   inputs: boolean;
@@ -97,7 +97,7 @@ export const fontStore = defineStore<FontSettings>('fonts', (r) => {
   return {
     enabled: bool(r.enabled, true),
     font: fontChoice(r.font),
-    persianOnly: bool(r.persianOnly, false),
+    persianOnly: bool(r.persianOnly, true),
     inputs: bool(r.inputs, true),
     excluded: strings(r.excluded),
     size: fontSize(r.size),

@@ -51,13 +51,21 @@ const ignoreKey = (i: Issue, t: string) => `${i.rule}|${t.slice(i.start, i.end)}
 
 // ── which boxes ──────────────────────────────────────────────────────────
 
+/** Sign-in and form fields (user name, email, codes, numbers): nothing to write there. */
+const FORM_FIELD = /user|login|e-?mail|account|otp|code|captcha|phone|mobile|tel|search|query|zip|postal|card|national|id$/i;
+function isFormField(el: HTMLInputElement): boolean {
+  const ac = el.autocomplete.toLowerCase();
+  if (ac && ac !== 'on' && ac !== 'off') return true; // any named autofill field
+  return [el.name, el.id, el.placeholder, el.getAttribute('aria-label') ?? ''].some((v) => v && FORM_FIELD.test(v));
+}
+
 function candidate(target: EventTarget | null): Box | null {
   let el = target as Element | null;
   while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
   if (!(el instanceof HTMLElement) || el.closest('webpod-ui, webpod-write')) return null;
   let found: Box | null = null;
   if (el instanceof HTMLTextAreaElement) found = el;
-  else if (el instanceof HTMLInputElement) found = el.type === 'text' && !el.list ? el : null;
+  else if (el instanceof HTMLInputElement) found = el.type === 'text' && !el.list && !isFormField(el) ? el : null;
   else if (el.isContentEditable) {
     let root: HTMLElement = el;
     while (root.parentElement?.isContentEditable) root = root.parentElement;
@@ -382,10 +390,9 @@ function place(force = false): void {
   if (!force && geometry === lastGeometry) return;
   lastGeometry = geometry;
   const rtl = getComputedStyle(box).direction === 'rtl';
-  const bx = rtl ? r.left + 6 : r.right - 6 - badge.offsetWidth;
-  const by = r.bottom - 6 - 24;
+  const [bx, by] = badgeSpot(box, r, rtl);
   badge.style.left = `${Math.round(bx)}px`;
-  badge.style.top = `${Math.round(Math.max(r.top + 2, by))}px`;
+  badge.style.top = `${Math.round(by)}px`;
   badge.style.display = r.bottom < 0 || r.top > innerHeight ? 'none' : '';
   if (mirror && isPlain(box)) {
     const cs = getComputedStyle(box);
@@ -407,6 +414,55 @@ function place(force = false): void {
   }
   if (card && cardIssue && !panelOpen) moveCard(card, issueRect(cardIssue));
   else if (card && panelOpen) placePanel(card);
+}
+
+const CONTROLS = 'button, a[href], input, select, textarea, label, iframe, [role="button"], [role="link"], [role="menuitem"], [role="checkbox"], [role="switch"], [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Whether something else is drawn at this point: a site's button over the box
+ * (send, microphone), another extension's icon in a field (password managers),
+ * or a control next to the box.
+ */
+function taken(b: Box, x: number, y: number): boolean {
+  if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return true;
+  for (const el of document.elementsFromPoint(x, y)) {
+    if (el === host) continue;
+    if (el === b || b.contains(el) || el.contains(b)) return false; // the box itself, or what it sits on
+    const control = el.closest(CONTROLS);
+    if (control && !control.contains(b)) return true;
+    // Something over the box but not part of it, such as a positioned icon.
+    const s = getComputedStyle(el);
+    return s.position === 'absolute' || s.position === 'fixed' || s.position === 'sticky';
+  }
+  return false;
+}
+
+/** The first corner of the box, inside or just outside it, where the badge covers nothing. */
+function badgeSpot(b: Box, r: DOMRect, rtl: boolean): [number, number] {
+  const w = badge.offsetWidth || 24;
+  const h = 24;
+  const gap = 6;
+  const startX = rtl ? r.left + gap : r.right - gap - w; // the end corner, where text rarely reaches
+  const otherX = rtl ? r.right - gap - w : r.left + gap;
+  const outX = rtl ? r.left - gap - w : r.right + gap;
+  const bottom = Math.max(r.top + 2, r.bottom - gap - h);
+  const top = r.top + Math.min(gap, Math.max(2, (r.height - h) / 2));
+  const spots: [number, number][] = [
+    [startX, bottom],
+    [startX, top],
+    [outX, bottom],
+    [outX, top],
+    [startX, r.bottom + 4],
+    [startX, r.top - h - 4],
+    [otherX, r.bottom + 4],
+  ];
+  if (r.height >= h * 3) spots.push([otherX, bottom]);
+  for (const [x, y] of spots) {
+    const free = [[x + 2, y + 2], [x + w - 2, y + 2], [x + 2, y + h - 2], [x + w - 2, y + h - 2], [x + w / 2, y + h / 2]]
+      .every(([px, py]) => !taken(b, px!, py!));
+    if (free) return [x, y];
+  }
+  return spots[0]!;
 }
 
 function loop(): void {
